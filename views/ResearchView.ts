@@ -12,6 +12,7 @@ import { getVaultFiles } from '../utils/vault';
 import { parseSceneLocations } from '../services/MetadataParser';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * ResearchView — a right-sidebar panel for browsing, searching,
@@ -48,7 +49,7 @@ export class ResearchView extends ItemView {
     }
 
     getViewType(): string { return RESEARCH_VIEW_TYPE; }
-    getDisplayText(): string { return 'Research'; }
+    getDisplayText(): string { return tr('Research'); }
     getIcon(): string { return 'library-big'; }
 
     async onOpen(): Promise<void> {
@@ -91,30 +92,30 @@ export class ResearchView extends ItemView {
 
         // ── Header ──
         const header = container.createDiv('sl-research-header');
-        header.createSpan({ cls: 'sl-research-title', text: 'Research' });
+        header.createSpan({ cls: 'sl-research-title', text: tr('Research') });
 
         const openQ = this.manager.getOpenQuestionCount();
         if (openQ > 0) {
             const badge = header.createSpan({ cls: 'sl-research-question-badge' });
             badge.setText(`${openQ}`);
-            badge.title = `${openQ} open question${openQ > 1 ? 's' : ''}`;
+            badge.title = tr('{openQ} open question{s}', { openQ, s: openQ > 1 ? 's' : '' });
         }
 
         const newBtn = header.createEl('button', { cls: 'clickable-icon sl-research-new-btn' });
         obsidian.setIcon(newBtn, 'plus');
-        newBtn.title = 'New research post';
+        newBtn.title = tr('New research post');
         newBtn.addEventListener('click', () => this.openCreateModal());
 
         const linkBtn = header.createEl('button', { cls: 'clickable-icon sl-research-link-btn' });
         obsidian.setIcon(linkBtn, 'link');
-        linkBtn.title = 'Link an existing vault note';
+        linkBtn.title = tr('Link an existing vault note');
         linkBtn.addEventListener('click', () => this.openLinkNoteModal());
 
         // ── Search bar ──
         const searchRow = container.createDiv('sl-research-search-row');
         const searchInput = searchRow.createEl('input', {
             cls: 'sl-research-search-input',
-            attr: { type: 'text', placeholder: 'Search research…' },
+            attr: { type: 'text', placeholder: tr('Search research…') },
         });
         searchInput.value = this.searchQuery;
         searchInput.addEventListener('input', () => {
@@ -128,7 +129,7 @@ export class ResearchView extends ItemView {
             cls: `clickable-icon sl-research-auto-btn ${this.autoMode ? 'is-active' : ''}`,
         });
         obsidian.setIcon(autoBtn, 'sparkles');
-        autoBtn.title = 'Auto-suggest from active scene';
+        autoBtn.title = tr('Auto-suggest from active scene');
         autoBtn.addEventListener('click', () => {
             this.autoMode = !this.autoMode;
             autoBtn.toggleClass('is-active', this.autoMode);
@@ -161,7 +162,7 @@ export class ResearchView extends ItemView {
         const typeRow = container.createDiv('sl-research-type-row');
         const types: (ResearchType | null)[] = [null, 'note', 'webclip', 'image', 'question'];
         for (const t of types) {
-            const label = t ? RESEARCH_TYPE_CONFIG[t].label : 'All';
+            const label = t ? tr(RESEARCH_TYPE_CONFIG[t].label) : tr('All');
             const icon = t ? RESEARCH_TYPE_CONFIG[t].icon : 'layers';
             const btn = typeRow.createDiv({
                 cls: `sl-research-type-btn ${this.activeType === t ? 'is-active' : ''}`,
@@ -197,7 +198,7 @@ export class ResearchView extends ItemView {
             if (keywords.length === 0) {
                 container.createDiv({
                     cls: 'sl-research-empty',
-                    text: 'Open a scene to see auto-suggestions.',
+                    text: tr('Open a scene to see auto-suggestions.'),
                 });
                 return;
             }
@@ -223,13 +224,13 @@ export class ResearchView extends ItemView {
             container.createDiv({
                 cls: 'sl-research-empty',
                 text: this.searchQuery || this.activeTag || this.activeType
-                    ? 'No matching posts.'
-                    : 'No research posts yet. Click + to create one.',
+                    ? tr('No matching posts.')
+                    : tr('No research posts yet. Click + to create one.'),
             });
             if (hasFilters) {
                 const clearFiltersBtn = container.createEl('button', {
                     cls: 'sl-research-clear-filters',
-                    text: 'Clear filters',
+                    text: tr('Clear filters'),
                 });
                 clearFiltersBtn.addEventListener('click', () => {
                     this.searchQuery = '';
@@ -300,7 +301,7 @@ export class ResearchView extends ItemView {
         if (post.isLinked) {
             const linkIcon = headerRow.createSpan({ cls: 'sl-research-card-link-icon' });
             obsidian.setIcon(linkIcon, 'link');
-            linkIcon.title = 'Linked vault note';
+            linkIcon.title = tr('Linked vault note');
         }
 
         // Expand / collapse
@@ -336,13 +337,13 @@ export class ResearchView extends ItemView {
                         applyStaticStyleClasses(img, [{ property: "max-width", className: "sl-generated-style-max-width-100" }, { property: "max-height", className: "sl-generated-style-max-height-250px" }, { property: "border-radius", className: "sl-generated-style-border-radius-6px" }, { property: "object-fit", className: "sl-generated-style-object-fit-contain" }, { property: "border", className: "sl-generated-style-border-1px-solid-var-background-modifier-border" }]);
                         img.onerror = () => {
                             img.remove();
-                            imagePreviewEl.createDiv({ cls: 'sl-research-image-not-found', text: 'Image not found in vault' });
+                            imagePreviewEl.createDiv({ cls: 'sl-research-image-not-found', text: tr('Image not found in vault') });
                         };
                     } catch {
-                        imagePreviewEl.createDiv({ cls: 'sl-research-image-not-found', text: 'Image not found in vault' });
+                        imagePreviewEl.createDiv({ cls: 'sl-research-image-not-found', text: tr('Image not found in vault') });
                     }
                 } else {
-                    imagePreviewEl.createDiv({ cls: 'sl-research-image-not-found', text: 'No image reference found' });
+                    imagePreviewEl.createDiv({ cls: 'sl-research-image-not-found', text: tr('No image reference found') });
                 }
             }
 
@@ -367,7 +368,7 @@ export class ResearchView extends ItemView {
             // Source URL
             if (post.sourceUrl) {
                 const srcRow = card.createDiv('sl-research-card-source');
-                srcRow.createSpan({ text: 'Source: ' });
+                srcRow.createSpan({ text: tr('Source: ') });
                 srcRow.createEl('a', {
                     text: post.sourceUrl.substring(0, 60) + (post.sourceUrl.length > 60 ? '…' : ''),
                     attr: { href: post.sourceUrl },
@@ -379,14 +380,14 @@ export class ResearchView extends ItemView {
 
             // Open URL in browser (webclips with a sourceUrl)
             if (post.sourceUrl) {
-                const openUrlBtn = actions.createEl('button', { cls: 'sl-research-action-btn', text: 'Open' });
+                const openUrlBtn = actions.createEl('button', { cls: 'sl-research-action-btn', text: tr('Open') });
                 openUrlBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (post.sourceUrl) window.open(post.sourceUrl);
                 });
             } else {
                 // Open file in editor
-                const openBtn = actions.createEl('button', { cls: 'sl-research-action-btn', text: 'Open' });
+                const openBtn = actions.createEl('button', { cls: 'sl-research-action-btn', text: tr('Open') });
                 openBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const file = this.app.vault.getAbstractFileByPath(post.filePath);
@@ -397,7 +398,7 @@ export class ResearchView extends ItemView {
             }
 
             // Edit metadata
-            const editBtn = actions.createEl('button', { cls: 'sl-research-action-btn', text: 'Edit' });
+            const editBtn = actions.createEl('button', { cls: 'sl-research-action-btn', text: tr('Edit') });
             editBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.openEditModal(post);
@@ -407,7 +408,7 @@ export class ResearchView extends ItemView {
             if (post.researchType === 'question') {
                 const resolveBtn = actions.createEl('button', {
                     cls: 'sl-research-action-btn',
-                    text: post.resolved ? 'Reopen' : 'Resolve',
+                    text: post.resolved ? tr('Reopen') : tr('Resolve'),
                 });
                 resolveBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
                     e.stopPropagation();
@@ -418,7 +419,7 @@ export class ResearchView extends ItemView {
 
             // Delete or Unlink
             if (post.isLinked) {
-                const unlinkBtn = actions.createEl('button', { cls: 'sl-research-action-btn mod-destructive', text: 'Unlink' });
+                const unlinkBtn = actions.createEl('button', { cls: 'sl-research-action-btn mod-destructive', text: tr('Unlink') });
                 unlinkBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
                     e.stopPropagation();
                     await this.manager.unlinkNote(post.filePath);
@@ -426,7 +427,7 @@ export class ResearchView extends ItemView {
                     this.refresh();
                 }));
             } else {
-                const delBtn = actions.createEl('button', { cls: 'sl-research-action-btn mod-destructive', text: 'Delete' });
+                const delBtn = actions.createEl('button', { cls: 'sl-research-action-btn mod-destructive', text: tr('Delete') });
                 delBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
                     e.stopPropagation();
                     await this.manager.deletePost(post.filePath);
@@ -486,7 +487,7 @@ export class ResearchView extends ItemView {
         const picker = new VaultNotePickerModal(this.app, candidates,  (file) => runAsyncCallback(async () => {
             await this.manager.linkNote(file.path);
             this.refresh();
-            new Notice(`Linked "${file.basename}" to Research`);
+            new Notice(tr('Linked "{basename}" to Research', { basename: file.basename }));
         }));
         picker.open();
     }
@@ -497,7 +498,7 @@ export class ResearchView extends ItemView {
 
     private openCreateModal(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('New research post');
+        modal.titleEl.setText(tr('New research post'));
         modal.contentEl.addClass('sl-research-create-modal');
 
         let title = '';
@@ -514,29 +515,29 @@ export class ResearchView extends ItemView {
             dynamicContainer.empty();
 
             new Setting(dynamicContainer)
-                .setName('Title')
+                .setName(tr('Title'))
                 .addText(text => {
                     text.setPlaceholder(
-                        researchType === 'question' ? 'Your question…'
-                            : researchType === 'webclip' ? 'Page title or description'
-                            : researchType === 'image' ? 'Image title or caption'
-                            : 'Research topic'
+                        researchType === 'question' ? tr('Your question…')
+                            : researchType === 'webclip' ? tr('Page title or description')
+                            : researchType === 'image' ? tr('Image title or caption')
+                            : tr('Research topic')
                     ).setValue(title).onChange(v => { title = v; });
                     if (!title) window.setTimeout(() => text.inputEl.focus(), 50);
                 });
 
             new Setting(dynamicContainer)
-                .setName('Tags')
+                .setName(tr('Tags'))
                 .addText(text => {
-                    text.setPlaceholder('Sailing, history, 1800s')
+                    text.setPlaceholder(tr('Sailing, history, 1800s'))
                         .setValue(tags).onChange(v => { tags = v; });
                 });
 
             if (researchType === 'webclip') {
                 new Setting(dynamicContainer)
-                    .setName('URL')
+                    .setName(tr('URL'))
                     .addText(text => {
-                        text.setPlaceholder('HTTPS://...')
+                        text.setPlaceholder(tr('HTTPS://...'))
                             .setValue(sourceUrl).onChange(v => { sourceUrl = v; });
                     });
             }
@@ -544,8 +545,8 @@ export class ResearchView extends ItemView {
             if (researchType === 'image') {
                 // Image picker setting
                 const imageSetting = new Setting(dynamicContainer)
-                    .setName('Image')
-                    .setDesc(imagePath ? `Selected: ${imagePath.split('/').pop()}` : 'No image selected');
+                    .setName(tr('Image'))
+                    .setDesc(imagePath ? tr('Selected: {pop}', { pop: imagePath.split('/').pop() }) : tr('No image selected'));
                 
                 // Image preview
                 if (imagePath) {
@@ -554,12 +555,12 @@ export class ResearchView extends ItemView {
                         const imgSrc = resolveImagePath(this.app, imagePath, this.plugin.sceneManager.getSceneFolder());
                         const img = previewEl.createEl('img', { attr: { src: imgSrc } });
                         applyStaticStyleClasses(img, [{ property: "max-width", className: "sl-generated-style-max-width-120px" }, { property: "max-height", className: "sl-generated-style-max-height-80px" }, { property: "border-radius", className: "sl-generated-style-border-radius-4px" }, { property: "object-fit", className: "sl-generated-style-object-fit-cover" }, { property: "border", className: "sl-generated-style-border-1px-solid-var-background-modifier-border" }]);
-                        img.onerror = () => { img.remove(); previewEl.setText('Image not found'); };
-                    } catch { previewEl.setText('Image not found'); }
+                        img.onerror = () => { img.remove(); previewEl.setText(tr('Image not found')); };
+                    } catch { previewEl.setText(tr('Image not found')); }
                 }
 
                 imageSetting.addButton(btn => {
-                    btn.setButtonText(imagePath ? 'Change Image' : 'Select Image');
+                    btn.setButtonText(imagePath ? tr('Change Image') : tr('Select Image'));
                     btn.setClass('mod-cta');
                     btn.onClick(async () => {
                         const project = this.plugin.sceneManager?.activeProject;
@@ -574,7 +575,7 @@ export class ResearchView extends ItemView {
 
                 if (imagePath) {
                     imageSetting.addButton(btn => {
-                        btn.setButtonText('Remove');
+                        btn.setButtonText(tr('Remove'));
                         btn.setClass('mod-destructive');
                         btn.onClick(() => {
                             imagePath = '';
@@ -585,9 +586,9 @@ export class ResearchView extends ItemView {
 
                 // Optional notes for image
                 new Setting(dynamicContainer)
-                    .setName('Notes')
+                    .setName(tr('Notes'))
                     .addTextArea(text => {
-                        text.setPlaceholder('Optional notes about this image…')
+                        text.setPlaceholder(tr('Optional notes about this image…'))
                             .setValue(body).onChange(v => { body = v; });
                         text.inputEl.rows = 3;
                         applyStaticStyleClasses(text.inputEl, [{ property: "width", className: "sl-generated-style-width-100" }]);
@@ -596,12 +597,12 @@ export class ResearchView extends ItemView {
 
             if (researchType === 'note' || researchType === 'question') {
                 new Setting(dynamicContainer)
-                    .setName(researchType === 'question' ? 'Details' : 'Notes')
+                    .setName(researchType === 'question' ? tr('Details') : tr('Notes'))
                     .addTextArea(text => {
                         text.setPlaceholder(
                             researchType === 'question'
-                                ? 'Context or details about the question…'
-                                : 'Your research notes…'
+                                ? tr('Context or details about the question…')
+                                : tr('Your research notes…')
                         ).setValue(body).onChange(v => { body = v; });
                         text.inputEl.rows = 6;
                         applyStaticStyleClasses(text.inputEl, [{ property: "width", className: "sl-generated-style-width-100" }]);
@@ -619,7 +620,7 @@ export class ResearchView extends ItemView {
                 cls: `sl-research-type-pick-btn ${researchType === t ? 'is-active' : ''}`,
             });
             obsidian.setIcon(btn, RESEARCH_TYPE_CONFIG[t].icon);
-            attachTooltip(btn, RESEARCH_TYPE_CONFIG[t].label);
+            attachTooltip(btn, tr(RESEARCH_TYPE_CONFIG[t].label));
             typeButtons.push(btn);
             btn.addEventListener('click', () => {
                 researchType = t;
@@ -633,14 +634,14 @@ export class ResearchView extends ItemView {
         rebuildFields();
 
         const btnRow = modal.contentEl.createDiv('sl-research-modal-buttons');
-        const saveBtn = btnRow.createEl('button', { cls: 'mod-cta', text: 'Create' });
+        const saveBtn = btnRow.createEl('button', { cls: 'mod-cta', text: tr('Create') });
         saveBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             if (!title.trim()) {
-                new Notice('Title is required');
+                new Notice(tr('Title is required'));
                 return;
             }
             if (researchType === 'image' && !imagePath) {
-                new Notice('Please select an image');
+                new Notice(tr('Please select an image'));
                 return;
             }
             const tagList = tags.split(',').map(t => t.trim()).filter(Boolean);
@@ -653,9 +654,9 @@ export class ResearchView extends ItemView {
             await this.manager.createPost(title.trim(), researchType, finalBody, tagList, sourceUrl || undefined);
             modal.close();
             this.refresh();
-            new Notice(`Research post "${title.trim()}" created`);
+            new Notice(tr('Research post "{title}" created', { title: title.trim() }));
         }));
-        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => modal.close());
 
         modal.open();
@@ -663,7 +664,7 @@ export class ResearchView extends ItemView {
 
     private openEditModal(post: ResearchPost): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Edit research post');
+        modal.titleEl.setText(tr('Edit research post'));
         modal.contentEl.addClass('sl-research-create-modal');
 
         let title = post.title;
@@ -679,33 +680,33 @@ export class ResearchView extends ItemView {
         }
 
         new Setting(modal.contentEl)
-            .setName('Title')
+            .setName(tr('Title'))
             .addText(text => {
-                text.setPlaceholder('Title')
+                text.setPlaceholder(tr('Title'))
                     .setValue(title).onChange(v => { title = v; });
                 window.setTimeout(() => text.inputEl.focus(), 50);
             });
 
         new Setting(modal.contentEl)
-            .setName('Tags')
+            .setName(tr('Tags'))
             .addText(text => {
-                text.setPlaceholder('Sailing, history, 1800s')
+                text.setPlaceholder(tr('Sailing, history, 1800s'))
                     .setValue(tags).onChange(v => { tags = v; });
             });
 
         if (post.researchType === 'webclip') {
             new Setting(modal.contentEl)
-                .setName('URL')
+                .setName(tr('URL'))
                 .addText(text => {
-                    text.setPlaceholder('HTTPS://...')
+                    text.setPlaceholder(tr('HTTPS://...'))
                         .setValue(sourceUrl).onChange(v => { sourceUrl = v; });
                 });
         }
 
         if (post.researchType === 'image') {
             const imageSetting = new Setting(modal.contentEl)
-                .setName('Image')
-                .setDesc(imagePath ? `Selected: ${imagePath.split('/').pop()}` : 'No image selected');
+                .setName(tr('Image'))
+                .setDesc(imagePath ? tr('Selected: {pop}', { pop: imagePath.split('/').pop() }) : tr('No image selected'));
 
             if (imagePath) {
                 const previewEl = imageSetting.controlEl.createDiv('sl-research-image-preview');
@@ -713,12 +714,12 @@ export class ResearchView extends ItemView {
                     const imgSrc = resolveImagePath(this.app, imagePath, this.plugin.sceneManager.getSceneFolder());
                     const img = previewEl.createEl('img', { attr: { src: imgSrc } });
                     applyStaticStyleClasses(img, [{ property: "max-width", className: "sl-generated-style-max-width-120px" }, { property: "max-height", className: "sl-generated-style-max-height-80px" }, { property: "border-radius", className: "sl-generated-style-border-radius-4px" }, { property: "object-fit", className: "sl-generated-style-object-fit-cover" }, { property: "border", className: "sl-generated-style-border-1px-solid-var-background-modifier-border" }]);
-                    img.onerror = () => { img.remove(); previewEl.setText('Image not found'); };
-                } catch { previewEl.setText('Image not found'); }
+                    img.onerror = () => { img.remove(); previewEl.setText(tr('Image not found')); };
+                } catch { previewEl.setText(tr('Image not found')); }
             }
 
             imageSetting.addButton(btn => {
-                btn.setButtonText(imagePath ? 'Change Image' : 'Select Image');
+                btn.setButtonText(imagePath ? tr('Change Image') : tr('Select Image'));
                 btn.setClass('mod-cta');
                 btn.onClick(async () => {
                     const project = this.plugin.sceneManager?.activeProject;
@@ -734,10 +735,10 @@ export class ResearchView extends ItemView {
         }
 
         const btnRow = modal.contentEl.createDiv('sl-research-modal-buttons');
-        const saveBtn = btnRow.createEl('button', { cls: 'mod-cta', text: 'Save' });
+        const saveBtn = btnRow.createEl('button', { cls: 'mod-cta', text: tr('Save') });
         saveBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             if (!title.trim()) {
-                new Notice('Title is required');
+                new Notice(tr('Title is required'));
                 return;
             }
             const tagList = tags.split(',').map(t => t.trim()).filter(Boolean);
@@ -770,7 +771,7 @@ export class ResearchView extends ItemView {
             modal.close();
             this.refresh();
         }));
-        const cancelBtn2 = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn2 = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn2.addEventListener('click', () => modal.close());
 
         modal.open();
@@ -786,7 +787,7 @@ class VaultNotePickerModal extends FuzzySuggestModal<TFile> {
         super(app);
         this.files = files;
         this.onSelect = onSelect;
-        this.setPlaceholder('Search for a note to link…');
+        this.setPlaceholder(tr('Search for a note to link…'));
     }
 
     getItems(): TFile[] {

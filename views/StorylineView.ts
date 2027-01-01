@@ -20,6 +20,7 @@ import { matchesArcScenePath, normalizePlotlineName } from '../services/ArcManag
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
 import { filterScenesByVolume } from '../utils/volumeScope';
+import { tr } from '../i18n';
 
 type SortMode = 'alpha' | 'scenes-desc' | 'scenes-asc' | 'reading-order';
 type PlotlineViewMode = 'list' | 'subway';
@@ -70,7 +71,7 @@ export class StorylineView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'StoryLine';
+        return title ? tr('StoryLine - {title}', { title }) : 'StoryLine';
     }
 
     getIcon(): string {
@@ -128,34 +129,34 @@ export class StorylineView extends ItemView {
         });
         const sortIconSpan = sortBtn.createSpan();
         obsidian.setIcon(sortIconSpan, 'arrow-down-up');
-        attachTooltip(sortBtn, 'Sort plotlines');
+        attachTooltip(sortBtn, tr('Sort plotlines'));
         sortBtn.addEventListener('click', (e) => {
             const menu = new Menu();
             menu.addItem((item: MenuItem) => {
-                item.setTitle(`${this.sortMode === 'alpha' ? '✓ ' : ''}Alphabetical`)
+                item.setTitle(tr('{part}Alphabetical', { part: this.sortMode === 'alpha' ? '✓ ' : '' }))
                     .onClick(() => { this.setSortMode('alpha'); });
             });
             menu.addItem((item: MenuItem) => {
-                item.setTitle(`${this.sortMode === 'scenes-desc' ? '✓ ' : ''}Most scenes first`)
+                item.setTitle(tr('{part}Most scenes first', { part: this.sortMode === 'scenes-desc' ? '✓ ' : '' }))
                     .onClick(() => { this.setSortMode('scenes-desc'); });
             });
             menu.addItem((item: MenuItem) => {
-                item.setTitle(`${this.sortMode === 'scenes-asc' ? '✓ ' : ''}Fewest scenes first`)
+                item.setTitle(tr('{part}Fewest scenes first', { part: this.sortMode === 'scenes-asc' ? '✓ ' : '' }))
                     .onClick(() => { this.setSortMode('scenes-asc'); });
             });
             menu.addItem((item: MenuItem) => {
-                item.setTitle(`${this.sortMode === 'reading-order' ? '✓ ' : ''}Reading order (chapter #)`)
+                item.setTitle(tr('{part}Reading order (chapter #)', { part: this.sortMode === 'reading-order' ? '✓ ' : '' }))
                     .onClick(() => { this.setSortMode('reading-order'); });
             });
             menu.showAtPosition({ x: e.clientX, y: e.clientY });
         });
 
         // Arc Points filter toggle (All / Scenes / Arc Points)
-        const arcFilterContainer = controls.createDiv('story-line-arc-filter');
+        const arcFilterContainer = controls.createDiv({ cls: 'story-line-arc-filter', attr: { 'data-label': tr('Type') } });
         const arcModes: { value: 'all' | 'scenes' | 'arcPoints'; label: string }[] = [
-            { value: 'all', label: 'All' },
-            { value: 'scenes', label: 'Scenes' },
-            { value: 'arcPoints', label: 'Arc Points' },
+            { value: 'all', label: tr('All') },
+            { value: 'scenes', label: tr('Scenes') },
+            { value: 'arcPoints', label: tr('Arc Points') },
         ];
         for (const mode of arcModes) {
             const btn = arcFilterContainer.createEl('button', {
@@ -175,7 +176,7 @@ export class StorylineView extends ItemView {
         // New plotline button
         const addPlotlineBtn = controls.createEl('button', {
             cls: 'mod-cta story-line-add-btn',
-            text: '+ new plotline'
+            text: tr('+ new plotline')
         });
         addPlotlineBtn.addEventListener('click', () => this.openNewPlotlineModal());
 
@@ -187,14 +188,14 @@ export class StorylineView extends ItemView {
             const filterIcon = filterBtn.createSpan();
             obsidian.setIcon(filterIcon, 'filter');
             attachTooltip(filterBtn, this.hiddenPlotlines.size > 0
-                ? `Filtering: ${this.hiddenPlotlines.size} hidden`
-                : 'Filter plotlines');
+                ? tr('Filtering: {count} hidden', { count: this.hiddenPlotlines.size })
+                : tr('Filter plotlines'));
             filterBtn.addEventListener('click', (e) => {
                 const allTags = this.sceneManager.queryService.getAllTags().sort();
                 const menu = new Menu();
                 // Show All / Hide All
                 menu.addItem((item: MenuItem) => {
-                    item.setTitle('Show all')
+                    item.setTitle(tr('Show all'))
                         .setIcon('eye')
                         .onClick(() => {
                             this.hiddenPlotlines.clear();
@@ -224,7 +225,7 @@ export class StorylineView extends ItemView {
             });
             const tagIcon = tagToggle.createSpan();
             obsidian.setIcon(tagIcon, 'tags');
-            attachTooltip(tagToggle, this.showSubwayTagPills ? 'Hide scene tags' : 'Show scene tags');
+            attachTooltip(tagToggle, this.showSubwayTagPills ? tr('Hide scene tags') : tr('Show scene tags'));
             tagToggle.addEventListener('click', () => {
                 this.showSubwayTagPills = !this.showSubwayTagPills;
                 this.plugin.settings.lastStorylineShowTagPills = this.showSubwayTagPills;
@@ -239,7 +240,7 @@ export class StorylineView extends ItemView {
         });
         const refreshIcon = refreshBtn.createSpan();
         obsidian.setIcon(refreshIcon, 'refresh-cw');
-        attachTooltip(refreshBtn, 'Refresh plotlines');
+        attachTooltip(refreshBtn, tr('Refresh plotlines'));
         refreshBtn.addEventListener('click', () => {
             this._lastCacheVersion = -1;
             this._lastRenderKey = '';
@@ -253,7 +254,7 @@ export class StorylineView extends ItemView {
         });
         const listIcon = listBtn.createSpan();
         obsidian.setIcon(listIcon, 'list');
-        attachTooltip(listBtn, 'List view');
+        attachTooltip(listBtn, tr('List view'));
         listBtn.addEventListener('click', () => { this.setViewMode('list'); });
 
         const subwayBtn = viewToggle.createEl('button', {
@@ -261,7 +262,7 @@ export class StorylineView extends ItemView {
         });
         const subwayIcon = subwayBtn.createSpan();
         obsidian.setIcon(subwayIcon, 'chart-gantt');
-        attachTooltip(subwayBtn, 'Subway map');
+        attachTooltip(subwayBtn, tr('Subway map'));
         subwayBtn.addEventListener('click', () => { this.setViewMode('subway'); });
 
         const content = container.createDiv('story-line-storyline-content');
@@ -282,7 +283,7 @@ export class StorylineView extends ItemView {
         if (plotlines.size === 0 && scenes.length === 0) {
             content.createDiv({
                 cls: 'story-line-empty',
-                text: 'No scenes found. Create scenes first, then create plotlines to organize them.'
+                text: tr('No scenes found. Create scenes first, then create plotlines to organize them.')
             });
             return;
         }
@@ -328,16 +329,16 @@ export class StorylineView extends ItemView {
         if (plotlineKeys.length > 0) {
             const helpText = content.createDiv('storyline-help');
             const helpSpan = helpText.createSpan({ cls: 'storyline-help-text' });
-            helpSpan.appendText('A plotline groups scenes that share a story thread — e.g. "main mystery" or "love story". Hover a plotline header for ');
+            helpSpan.appendText(tr('A plotline groups scenes that share a story thread — e.g. "main mystery" or "love story". Hover a plotline header for '));
             const penIcon = helpSpan.createSpan({ cls: 'storyline-help-icon' });
             obsidian.setIcon(penIcon, 'pencil');
-            helpSpan.appendText(' rename, ');
+            helpSpan.appendText(tr(' rename, '));
             const plusIcon = helpSpan.createSpan({ cls: 'storyline-help-icon' });
             obsidian.setIcon(plusIcon, 'plus');
-            helpSpan.appendText(' add scenes, or ');
+            helpSpan.appendText(tr(' add scenes, or '));
             const trashIcon = helpSpan.createSpan({ cls: 'storyline-help-icon' });
             obsidian.setIcon(trashIcon, 'trash-2');
-            helpSpan.appendText(' delete. Click any scene to assign/remove it from plotlines.');
+            helpSpan.appendText(tr(' delete. Click any scene to assign/remove it from plotlines.'));
         }
 
         const offPageNames = new Set(this.plugin.arcManager.getAll()
@@ -350,10 +351,10 @@ export class StorylineView extends ItemView {
         // Render each plotline, grouping zones only when off-page lines exist.
         for (let index = 0; index < orderedPlotlineKeys.length; index++) {
             if (offPageKeys.length > 0 && index === 0 && onPageKeys.length > 0) {
-                content.createDiv({ cls: 'storyline-zone-heading', text: 'On page' });
+                content.createDiv({ cls: 'storyline-zone-heading', text: tr('On page') });
             }
             if (offPageKeys.length > 0 && index === onPageKeys.length) {
-                content.createDiv({ cls: 'storyline-zone-heading is-off-page', text: 'Off page' });
+                content.createDiv({ cls: 'storyline-zone-heading is-off-page', text: tr('Off page') });
             }
             const plotline = orderedPlotlineKeys[index];
             const plotScenes = plotlines.get(plotline) || [];
@@ -367,11 +368,11 @@ export class StorylineView extends ItemView {
             const header = unassignedSection.createDiv('storyline-header storyline-unassigned-header');
             header.createSpan({
                 cls: 'storyline-unassigned-label',
-                text: `Unassigned (${unassigned.length} scenes)`
+                text: tr('Unassigned ({count} scenes)', { count: unassigned.length })
             });
             header.createSpan({
                 cls: 'storyline-unassigned-hint',
-                text: '— click a scene to assign it to a plotline'
+                text: tr('— click a scene to assign it to a plotline')
             });
 
             const nodeRow = unassignedSection.createDiv('storyline-nodes');
@@ -383,20 +384,18 @@ export class StorylineView extends ItemView {
         // If no plotlines exist but scenes do, show getting-started hint
         if (plotlineKeys.length === 0 && scenes.length > 0) {
             const hint = content.createDiv('storyline-getting-started');
-            hint.createEl('h4', { text: 'What are plotlines?' });
+            hint.createEl('h4', { text: tr('What are plotlines?') });
             hint.createEl('p', {
-                text: 'A plotline is a story thread that runs through your scenes. '
-                    + 'For example: "main mystery", "love story", "character arc — Flora".'
+                text: tr('A plotline is a story thread that runs through your scenes. For example: "main mystery", "love story", "character arc — Flora".')
             });
-            hint.createEl('h4', { text: 'How to get started' });
+            hint.createEl('h4', { text: tr('How to get started') });
             const steps = hint.createEl('ol');
-            steps.createEl('li', { text: 'Click "+ new plotline" above' });
-            steps.createEl('li', { text: 'Give it a name (e.g. "main mystery")' });
-            steps.createEl('li', { text: 'Select which scenes belong to it' });
+            steps.createEl('li', { text: tr('Click "+ new plotline" above') });
+            steps.createEl('li', { text: tr('Give it a name (e.g. "main mystery")') });
+            steps.createEl('li', { text: tr('Select which scenes belong to it') });
             hint.createEl('p', {
                 cls: 'storyline-help-text',
-                text: 'You can assign a scene to multiple plotlines. '
-                    + 'This helps you see how each thread weaves through your story.'
+                text: tr('You can assign a scene to multiple plotlines. This helps you see how each thread weaves through your story.')
             });
         }
     }
@@ -490,10 +489,10 @@ export class StorylineView extends ItemView {
             const labelBand = labelCol.createDiv('subway-offpage-label-band');
             applyStaticStyleClasses(labelBand, [{ property: "position", className: "sl-generated-style-position-absolute" }, { property: "left", className: "sl-generated-style-left-0" }, { property: "right", className: "sl-generated-style-right-0" }], { top: `${bandTop}px`, height: `${bandHeight}px` });
             if (zoneSplit > 0) {
-                labelCol.createDiv({ cls: 'subway-zone-header', text: 'On page' })
+                labelCol.createDiv({ cls: 'subway-zone-header', text: tr('On page') })
                     .setCssStyles({ top: `${TOP_MARGIN - 28}px` });
             }
-            labelCol.createDiv({ cls: 'subway-zone-header is-off-page', text: 'Off page' })
+            labelCol.createDiv({ cls: 'subway-zone-header is-off-page', text: tr('Off page') })
                 .setCssStyles({ top: `${bandTop + 3}px` });
         }
 
@@ -734,7 +733,7 @@ export class StorylineView extends ItemView {
 
                 // ── Scene title below node ──
                 const labelY1 = y + NODE_RADIUS + 16;
-                const labelText = `[${actStr}-${seqStr}] ${scene.title || 'Untitled'}`;
+                const labelText = `[${actStr}-${seqStr}] ${scene.title || tr('Untitled')}`;
 
                 const sceneLabel = activeDocument.createElementNS(svgNS, 'text');
                 sceneLabel.setAttribute('x', String(x));
@@ -788,14 +787,14 @@ export class StorylineView extends ItemView {
     }
 
     private buildSubwayTooltip(scene: Scene, isArcPoint: boolean, actStr: string, seqStr: string): string {
-        const lines: string[] = [`[${actStr}-${seqStr}] ${scene.title || 'Untitled'}`];
+        const lines: string[] = [`[${actStr}-${seqStr}] ${scene.title || tr('Untitled')}`];
         if (scene.subtitle?.trim()) lines.push(scene.subtitle.trim());
-        if (scene.synopsis?.trim()) lines.push(`Synopsis: ${this.compactTooltipText(scene.synopsis, 220)}`);
-        if (isArcPoint) lines.push('Arc Point');
-        lines.push(`Plotlines: ${(scene.tags && scene.tags.length > 0) ? scene.tags.join(', ') : 'none'}`);
-        if (scene.storyDate) lines.push(`Date: ${scene.storyDate}`);
-        if (scene.storyTime) lines.push(`Time: ${scene.storyTime}`);
-        lines.push('Click to open');
+        if (scene.synopsis?.trim()) lines.push(tr('Synopsis: {compactTooltipText}', { compactTooltipText: this.compactTooltipText(scene.synopsis, 220) }));
+        if (isArcPoint) lines.push(tr('Arc Point'));
+        lines.push(tr('Plotlines: {part}', { part: (scene.tags && scene.tags.length > 0) ? scene.tags.join(', ') : tr('none') }));
+        if (scene.storyDate) lines.push(tr('Date: {storyDate}', { storyDate: scene.storyDate }));
+        if (scene.storyTime) lines.push(tr('Time: {storyTime}', { storyTime: scene.storyTime }));
+        lines.push(tr('Click to open'));
         return lines.join('\n');
     }
 
@@ -836,7 +835,7 @@ export class StorylineView extends ItemView {
         // Color picker button
         const colorBtn = actions.createEl('button', {
             cls: 'clickable-icon storyline-action-btn storyline-color-btn',
-            attr: { 'aria-label': 'Change plotline color', title: 'Change color' }
+            attr: { 'aria-label': tr('Change plotline color'), title: tr('Change color') }
         });
         const colorIcon = colorBtn.createSpan();
         obsidian.setIcon(colorIcon, 'palette');
@@ -869,7 +868,7 @@ export class StorylineView extends ItemView {
                     this.getTaggedScenes(plotline),
                 );
             } catch {
-                new Notice('Could not save plotline color to arcs.json.');
+                new Notice(tr('Could not save plotline color to arcs.json.'));
             }
             this.refresh();
         }));
@@ -877,7 +876,7 @@ export class StorylineView extends ItemView {
         // Rename button
         const renameBtn = actions.createEl('button', {
             cls: 'clickable-icon storyline-action-btn',
-            attr: { 'aria-label': 'Rename plotline', title: 'Rename' }
+            attr: { 'aria-label': tr('Rename plotline'), title: tr('Rename') }
         });
         const renameIcon = renameBtn.createSpan();
         obsidian.setIcon(renameIcon, 'pencil');
@@ -889,7 +888,7 @@ export class StorylineView extends ItemView {
         // Description button (issue #238 feedback — annotate a plotline)
         const descBtn = actions.createEl('button', {
             cls: 'clickable-icon storyline-action-btn',
-            attr: { 'aria-label': 'Edit plotline description', title: 'Edit description' }
+            attr: { 'aria-label': tr('Edit plotline description'), title: tr('Edit description') }
         });
         const descIcon = descBtn.createSpan();
         obsidian.setIcon(descIcon, 'file-text');
@@ -901,7 +900,7 @@ export class StorylineView extends ItemView {
         // Add scenes button
         const addToPlotBtn = actions.createEl('button', {
             cls: 'clickable-icon storyline-action-btn',
-            attr: { 'aria-label': 'Add scenes to this plotline', title: 'Add scenes' }
+            attr: { 'aria-label': tr('Add scenes to this plotline'), title: tr('Add scenes') }
         });
         const addIcon = addToPlotBtn.createSpan();
         obsidian.setIcon(addIcon, 'plus');
@@ -913,7 +912,7 @@ export class StorylineView extends ItemView {
         // Delete button
         const deleteBtn = actions.createEl('button', {
             cls: 'clickable-icon storyline-action-btn storyline-delete-btn',
-            attr: { 'aria-label': 'Delete plotline', title: 'Delete' }
+            attr: { 'aria-label': tr('Delete plotline'), title: tr('Delete') }
         });
         const deleteIcon = deleteBtn.createSpan();
         obsidian.setIcon(deleteIcon, 'trash-2');
@@ -928,13 +927,13 @@ export class StorylineView extends ItemView {
             e.stopPropagation();
             const menu = new Menu();
             menu.addItem((item: MenuItem) => {
-                item.setTitle('Change color')
+                item.setTitle(tr('Change color'))
                     .setIcon('palette')
                     .onClick(() => colorInput.click());
             });
             if (this.plugin.settings.tagColors[plotline]) {
                 menu.addItem((item: MenuItem) => {
-                    item.setTitle('Reset color')
+                    item.setTitle(tr('Reset color'))
                         .setIcon('rotate-ccw')
                         .onClick(async () => {
                             delete this.plugin.settings.tagColors[plotline];
@@ -944,12 +943,12 @@ export class StorylineView extends ItemView {
                 });
             }
             menu.addItem((item: MenuItem) => {
-                item.setTitle('Rename plotline')
+                item.setTitle(tr('Rename plotline'))
                     .setIcon('pencil')
                     .onClick(() => this.openRenamePlotlineModal(plotline));
             });
             menu.addItem((item: MenuItem) => {
-                item.setTitle('Add scenes')
+                item.setTitle(tr('Add scenes'))
                     .setIcon('plus')
                     .onClick(() => this.openAddSceneToPlotlineModal(plotline, scenes, allScenes));
             });
@@ -957,7 +956,7 @@ export class StorylineView extends ItemView {
             this.addOffPageMenuItem(menu, plotline);
             menu.addSeparator();
             menu.addItem((item: MenuItem) => {
-                item.setTitle('Delete plotline')
+                item.setTitle(tr('Delete plotline'))
                     .setIcon('trash-2')
                     .onClick(() => this.confirmDeletePlotline(plotline));
             });
@@ -978,13 +977,13 @@ export class StorylineView extends ItemView {
         const taggedScenes = this.getTaggedScenes(plotline);
         const arc = this.plugin.arcManager.getByName(plotline);
         const endingSetting = new Setting(body)
-            .setName('Ending scene')
-            .setDesc('Choose where this plotline resolves, or leave it active.');
+            .setName(tr('Ending scene'))
+            .setDesc(tr('Choose where this plotline resolves, or leave it active.'));
         const endingSelect = endingSetting.controlEl.createEl('select', {
             cls: 'dropdown storyline-ending-select',
-            attr: { 'aria-label': `Ending scene for ${plotline}` },
+            attr: { 'aria-label': tr('Ending scene for {plotline}', { plotline }) },
         });
-        endingSelect.createEl('option', { value: '', text: 'Active' });
+        endingSelect.createEl('option', { value: '', text: tr('Active') });
         const endingActLabels = this.sceneManager.getActLabels();
         for (const scene of taggedScenes) {
             const act = scene.act !== undefined
@@ -993,7 +992,7 @@ export class StorylineView extends ItemView {
             const sequence = scene.sequence !== undefined ? `${scene.sequence}. ` : '';
             endingSelect.createEl('option', {
                 value: scene.filePath,
-                text: `${act}${sequence}${scene.title || 'Untitled'}`,
+                text: `${act}${sequence}${scene.title || tr('Untitled')}`,
             });
         }
         const currentEnding = taggedScenes.find(scene =>
@@ -1013,7 +1012,7 @@ export class StorylineView extends ItemView {
                     description: metadataFor(this.plugin.settings.plotlineDescriptions || {}),
                 },
             ).then(() => this.refresh()).catch(() => {
-                new Notice('Could not save the plotline ending.');
+                new Notice(tr('Could not save the plotline ending.'));
             });
         });
 
@@ -1028,7 +1027,7 @@ export class StorylineView extends ItemView {
                 group = {
                     label: hasAct
                         ? getActDisplayLabelWithCustomLabel(scene.act, actLabels)
-                        : 'No Act',
+                        : tr('No Act'),
                     scenes: [],
                 };
                 actGroups.set(actKey, group);
@@ -1066,7 +1065,7 @@ export class StorylineView extends ItemView {
         const summary = body.createDiv('plotline-summary');
         summary.createSpan({
             cls: 'plotline-summary-text',
-            text: `${scenes.length} of ${totalScenes} scenes (${pct}%)`
+            text: tr('{count} of {totalScenes} scenes ({pct}%)', { count: scenes.length, totalScenes, pct })
         });
         // Mini progress bar
         const bar = summary.createDiv('plotline-progress-bar');
@@ -1088,7 +1087,7 @@ export class StorylineView extends ItemView {
     private addOffPageMenuItem(menu: Menu, plotline: string): void {
         const isOffPage = this.plugin.arcManager.getByName(plotline)?.offPage === true;
         menu.addItem(item => item
-            .setTitle(isOffPage ? 'Move to on page' : 'Move to off page')
+            .setTitle(isOffPage ? tr('Move to on page') : tr('Move to off page'))
             .setIcon(isOffPage ? 'arrow-up' : 'arrow-down')
             .onClick(() => runAsyncCallback(async () => {
                 await this.plugin.arcManager.setOffPage(plotline, !isOffPage);
@@ -1111,7 +1110,7 @@ export class StorylineView extends ItemView {
         });
         node.createSpan({
             cls: 'storyline-node-title',
-            text: ` ${scene.title || 'Untitled'}`
+            text: ` ${scene.title || tr('Untitled')}`
         });
 
         // Show existing tags as small badges
@@ -1136,7 +1135,7 @@ export class StorylineView extends ItemView {
             this.showTagAssignMenu(scene, node);
         });
 
-        node.setAttribute('title', `${scene.title || 'Untitled'}\nTags: ${scene.tags?.join(', ') || 'none'}\nClick to assign/remove plotline`);
+        node.setAttribute('title', tr('{title}\nTags: {tags}\nClick to assign/remove plotline', { title: scene.title || tr('Untitled'), tags: scene.tags?.join(', ') || tr('none') }));
     }
 
     /**
@@ -1165,7 +1164,7 @@ export class StorylineView extends ItemView {
         }
 
         menu.addItem((item: MenuItem) => {
-            item.setTitle('+ create new plotline???')
+            item.setTitle(tr('+ create new plotline???'))
                 .setIcon('plus')
                 .onClick(() => this.openNewPlotlineForScene(scene));
         });
@@ -1178,12 +1177,12 @@ export class StorylineView extends ItemView {
 
     private openRenamePlotlineModal(plotline: string): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Rename plotline');
+        modal.titleEl.setText(tr('Rename plotline'));
         let newName = plotline;
 
         new Setting(modal.contentEl)
-            .setName('Plotline name')
-            .setDesc(`Current tag: "${plotline}". The tag will be updated in all scenes that use it.`)
+            .setName(tr('Plotline name'))
+            .setDesc(tr('Current tag: "{plotline}". The tag will be updated in all scenes that use it.', { plotline }))
             .addText((text: TextComponent) => {
                 text.setValue(plotline);
                 text.onChange((v: string) => (newName = v));
@@ -1193,12 +1192,12 @@ export class StorylineView extends ItemView {
         const hidden = affected.filter(scene => scene.inactive || scene.corkboardNote).length;
         modal.contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: `The tag will be renamed in ${affected.length} scene${affected.length === 1 ? '' : 's'} across the project.${hidden ? ` This includes ${hidden} inactive scene${hidden === 1 ? '' : 's'} or corkboard note${hidden === 1 ? '' : 's'} not shown in this view.` : ''}`,
+            text: tr('The tag will be renamed in {count} scene{s} across the project.{part}', { count: affected.length, s: affected.length === 1 ? '' : 's', part: hidden ? tr(' This includes {hidden} inactive scene{s} or corkboard note{s} not shown in this view.', { hidden, s: hidden === 1 ? '' : 's' }) : '' }),
         });
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Rename').setCta().onClick(async () => {
+                btn.setButtonText(tr('Rename')).setCta().onClick(async () => {
                     const slug = newName.trim().toLowerCase().replace(/\s+/g, '-');
                     if (!slug || slug === plotline) {
                         modal.close();
@@ -1234,9 +1233,9 @@ export class StorylineView extends ItemView {
                     try {
                         await this.plugin.arcManager.renamePlotline(plotline, slug);
                     } catch {
-                        new Notice('Plotline tags were renamed, but arcs.json could not be updated.');
+                        new Notice(tr('Plotline tags were renamed, but arcs.json could not be updated.'));
                     }
-                    new Notice(`Renamed plotline in ${count} scene${count !== 1 ? 's' : ''}`);
+                    new Notice(tr('Renamed plotline in {count} scene{s}', { count, s: count !== 1 ? 's' : '' }));
                     this.refresh();
                     modal.close();
                 });
@@ -1248,12 +1247,12 @@ export class StorylineView extends ItemView {
 
     private openPlotlineDescriptionModal(plotline: string): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Plotline description — ${this.formatPlotlineName(plotline)}`);
+        modal.titleEl.setText(tr('Plotline description — {formatPlotlineName}', { formatPlotlineName: this.formatPlotlineName(plotline) }));
         let desc = this.plugin.settings.plotlineDescriptions?.[plotline] || '';
 
         const setting = new Setting(modal.contentEl)
-            .setName('Description / notes')
-            .setDesc('A short note reminding you what this plotline is supposed to do. Shown under the plotline header in list view.');
+            .setName(tr('Description / notes'))
+            .setDesc(tr('A short note reminding you what this plotline is supposed to do. Shown under the plotline header in list view.'));
         const ta = setting.controlEl.createEl('textarea') as HTMLTextAreaElement;
         applyStaticStyleClasses(ta, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "min-height", className: "sl-generated-style-min-height-120px" }, { property: "resize", className: "sl-generated-style-resize-vertical" }]);
         ta.value = desc;
@@ -1261,7 +1260,7 @@ export class StorylineView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Clear').onClick(async () => {
+                btn.setButtonText(tr('Clear')).onClick(async () => {
                     delete this.plugin.settings.plotlineDescriptions[plotline];
                     await this.plugin.saveSettings();
                     await this.plugin.arcManager.updateMetadata(
@@ -1274,7 +1273,7 @@ export class StorylineView extends ItemView {
                 });
             })
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Save').setCta().onClick(async () => {
+                btn.setButtonText(tr('Save')).setCta().onClick(async () => {
                     const trimmed = desc.trim();
                     if (trimmed.length === 0) {
                         delete this.plugin.settings.plotlineDescriptions[plotline];
@@ -1298,19 +1297,19 @@ export class StorylineView extends ItemView {
 
     private confirmDeletePlotline(plotline: string): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Delete plotline');
+        modal.titleEl.setText(tr('Delete plotline'));
         const affected = this.sceneManager.getAllScenes().filter(scene => scene.tags?.includes(plotline));
         const hidden = affected.filter(scene => scene.inactive || scene.corkboardNote).length;
         modal.contentEl.createEl('p', {
-            text: `Remove the tag "${plotline}" from ${affected.length} scene${affected.length === 1 ? '' : 's'} across the project? The scenes themselves will not be deleted.${hidden ? ` This includes ${hidden} inactive scene${hidden === 1 ? '' : 's'} or corkboard note${hidden === 1 ? '' : 's'} not shown in this view.` : ''}`
+            text: tr('Remove the tag "{plotline}" from {count} scene{s} across the project? The scenes themselves will not be deleted.{part}', { plotline, count: affected.length, s: affected.length === 1 ? '' : 's', part: hidden ? tr(' This includes {hidden} inactive scene{s} or corkboard note{s} not shown in this view.', { hidden, s: hidden === 1 ? '' : 's' }) : '' })
         });
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Cancel').onClick(() => modal.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => modal.close());
             })
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Delete').setClass('mod-warning').onClick(async () => {
+                btn.setButtonText(tr('Delete')).setClass('mod-warning').onClick(async () => {
                     const count = await this.sceneManager.deleteTag(plotline);
                     await this.plugin.arcManager.deletePlotline(plotline);
                     const descriptionKey = Object.keys(this.plugin.settings.plotlineDescriptions || {})
@@ -1329,7 +1328,7 @@ export class StorylineView extends ItemView {
                     if (settingsChanged) {
                         await this.plugin.saveSettings();
                     }
-                    new Notice(`Removed plotline from ${count} scene${count !== 1 ? 's' : ''}`);
+                    new Notice(tr('Removed plotline from {count} scene{s}', { count, s: count !== 1 ? 's' : '' }));
                     this.refresh();
                     modal.close();
                 });
@@ -1341,20 +1340,20 @@ export class StorylineView extends ItemView {
 
     private openNewPlotlineForScene(scene: Scene): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('New plotline');
+        modal.titleEl.setText(tr('New plotline'));
         let tagName = '';
 
         new Setting(modal.contentEl)
-            .setName('Plotline name')
-            .setDesc(`Will be added to "${scene.title || 'Untitled'}"`)
+            .setName(tr('Plotline name'))
+            .setDesc(tr('Will be added to "{title}"', { title: scene.title || tr('Untitled') }))
             .addText((text: TextComponent) => {
-                text.setPlaceholder('E.g. Main-mystery');
+                text.setPlaceholder(tr('E.g. Main-mystery'));
                 text.onChange((v: string) => (tagName = v));
             });
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Create & assign').setCta().onClick(async () => {
+                btn.setButtonText(tr('Create & assign')).setCta().onClick(async () => {
                     if (!tagName.trim()) return;
                     const slug = tagName.trim().toLowerCase().replace(/\s+/g, '-');
                     const newTags = [...(scene.tags || []), slug];
@@ -1370,21 +1369,21 @@ export class StorylineView extends ItemView {
 
     private openNewPlotlineModal(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('New plotline');
+        modal.titleEl.setText(tr('New plotline'));
         let tagName = '';
 
         new Setting(modal.contentEl)
-            .setName('Plotline name')
-            .setDesc('Enter a name for the plotline. It will be stored as a tag on each assigned scene.')
+            .setName(tr('Plotline name'))
+            .setDesc(tr('Enter a name for the plotline. It will be stored as a tag on each assigned scene.'))
             .addText((text: TextComponent) => {
-                text.setPlaceholder('E.g. Love-triangle');
+                text.setPlaceholder(tr('E.g. Love-triangle'));
                 text.onChange((v: string) => (tagName = v));
             });
 
         const scenePicker = modal.contentEl.createDiv('storyline-scene-picker');
         scenePicker.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Select scenes to include (optional):'
+            text: tr('Select scenes to include (optional):')
         });
 
         const scenes = filterScenesByVolume(this.app, this.sceneManager.activeProject,
@@ -1395,7 +1394,7 @@ export class StorylineView extends ItemView {
         scenes.forEach(scene => {
             const row = sceneList.createDiv('storyline-scene-picker-row');
             const cb = row.createEl('input', { type: 'checkbox' });
-            row.createSpan({ text: `[${String(scene.act ?? '?').toString().padStart(2, '0')}-${String(scene.sequence ?? '?').toString().padStart(2, '0')}] ${scene.title || 'Untitled'}` });
+            row.createSpan({ text: `[${String(scene.act ?? '?').toString().padStart(2, '0')}-${String(scene.sequence ?? '?').toString().padStart(2, '0')}] ${scene.title || tr('Untitled')}` });
             cb.addEventListener('change', () => {
                 if (cb.checked) selectedPaths.add(scene.filePath);
                 else selectedPaths.delete(scene.filePath);
@@ -1404,7 +1403,7 @@ export class StorylineView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Create plotline').setCta().onClick(async () => {
+                btn.setButtonText(tr('Create plotline')).setCta().onClick(async () => {
                     if (!tagName.trim()) return;
                     const slug = tagName.trim().toLowerCase().replace(/\s+/g, '-');
                     for (const path of selectedPaths) {
@@ -1429,20 +1428,20 @@ export class StorylineView extends ItemView {
         allScenes: Scene[]
     ): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Add scenes to "${this.formatPlotlineName(plotline)}"`);
+        modal.titleEl.setText(tr('Add scenes to "{formatPlotlineName}"', { formatPlotlineName: this.formatPlotlineName(plotline) }));
 
         const currentPaths = new Set(currentScenes.map(s => s.filePath));
         const available = allScenes.filter(s => !currentPaths.has(s.filePath));
         const selectedPaths = new Set<string>();
 
         if (available.length === 0) {
-            modal.contentEl.createEl('p', { text: 'All scenes are already in this plotline.' });
+            modal.contentEl.createEl('p', { text: tr('All scenes are already in this plotline.') });
         } else {
             const sceneList = modal.contentEl.createDiv('storyline-scene-picker-list');
             available.forEach(scene => {
                 const row = sceneList.createDiv('storyline-scene-picker-row');
                 const cb = row.createEl('input', { type: 'checkbox' });
-                row.createSpan({ text: `[${String(scene.act ?? '?').toString().padStart(2, '0')}-${String(scene.sequence ?? '?').toString().padStart(2, '0')}] ${scene.title || 'Untitled'}` });
+                row.createSpan({ text: `[${String(scene.act ?? '?').toString().padStart(2, '0')}-${String(scene.sequence ?? '?').toString().padStart(2, '0')}] ${scene.title || tr('Untitled')}` });
                 cb.addEventListener('change', () => {
                     if (cb.checked) selectedPaths.add(scene.filePath);
                     else selectedPaths.delete(scene.filePath);
@@ -1452,7 +1451,7 @@ export class StorylineView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Add to plotline').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add to plotline')).setCta().onClick(async () => {
                     for (const path of selectedPaths) {
                         const scene = this.sceneManager.getScene(path);
                         if (scene) {
@@ -1544,7 +1543,7 @@ export class StorylineView extends ItemView {
             const leaf = this.app.workspace.getLeaf('tab');
             await leaf.openFile(file, { state: { mode: 'source', source: false } });
         } else {
-            new Notice(`Could not find file: ${scene.filePath}`);
+            new Notice(tr('Could not find file: {filePath}', { filePath: scene.filePath }));
         }
     }
 

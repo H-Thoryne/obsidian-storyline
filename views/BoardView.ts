@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-floating-promises, @typescript-eslint/no-unnecessary-type-assertion -- Obsidian's API surface and several untyped third-party libraries force dynamic dispatch; floating promises are intentional in DOM/event handlers; matching enable at end of file */
 import { ItemView, WorkspaceLeaf, Menu, Notice, TFile, Modal, Setting, MarkdownRenderer, normalizePath } from 'obsidian';
 import * as obsidian from 'obsidian';
-import { Scene, SceneFilter, SortConfig, BoardGroupBy, SceneStatus, SceneTemplate, BeatSheetTemplate, BUILTIN_BEAT_SHEETS, getStatusOrder, getStatusConfig, resolveStatusCfg } from '../models/Scene';
+import { Scene, SceneFilter, SortConfig, BoardGroupBy, SceneStatus, SceneTemplate, BeatSheetTemplate, getBuiltinBeatSheets, getStatusOrder, getStatusConfig, resolveStatusCfg } from '../models/Scene';
 import { openConfirmModal } from '../components/ConfirmModal';
 import { openStructureLabelModal } from '../components/StructureLabelModal';
 import { openVolumesEditor } from '../components/VolumesEditor';
@@ -26,6 +26,7 @@ import type SceneCardsPlugin from '../main';
 import { compareActChapter, parseActChapterInput, getActDisplayLabel, getChapterDisplayLabel } from '../utils/actChapter';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses, removeInlineStyleProperty } from '../utils/staticStyles';
+import { tr, trStructureLabel } from '../i18n';
 
 type BoardMode = 'kanban' | 'corkboard';
 
@@ -101,7 +102,7 @@ export class BoardView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'StoryLine';
+        return title ? tr('StoryLine - {title}', { title }) : 'StoryLine';
     }
 
     getIcon(): string {
@@ -173,13 +174,13 @@ export class BoardView extends ItemView {
                 const searchWrapper = filterBar.querySelector('.story-line-search-wrapper');
                 // Create on filterBar, then reposition with insertBefore.
                 const groupContainer = filterBar.createDiv({ cls: 'story-line-group-control' });
-                groupContainer.createSpan({ text: 'Group by: ' });
+                groupContainer.createSpan({ text: tr('Group by: ') });
                 const groupSelect = groupContainer.createEl('select', { cls: 'dropdown' });
                 const groupOptions: { value: BoardGroupBy; label: string }[] = [
-                    { value: 'act', label: 'Act' },
-                    { value: 'chapter', label: 'Chapter' },
-                    { value: 'status', label: 'Status' },
-                    { value: 'pov', label: 'POV' },
+                    { value: 'act', label: tr('Act') },
+                    { value: 'chapter', label: tr('Chapter') },
+                    { value: 'status', label: tr('Status') },
+                    { value: 'pov', label: tr('POV') },
                 ];
                 // Append user-defined scene custom fields (dropdown / multi-select only)
                 if (this.plugin.fieldTemplates) {
@@ -257,11 +258,11 @@ export class BoardView extends ItemView {
         const modeToggle = controls.createDiv('story-line-board-mode-toggle');
         const corkboardBtn = modeToggle.createEl('button', {
             cls: `story-line-board-mode-btn ${this.boardMode === 'corkboard' ? 'active' : ''}`,
-            text: 'Corkboard'
+            text: tr('Corkboard')
         });
         const kanbanBtn = modeToggle.createEl('button', {
             cls: `story-line-board-mode-btn ${this.boardMode === 'kanban' ? 'active' : ''}`,
-            text: 'Kanban'
+            text: tr('Kanban')
         });
         corkboardBtn.addEventListener('click', () => {
             if (this.boardMode !== 'corkboard') {
@@ -282,10 +283,10 @@ export class BoardView extends ItemView {
 
         if (this.boardMode === 'corkboard') {
             const toggleWrap = controls.createEl('label', { cls: 'sl-toggle-wrap' });
-            toggleWrap.createSpan({ cls: 'sl-toggle-label', text: 'Scenes' });
+            toggleWrap.createSpan({ cls: 'sl-toggle-label', text: tr('Scenes') });
             const cb = toggleWrap.createEl('input', { type: 'checkbox' });
             cb.checked = this.plugin.settings.showScenesInCorkboard;
-            toggleWrap.createSpan({ cls: 'sl-toggle-track' });
+            toggleWrap.createSpan({ cls: 'sl-toggle-track', attr: { 'data-on': tr('ON'), 'data-off': tr('OFF') } });
             cb.addEventListener('change',  () => runAsyncCallback(async () => {
                 this.plugin.settings.showScenesInCorkboard = cb.checked;
                 await this.plugin.saveSettings();
@@ -295,10 +296,10 @@ export class BoardView extends ItemView {
 
         if (this.boardMode === 'kanban') {
             const notesToggleWrap = controls.createEl('label', { cls: 'sl-toggle-wrap' });
-            notesToggleWrap.createSpan({ cls: 'sl-toggle-label', text: 'Notes' });
+            notesToggleWrap.createSpan({ cls: 'sl-toggle-label', text: tr('Notes') });
             const notesCb = notesToggleWrap.createEl('input', { type: 'checkbox' });
             notesCb.checked = this.plugin.settings.showNotesInKanban;
-            notesToggleWrap.createSpan({ cls: 'sl-toggle-track' });
+            notesToggleWrap.createSpan({ cls: 'sl-toggle-track', attr: { 'data-on': tr('ON'), 'data-off': tr('OFF') } });
             notesCb.addEventListener('change',  () => runAsyncCallback(async () => {
                 this.plugin.settings.showNotesInKanban = notesCb.checked;
                 await this.plugin.saveSettings();
@@ -311,7 +312,7 @@ export class BoardView extends ItemView {
         const isCorkboardMode = this.boardMode === 'corkboard';
         const addBtn = controls.createEl('button', {
             cls: 'mod-cta story-line-add-btn',
-            text: isCorkboardMode ? '+ New Note' : '+ New Scene'
+            text: isCorkboardMode ? tr('+ New Note') : tr('+ New Scene')
         });
         addBtn.addEventListener('click', () => {
             if (isCorkboardMode) {
@@ -326,13 +327,13 @@ export class BoardView extends ItemView {
         if (!isCorkboardMode && this.groupBy === 'chapter') {
             const addChBtn = controls.createEl('button', {
                 cls: 'mod-cta story-line-add-btn',
-                text: '+ new chapter'
+                text: tr('+ new chapter')
             });
             addChBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 const newNum = await this.sceneManager.insertChapter();
                 await this.sceneManager.initialize();
                 this.refreshBoard();
-                new Notice(`Added Chapter ${newNum}. Group by Chapter to see it.`);
+                new Notice(tr('Added Chapter {newNum}. Group by Chapter to see it.', { newNum }));
             }));
         }
 
@@ -342,7 +343,7 @@ export class BoardView extends ItemView {
                 cls: 'clickable-icon',
             });
             obsidian.setIcon(imgBtn, 'image-plus');
-            attachTooltip(imgBtn, 'New Image Note');
+            attachTooltip(imgBtn, tr('New Image Note'));
             imgBtn.addEventListener('click', () => {
                 void this.openImageNotePicker();
             });
@@ -354,10 +355,10 @@ export class BoardView extends ItemView {
         if (this.boardMode === 'corkboard') {
             const zoomOutBtn = iconGroup.createEl('button', {
                 cls: 'clickable-icon',
-                attr: { 'aria-label': 'Zoom out' },
+                attr: { 'aria-label': tr('Zoom out') },
             });
             obsidian.setIcon(zoomOutBtn, 'zoom-out');
-            attachTooltip(zoomOutBtn, 'Zoom out');
+            attachTooltip(zoomOutBtn, tr('Zoom out'));
             zoomOutBtn.addEventListener('click', () => this.zoomCorkboardBy(-0.1));
 
             this.corkboardZoomLabel = iconGroup.createSpan({
@@ -367,36 +368,36 @@ export class BoardView extends ItemView {
 
             const zoomInBtn = iconGroup.createEl('button', {
                 cls: 'clickable-icon',
-                attr: { 'aria-label': 'Zoom in' },
+                attr: { 'aria-label': tr('Zoom in') },
             });
             obsidian.setIcon(zoomInBtn, 'zoom-in');
-            attachTooltip(zoomInBtn, 'Zoom in');
+            attachTooltip(zoomInBtn, tr('Zoom in'));
             zoomInBtn.addEventListener('click', () => this.zoomCorkboardBy(0.1));
 
             const fitBtn = iconGroup.createEl('button', {
                 cls: 'clickable-icon',
-                attr: { 'aria-label': 'Fit corkboard to viewport' },
+                attr: { 'aria-label': tr('Fit corkboard to viewport') },
             });
             obsidian.setIcon(fitBtn, 'maximize');
-            attachTooltip(fitBtn, 'Fit corkboard to viewport');
+            attachTooltip(fitBtn, tr('Fit corkboard to viewport'));
             fitBtn.addEventListener('click', () => this.fitCorkboardToViewport());
 
             const focusBtn = iconGroup.createEl('button', {
                 cls: 'clickable-icon',
-                attr: { 'aria-label': 'Focus selected' },
+                attr: { 'aria-label': tr('Focus selected') },
             });
             focusBtn.appendChild(createLucideElement(ScanSquare, { width: 18, height: 18 }));
-            attachTooltip(focusBtn, 'Focus selected');
+            attachTooltip(focusBtn, tr('Focus selected'));
             this.corkboardFocusButton = focusBtn;
             this.updateCorkboardFocusButton();
             focusBtn.addEventListener('click', () => this.focusSelectedCorkboardNode());
 
             const resetZoomBtn = iconGroup.createEl('button', {
                 cls: 'clickable-icon story-line-corkboard-reset-zoom',
-                attr: { 'aria-label': 'Reset zoom to 1:1' },
+                attr: { 'aria-label': tr('Reset zoom to 1:1') },
             });
             resetZoomBtn.setText('1:1');
-            attachTooltip(resetZoomBtn, 'Reset zoom to 1:1');
+            attachTooltip(resetZoomBtn, tr('Reset zoom to 1:1'));
             resetZoomBtn.addEventListener('click', () => this.resetCorkboardZoom());
         } else {
             this.corkboardFocusButton = null;
@@ -413,7 +414,7 @@ export class BoardView extends ItemView {
             } else {
                 console.error('obsidian.setIcon is not defined when setting structBtn');
             }
-            attachTooltip(structBtn, 'Beat Sheet Templates / Add acts or chapters');
+            attachTooltip(structBtn, tr('Beat Sheet Templates / Add acts or chapters'));
             structBtn.addEventListener('click', () => this.openStructureModal());
         }
 
@@ -427,7 +428,7 @@ export class BoardView extends ItemView {
             } else {
                 console.error('obsidian.setIcon is not defined when setting reseqBtn');
             }
-            attachTooltip(reseqBtn, 'Resequence all scenes');
+            attachTooltip(reseqBtn, tr('Resequence all scenes'));
             reseqBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 // #118: sequence is a single, globally unique counter.
                 // SceneManager.globalResequence() sorts by act → chapter →
@@ -444,7 +445,7 @@ export class BoardView extends ItemView {
             cls: 'clickable-icon',
         });
         obsidian.setIcon(undoBtn, 'undo');
-        attachTooltip(undoBtn, 'Undo (Ctrl+Z)');
+        attachTooltip(undoBtn, tr('Undo (Ctrl+Z)'));
         undoBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.sceneManager.undoManager.undo();
         }));
@@ -454,7 +455,7 @@ export class BoardView extends ItemView {
             cls: 'clickable-icon',
         });
         obsidian.setIcon(redoBtn, 'redo');
-        attachTooltip(redoBtn, 'Redo (Ctrl+Shift+Z)');
+        attachTooltip(redoBtn, tr('Redo (Ctrl+Shift+Z)'));
         redoBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.sceneManager.undoManager.redo();
         }));
@@ -468,7 +469,7 @@ export class BoardView extends ItemView {
         } else {
             console.error('obsidian.setIcon is not defined when setting refreshBtn');
         }
-        attachTooltip(refreshBtn, 'Refresh');
+        attachTooltip(refreshBtn, tr('Refresh'));
         refreshBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.sceneManager.initialize();
             this.refreshBoard();
@@ -479,13 +480,13 @@ export class BoardView extends ItemView {
             cls: 'clickable-icon',
         });
         obsidian.setIcon(archiveBtn, 'archive');
-        attachTooltip(archiveBtn, 'Archived Scenes');
+        attachTooltip(archiveBtn, tr('Archived Scenes'));
         archiveBtn.addEventListener('click', () => runAsyncCallback(() => this.openArchiveModal()));
 
         // ── View Snapshots ──
         const snapManage = iconGroup.createDiv({ cls: 'clickable-icon' });
         obsidian.setIcon(snapManage, 'history');
-        attachTooltip(snapManage, 'Manage View Snapshots');
+        attachTooltip(snapManage, tr('Manage View Snapshots'));
         snapManage.addEventListener('click', () => {
             openManageSnapshotsModal(this.plugin.app, this.plugin.viewSnapshotService);
         });
@@ -557,8 +558,8 @@ export class BoardView extends ItemView {
 
         if (sortedKeys.length === 0) {
             const empty = this.boardEl.createDiv('story-line-empty');
-            empty.createEl('p', { text: 'No scenes found.' });
-            empty.createEl('p', { text: 'Click "+ new scene" to create your first scene, or check your scene folder setting and filters.' });
+            empty.createEl('p', { text: tr('No scenes found.') });
+            empty.createEl('p', { text: tr('Click "+ new scene" to create your first scene, or check your scene folder setting and filters.') });
             return;
         }
 
@@ -608,8 +609,8 @@ export class BoardView extends ItemView {
 
         if (scenes.length === 0) {
             const empty = this.boardEl.createDiv('story-line-empty');
-            empty.createEl('p', { text: 'No scenes found.' });
-            empty.createEl('p', { text: 'Click "+ new note" to add a planning note, or switch to kanban to create a scene. If you expected content here, check your filters.' });
+            empty.createEl('p', { text: tr('No scenes found.') });
+            empty.createEl('p', { text: tr('Click "+ new note" to add a planning note, or switch to kanban to create a scene. If you expected content here, check your filters.') });
             return;
         }
 
@@ -717,7 +718,7 @@ export class BoardView extends ItemView {
         const textarea = editorWrap.createEl('textarea', {
             cls: 'story-line-corkboard-note-text',
             attr: {
-                placeholder: 'Write your note…',
+                placeholder: tr('Write your note…'),
                 rows: '6',
             },
         });
@@ -756,7 +757,7 @@ export class BoardView extends ItemView {
             preview.empty();
             const source = textarea.value.trim();
             if (!source) {
-                preview.createDiv({ cls: 'story-line-corkboard-note-preview-empty', text: 'Write your note…' });
+                preview.createDiv({ cls: 'story-line-corkboard-note-preview-empty', text: tr('Write your note…') });
                 return;
             }
             await MarkdownRenderer.render(this.app, source, preview, scene.filePath, this);
@@ -932,7 +933,7 @@ export class BoardView extends ItemView {
         const convertBtn = footer.createEl('button', {
             cls: 'story-line-corkboard-convert-btn',
             attr: {
-                title: 'Convert to scene',
+                title: tr('Convert to scene'),
             },
         });
         obsidian.setIcon(convertBtn, 'clapperboard');
@@ -1013,7 +1014,7 @@ export class BoardView extends ItemView {
         this.schedulePersistCorkboardLayout();
 
         this.refreshBoard();
-        new Notice('Note duplicated');
+        new Notice(tr('Note duplicated'));
     }
 
     private isCorkboardNoteScene(scene: Scene): boolean {
@@ -1655,28 +1656,28 @@ export class BoardView extends ItemView {
         const backingFile = this.app.vault.getAbstractFileByPath(scenePath);
         if (backingFile instanceof TFile) {
             menu.addItem(item => item
-                .setTitle('Open in editor')
+                .setTitle(tr('Open in editor'))
                 .setIcon('file-text')
                 .onClick(() => { void this.openScene(scene); }));
         }
 
         menu.addItem(item => item
-            .setTitle('Top')
+            .setTitle(tr('Top'))
             .setIcon('chevrons-up')
             .onClick(() => { this.moveCorkboardLayer(scenePath, 'top'); }));
 
         menu.addItem(item => item
-            .setTitle('Up')
+            .setTitle(tr('Up'))
             .setIcon('arrow-up')
             .onClick(() => { this.moveCorkboardLayer(scenePath, 'up'); }));
 
         menu.addItem(item => item
-            .setTitle('Down')
+            .setTitle(tr('Down'))
             .setIcon('arrow-down')
             .onClick(() => { this.moveCorkboardLayer(scenePath, 'down'); }));
 
         menu.addItem(item => item
-            .setTitle('Bottom')
+            .setTitle(tr('Bottom'))
             .setIcon('chevrons-down')
             .onClick(() => { this.moveCorkboardLayer(scenePath, 'bottom'); }));
 
@@ -1685,18 +1686,18 @@ export class BoardView extends ItemView {
         const notePresets = resolveStickyNoteColors(this.plugin.settings);
         notePresets.forEach((preset) => {
             menu.addItem(item => item
-                .setTitle(`Color: ${preset.label}`)
+                .setTitle(tr('Color: {label}', { label: preset.label }))
                 .setIcon('palette')
                 .onClick(() => { void this.setCorkboardNoteColor(scene, preset.color); }));
         });
 
         menu.addItem(item => item
-            .setTitle('Color: custom…')
+            .setTitle(tr('Color: custom…'))
             .setIcon('pipette')
             .onClick(() => { this.openCorkboardNoteColorModal(scene); }));
 
         menu.addItem(item => item
-            .setTitle('Color: default')
+            .setTitle(tr('Color: default'))
             .setIcon('rotate-ccw')
             .onClick(() => { void this.setCorkboardNoteColor(scene, undefined); }));
 
@@ -1705,16 +1706,16 @@ export class BoardView extends ItemView {
         const hasFontLight = !!this.plugin.settings.stickyNoteFontColorLight;
         const hasFontDark = !!this.plugin.settings.stickyNoteFontColorDark;
         menu.addItem(item => item
-            .setTitle('Font color: light notes???')
+            .setTitle(tr('Font color: light notes???'))
             .setIcon('text')
             .onClick(() => { this.openStickyNoteFontColorModal(scene, 'light'); }));
         menu.addItem(item => item
-            .setTitle('Font color: dark notes???')
+            .setTitle(tr('Font color: dark notes???'))
             .setIcon('text')
             .onClick(() => { this.openStickyNoteFontColorModal(scene, 'dark'); }));
         if (hasFontLight || hasFontDark) {
             menu.addItem(item => item
-                .setTitle('Font color: reset to auto')
+                .setTitle(tr('Font color: reset to auto'))
                 .setIcon('rotate-ccw')
                 .onClick(async () => {
                     this.plugin.settings.stickyNoteFontColorLight = '';
@@ -1726,7 +1727,7 @@ export class BoardView extends ItemView {
 
         menu.addSeparator();
         menu.addItem(item => item
-            .setTitle('Duplicate note')
+            .setTitle(tr('Duplicate note'))
             .setIcon('copy')
             .onClick(() => { void this.duplicateCorkboardNote(scene); }));
 
@@ -1734,11 +1735,11 @@ export class BoardView extends ItemView {
         menu.addSeparator();
         if (scene.corkboardNoteImage) {
             menu.addItem(item => item
-                .setTitle('Change image???')
+                .setTitle(tr('Change image???'))
                 .setIcon('image')
                 .onClick(() => { void this.changeNoteImage(scene); }));
             menu.addItem(item => item
-                .setTitle('Remove image')
+                .setTitle(tr('Remove image'))
                 .setIcon('image-off')
                 .onClick(async () => {
                     await this.sceneManager.updateScene(scene.filePath, {
@@ -1751,13 +1752,13 @@ export class BoardView extends ItemView {
                 }));
         } else {
             menu.addItem(item => item
-                .setTitle('Set image???')
+                .setTitle(tr('Set image???'))
                 .setIcon('image-plus')
                 .onClick(() => { void this.changeNoteImage(scene); }));
         }
 
         menu.addItem(item => item
-            .setTitle('Delete note')
+            .setTitle(tr('Delete note'))
             .setIcon('trash')
             .onClick(async () => {
                 await this.deleteScene(scene);
@@ -1766,7 +1767,7 @@ export class BoardView extends ItemView {
         if (!scene.corkboardNoteImage) {
             menu.addSeparator();
             menu.addItem(item => item
-                .setTitle('Convert to scene')
+                .setTitle(tr('Convert to scene'))
                 .setIcon('clapperboard')
                 .onClick(() => { void this.convertCorkboardNoteToScene(scene); }));
         }
@@ -1878,11 +1879,11 @@ export class BoardView extends ItemView {
 
     private openCorkboardNoteColorModal(scene: Scene): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Custom note color');
+        modal.titleEl.setText(tr('Custom note color'));
 
         const current = this.normalizeHexColor(scene.corkboardNoteColor) ?? '#F6EDB4';
         const row = modal.contentEl.createDiv('story-line-note-color-modal-row');
-        row.createEl('label', { text: 'Pick color' });
+        row.createEl('label', { text: tr('Pick color') });
         const picker = row.createEl('input', {
             attr: {
                 type: 'color',
@@ -1892,10 +1893,10 @@ export class BoardView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Cancel').onClick(() => modal.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => modal.close());
             })
             .addButton(btn => {
-                btn.setButtonText('Apply').setCta().onClick(async () => {
+                btn.setButtonText(tr('Apply')).setCta().onClick(async () => {
                     await this.setCorkboardNoteColor(scene, picker.value);
                     modal.close();
                 });
@@ -1914,14 +1915,14 @@ export class BoardView extends ItemView {
      */
     private openStickyNoteFontColorModal(scene: Scene, bucket: 'light' | 'dark'): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText(bucket === 'light' ? 'Sticky note font color (light notes)' : 'Sticky note font color (dark notes)');
+        modal.titleEl.setText(bucket === 'light' ? tr('Sticky note font color (light notes)') : tr('Sticky note font color (dark notes)'));
 
         const currentValue = bucket === 'light'
             ? this.plugin.settings.stickyNoteFontColorLight
             : this.plugin.settings.stickyNoteFontColorDark;
         const fallback = bucket === 'light' ? '#000000' : '#FFFFFF';
         const row = modal.contentEl.createDiv('story-line-note-color-modal-row');
-        row.createEl('label', { text: 'Pick font color' });
+        row.createEl('label', { text: tr('Pick font color') });
         const picker = row.createEl('input', {
             attr: {
                 type: 'color',
@@ -1931,12 +1932,12 @@ export class BoardView extends ItemView {
 
         const desc = modal.contentEl.createEl('p', { cls: 'setting-item-description' });
         desc.textContent = bucket === 'light'
-            ? 'Used on bright note backgrounds. Applies to all sticky notes. Use "Auto" to derive the text color from each note\'s background.'
-            : 'Used on dark note backgrounds. Applies to all sticky notes. Use "Auto" to derive the text color from each note\'s background.';
+            ? tr('Used on bright note backgrounds. Applies to all sticky notes. Use "Auto" to derive the text color from each note\'s background.')
+            : tr('Used on dark note backgrounds. Applies to all sticky notes. Use "Auto" to derive the text color from each note\'s background.');
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Auto').onClick(async () => {
+                btn.setButtonText(tr('Auto')).onClick(async () => {
                     if (bucket === 'light') {
                         this.plugin.settings.stickyNoteFontColorLight = '';
                     } else {
@@ -1948,10 +1949,10 @@ export class BoardView extends ItemView {
                 });
             })
             .addButton(btn => {
-                btn.setButtonText('Cancel').onClick(() => modal.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => modal.close());
             })
             .addButton(btn => {
-                btn.setButtonText('Apply').setCta().onClick(async () => {
+                btn.setButtonText(tr('Apply')).setCta().onClick(async () => {
                     const v = picker.value.toUpperCase();
                     if (bucket === 'light') {
                         this.plugin.settings.stickyNoteFontColorLight = v;
@@ -2105,7 +2106,7 @@ export class BoardView extends ItemView {
         // Add scene button at bottom
         const addBtn = column.createEl('button', {
             cls: 'story-line-column-add',
-            text: '+ add scene'
+            text: tr('+ add scene')
         });
         addBtn.addEventListener('click', () => this.openQuickAdd(title));
     }
@@ -2408,13 +2409,13 @@ export class BoardView extends ItemView {
         const count = this.selectedScenes.size;
         this.bulkBarEl.createSpan({
             cls: 'bulk-bar-label',
-            text: `${count} scenes selected`
+            text: tr('{count} scenes selected', { count })
         });
 
         // Bulk status change
         const statusBtn = this.bulkBarEl.createEl('button', {
             cls: 'bulk-bar-btn',
-            text: 'Set status'
+            text: tr('Set status')
         });
         const statusIcon = statusBtn.createSpan();
         obsidian.setIcon(statusIcon, 'check-circle');
@@ -2428,7 +2429,7 @@ export class BoardView extends ItemView {
                             for (const fp of this.selectedScenes) {
                                 await this.sceneManager.updateScene(fp, { status });
                             }
-                            new Notice(`Updated status to "${status}" for ${count} scenes`);
+                            new Notice(tr('Updated status to "{status}" for {count} scenes', { status: tr(status), count }));
                             this.selectedScenes.clear();
                             this.refreshBoard();
                             this.updateBulkBar();
@@ -2441,7 +2442,7 @@ export class BoardView extends ItemView {
         // Bulk move to act
         const actBtn = this.bulkBarEl.createEl('button', {
             cls: 'bulk-bar-btn',
-            text: 'Move to act'
+            text: tr('Move to act')
         });
         const actIcon = actBtn.createSpan();
         obsidian.setIcon(actIcon, 'folder');
@@ -2458,7 +2459,7 @@ export class BoardView extends ItemView {
                                 for (const fp of this.selectedScenes) {
                                     await this.sceneManager.updateScene(fp, { act: Number(act) || act }, { moveFile: true });
                                 }
-                                new Notice(`Moved ${count} scenes to ${getActDisplayLabel(act)}`);
+                                new Notice(tr('Moved {count} scenes to {actDisplayLabel}', { count, actDisplayLabel: getActDisplayLabel(act) }));
                                 this.selectedScenes.clear();
                                 this.refreshBoard();
                                 this.updateBulkBar();
@@ -2473,7 +2474,7 @@ export class BoardView extends ItemView {
                                 for (const fp of this.selectedScenes) {
                                     await this.sceneManager.updateScene(fp, { act }, { moveFile: true });
                                 }
-                                new Notice(`Moved ${count} scenes to ${getActDisplayLabel(act)}`);
+                                new Notice(tr('Moved {count} scenes to {actDisplayLabel}', { count, actDisplayLabel: getActDisplayLabel(act) }));
                                 this.selectedScenes.clear();
                                 this.refreshBoard();
                                 this.updateBulkBar();
@@ -2487,7 +2488,7 @@ export class BoardView extends ItemView {
         // Bulk add tag
         const tagBtn = this.bulkBarEl.createEl('button', {
             cls: 'bulk-bar-btn',
-            text: 'Add tag'
+            text: tr('Add tag')
         });
         const tagIcon = tagBtn.createSpan();
         obsidian.setIcon(tagIcon, 'tag');
@@ -2509,7 +2510,7 @@ export class BoardView extends ItemView {
                                     }
                                 }
                             }
-                            new Notice(`Added tag "${tag}" to ${count} scenes`);
+                            new Notice(tr('Added tag "{tag}" to {count} scenes', { tag, count }));
                             this.selectedScenes.clear();
                             this.refreshBoard();
                             this.updateBulkBar();
@@ -2520,17 +2521,17 @@ export class BoardView extends ItemView {
             // Option to enter a new tag
             menu.addSeparator();
             menu.addItem(item => {
-                item.setTitle('New tag…')
+                item.setTitle(tr('New tag…'))
                     .setIcon('plus')
                     .onClick(() => {
                         const inputModal = new Modal(this.app);
-                        inputModal.titleEl.setText('New tag');
+                        inputModal.titleEl.setText(tr('New tag'));
                         const { contentEl } = inputModal;
-                        const input = contentEl.createEl('input', { type: 'text', attr: { placeholder: 'Enter new tag' } });
+                        const input = contentEl.createEl('input', { type: 'text', attr: { placeholder: tr('Enter new tag') } });
                         applyStaticStyleClasses(input, [{ property: "width", className: "sl-generated-style-width-100" }]);
                         const btnRow = contentEl.createDiv({ cls: 'modal-button-container' });
-                        const okBtn = btnRow.createEl('button', { text: 'Add', cls: 'mod-cta' });
-                        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+                        const okBtn = btnRow.createEl('button', { text: tr('Add'), cls: 'mod-cta' });
+                        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
                         const submit = () => {
                             const newTag = input.value.trim();
                             inputModal.close();
@@ -2546,7 +2547,7 @@ export class BoardView extends ItemView {
                                         }
                                     }
                                 }
-                                new Notice(`Added tag "${newTag}" to ${count} scenes`);
+                                new Notice(tr('Added tag "{newTag}" to {count} scenes', { newTag, count }));
                                 this.selectedScenes.clear();
                                 this.refreshBoard();
                                 this.updateBulkBar();
@@ -2566,20 +2567,20 @@ export class BoardView extends ItemView {
         // Bulk delete
         const deleteBtn = this.bulkBarEl.createEl('button', {
             cls: 'bulk-bar-btn bulk-bar-delete',
-            text: 'Delete'
+            text: tr('Delete')
         });
         const deleteIcon = deleteBtn.createSpan();
         obsidian.setIcon(deleteIcon, 'trash');
         deleteBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             openConfirmModal(this.app, {
-                title: 'Delete Scenes',
-                message: `Delete ${count} scene(s)? This cannot be undone.`,
-                confirmLabel: 'Delete',
+                title: tr('Delete Scenes'),
+                message: tr('Delete {count} scene(s)? This cannot be undone.', { count }),
+                confirmLabel: tr('Delete'),
                 onConfirm: async () => {
                     for (const fp of this.selectedScenes) {
                         await this.sceneManager.deleteScene(fp);
                     }
-                    new Notice(`Deleted ${count} scenes`);
+                    new Notice(tr('Deleted {count} scenes', { count }));
                     this.selectedScenes.clear();
                     this.refreshBoard();
                     this.updateBulkBar();
@@ -2590,7 +2591,7 @@ export class BoardView extends ItemView {
         // Clear selection
         const clearBtn = this.bulkBarEl.createEl('button', {
             cls: 'bulk-bar-btn bulk-bar-clear',
-            text: '✓ clear'
+            text: tr('✓ clear')
         });
         clearBtn.addEventListener('click', () => {
             this.selectedScenes.clear();
@@ -2603,7 +2604,7 @@ export class BoardView extends ItemView {
         // Merge scenes (2+ selected)
         const mergeBtn = this.bulkBarEl.createEl('button', {
             cls: 'bulk-bar-btn',
-            text: 'Merge'
+            text: tr('Merge')
         });
         const mergeIcon = mergeBtn.createSpan();
         obsidian.setIcon(mergeIcon, 'combine');
@@ -2615,7 +2616,7 @@ export class BoardView extends ItemView {
             scenes.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
             if (scenes.length < 2) {
-                new Notice('Select at least 2 scenes to merge');
+                new Notice(tr('Select at least 2 scenes to merge'));
                 return;
             }
 
@@ -2643,7 +2644,7 @@ export class BoardView extends ItemView {
             const leaf = this.app.workspace.getLeaf('tab');
             await leaf.openFile(file, { state: { mode: 'source', source: false } });
         } else {
-            new Notice(`Could not find file: ${scene.filePath}`);
+            new Notice(tr('Could not find file: {filePath}', { filePath: scene.filePath }));
         }
     }
 
@@ -2663,22 +2664,22 @@ export class BoardView extends ItemView {
 
         if (this.boardMode === 'corkboard') {
             menu.addItem(item => item
-                .setTitle('Top')
+                .setTitle(tr('Top'))
                 .setIcon('chevrons-up')
                 .onClick(() => { this.moveCorkboardLayer(scene.filePath, 'top'); }));
 
             menu.addItem(item => item
-                .setTitle('Up')
+                .setTitle(tr('Up'))
                 .setIcon('arrow-up')
                 .onClick(() => { this.moveCorkboardLayer(scene.filePath, 'up'); }));
 
             menu.addItem(item => item
-                .setTitle('Down')
+                .setTitle(tr('Down'))
                 .setIcon('arrow-down')
                 .onClick(() => { this.moveCorkboardLayer(scene.filePath, 'down'); }));
 
             menu.addItem(item => item
-                .setTitle('Bottom')
+                .setTitle(tr('Bottom'))
                 .setIcon('chevrons-down')
                 .onClick(() => { this.moveCorkboardLayer(scene.filePath, 'bottom'); }));
 
@@ -2686,13 +2687,13 @@ export class BoardView extends ItemView {
         }
 
         menu.addItem(item => {
-            item.setTitle('Edit scene')
+            item.setTitle(tr('Edit scene'))
                 .setIcon('pencil')
                 .onClick(() => this.openScene(scene));
         });
 
         menu.addItem(item => {
-            item.setTitle('Duplicate scene')
+            item.setTitle(tr('Duplicate scene'))
                 .setIcon('copy')
                 .onClick(async () => {
                     await this.sceneManager.duplicateScene(scene.filePath);
@@ -2701,7 +2702,7 @@ export class BoardView extends ItemView {
         });
 
         menu.addItem(item => {
-            item.setTitle('Split scene')
+            item.setTitle(tr('Split scene'))
                 .setIcon('scissors')
                 .onClick(() => {
                     new SplitSceneModal(this.plugin, scene, () => this.refreshBoard()).open();
@@ -2710,7 +2711,7 @@ export class BoardView extends ItemView {
 
         // Scene color picker
         menu.addItem(item => {
-            item.setTitle(scene.color ? 'Change Color' : 'Set Color')
+            item.setTitle(scene.color ? tr('Change Color') : tr('Set Color'))
                 .setIcon('palette')
                 .onClick(() => {
                     SceneCardComponent.openColorPicker(this.app, scene, this.sceneManager, () => this.refreshBoard());
@@ -2723,7 +2724,7 @@ export class BoardView extends ItemView {
         const statuses = getStatusOrder();
         statuses.forEach(status => {
             menu.addItem(item => {
-                item.setTitle(`Status: ${resolveStatusCfg(status).label}`)
+                item.setTitle(tr('Status: {label}', { label: resolveStatusCfg(status).label }))
                     .setChecked(scene.status === status)
                     .onClick(async () => {
                         await this.sceneManager.updateScene(scene.filePath, { status });
@@ -2738,7 +2739,7 @@ export class BoardView extends ItemView {
         const definedActs = this.sceneManager.getDefinedActs();
         if (definedActs.length > 0) {
             menu.addItem(item => {
-                item.setTitle('Move to act???')
+                item.setTitle(tr('Move to act???'))
                     .setIcon('folder');
                 // Build submenu manually via Menu
             });
@@ -2766,7 +2767,7 @@ export class BoardView extends ItemView {
                 menu.addItem(item => {
                     const rawChLabel = this.sceneManager.getChapterLabel(ch);
                     const chLabel = rawChLabel?.replace(/^Ch(?:apter)?\s*\d+\s*[—:]\s*/i, '');
-                    const display = chLabel ? `Ch ${ch} — ${chLabel}` : `Chapter ${ch}`;
+                    const display = chLabel ? tr('Ch {ch} — {chLabel}', { ch, chLabel }) : tr('Chapter {ch}', { ch });
                     item.setTitle(display)
                         .setChecked(scene.chapter === ch)
                         .onClick(async () => {
@@ -2780,12 +2781,12 @@ export class BoardView extends ItemView {
         menu.addSeparator();
 
         menu.addItem(item => {
-            item.setTitle('Save as template')
+            item.setTitle(tr('Save as template'))
                 .setIcon('file-plus')
                 .onClick(() => {
                     const tpl: SceneTemplate = {
-                        name: `Template from "${scene.title || 'Untitled'}"`,
-                        description: `Saved from scene "${scene.title || 'Untitled'}"`,
+                        name: tr('Template from "{title}"', { title: scene.title || tr('Untitled') }),
+                        description: tr('Saved from scene "{title}"', { title: scene.title || tr('Untitled') }),
                         defaultFields: {
                             status: scene.status,
                             emotion: scene.emotion,
@@ -2797,14 +2798,14 @@ export class BoardView extends ItemView {
                     };
                     this.plugin.settings.sceneTemplates.push(tpl);
                     this.plugin.saveSettings();
-                    new Notice(`Scene template "${tpl.name}" saved`);
+                    new Notice(tr('Scene template "{name}" saved', { name: tpl.name }));
                 });
         });
 
         menu.addSeparator();
 
         menu.addItem(item => {
-            item.setTitle(scene.inactive ? 'Mark Active' : 'Mark Inactive')
+            item.setTitle(scene.inactive ? tr('Mark Active') : tr('Mark Inactive'))
                 .setIcon(scene.inactive ? 'eye' : 'eye-off')
                 .onClick(async () => {
                     await this.sceneManager.updateScene(scene.filePath, { inactive: !scene.inactive });
@@ -2815,7 +2816,7 @@ export class BoardView extends ItemView {
         menu.addSeparator();
 
         menu.addItem(item => {
-            item.setTitle('Archive scene')
+            item.setTitle(tr('Archive scene'))
                 .setIcon('archive')
                 .onClick(async () => {
                     await this.sceneManager.archiveScene(scene.filePath);
@@ -2824,13 +2825,13 @@ export class BoardView extends ItemView {
         });
 
         menu.addItem(item => {
-            item.setTitle('Delete scene')
+            item.setTitle(tr('Delete scene'))
                 .setIcon('trash')
                 .onClick(async () => {
                     openConfirmModal(this.app, {
-                        title: 'Delete Scene',
-                        message: `Delete scene "${scene.title || 'Untitled'}"?`,
-                        confirmLabel: 'Delete',
+                        title: tr('Delete Scene'),
+                        message: tr('Delete scene "{title}"?', { title: scene.title || tr('Untitled') }),
+                        confirmLabel: tr('Delete'),
                         onConfirm: () => this.deleteScene(scene),
                     });
                 });
@@ -2844,17 +2845,17 @@ export class BoardView extends ItemView {
      */
     private async openArchiveModal(): Promise<void> {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Archived scenes');
+        modal.titleEl.setText(tr('Archived scenes'));
 
         const archived = await this.sceneManager.getArchivedScenes();
         if (archived.length === 0) {
-            modal.contentEl.createEl('p', { text: 'No archived scenes.', cls: 'setting-item-description' });
+            modal.contentEl.createEl('p', { text: tr('No archived scenes.'), cls: 'setting-item-description' });
         } else {
             for (const item of archived) {
                 const row = modal.contentEl.createDiv();
                 applyStaticStyleClasses(row, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "justify-content", className: "sl-generated-style-justify-content-space-between" }, { property: "padding", className: "sl-generated-style-padding-6px-0" }, { property: "border-bottom", className: "sl-generated-style-border-bottom-1px-solid-var-background-modifier" }]);
                 row.createSpan({ text: item.title });
-                const restoreBtn = row.createEl('button', { text: 'Restore', cls: 'mod-cta' });
+                const restoreBtn = row.createEl('button', { text: tr('Restore'), cls: 'mod-cta' });
                 applyStaticStyleClasses(restoreBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-10px" }]);
                 restoreBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                     await this.sceneManager.restoreScene(item.filePath);
@@ -2864,9 +2865,9 @@ export class BoardView extends ItemView {
                     // Check if list is now empty
                     if (modal.contentEl.querySelectorAll('div').length === 0) {
                         modal.contentEl.empty();
-                        modal.contentEl.createEl('p', { text: 'No archived scenes.', cls: 'setting-item-description' });
+                        modal.contentEl.createEl('p', { text: tr('No archived scenes.'), cls: 'setting-item-description' });
                     }
-                    new Notice('Scene restored');
+                    new Notice(tr('Scene restored'));
                 }));
             }
         }
@@ -2892,7 +2893,9 @@ export class BoardView extends ItemView {
             const label = this.sceneManager.getChapterLabel(chNum);
             return getChapterDisplayLabel(chNum, label);
         }
-        return groupKey;
+        if (this.groupBy === 'act' || this.groupBy === 'chapter' || this.groupBy === 'status') return trStructureLabel(groupKey);
+        // Other groups are named by the user, except for the placeholder group.
+        return groupKey.startsWith('No ') || groupKey === '(empty)' ? tr(groupKey) : groupKey;
     }
 
     /**
@@ -2924,7 +2927,7 @@ export class BoardView extends ItemView {
             const currentLabel = this.sceneManager.getActLabel(actNum) || '';
 
             menu.addItem(item => {
-                item.setTitle('Rename act')
+                item.setTitle(tr('Rename act'))
                     .setIcon('pencil')
                     .onClick(() => {
                         this.openRenameModal('Act', actNum, currentLabel, async (newLabel) => {
@@ -2935,7 +2938,7 @@ export class BoardView extends ItemView {
             });
 
             menu.addItem(item => {
-                item.setTitle('Edit description')
+                item.setTitle(tr('Edit description'))
                     .setIcon('file-text')
                     .onClick(() => {
                         const currentDesc = this.sceneManager.getActDescription(actNum) || '';
@@ -2947,14 +2950,14 @@ export class BoardView extends ItemView {
             });
 
             menu.addItem(item => {
-                item.setTitle('Delete act')
+                item.setTitle(tr('Delete act'))
                     .setIcon('trash')
                     .onClick(() => {
                         const actDisplay = getActDisplayLabel(actNum);
                         if (scenes.length > 0) {
                             openConfirmModal(this.app, {
-                                title: 'Delete Act',
-                                message: `${actDisplay} contains ${scenes.length} scene(s). Deleting the act removes the column but keeps the scenes (they'll become unassigned). Continue?`,
+                                title: tr('Delete Act'),
+                                message: tr('{actDisplay} contains {count} scene(s). Deleting the act removes the column but keeps the scenes (they\'ll become unassigned). Continue?', { actDisplay, count: scenes.length }),
                                 onConfirm: async () => {
                                     // Unassign scenes from this act
                                     for (const s of scenes) {
@@ -2963,14 +2966,14 @@ export class BoardView extends ItemView {
                                     await this.sceneManager.removeAct(actNum);
                                     await this.sceneManager.setActLabel(actNum, '');
                                     this.refreshBoard();
-                                    new Notice(`Deleted ${actDisplay}`);
+                                    new Notice(tr('Deleted {actDisplay}', { actDisplay }));
                                 },
                             });
                         } else {
                             this.sceneManager.removeAct(actNum).then(() => {
                                 this.sceneManager.setActLabel(actNum, '').then(() => {
                                     this.refreshBoard();
-                                    new Notice(`Deleted Act ${actNum}`);
+                                    new Notice(tr('Deleted Act {actNum}', { actNum }));
                                 });
                             });
                         }
@@ -2980,7 +2983,7 @@ export class BoardView extends ItemView {
             // Add existing scenes to this act
             menu.addSeparator();
             menu.addItem(item => {
-                item.setTitle('Add existing scenes…')
+                item.setTitle(tr('Add existing scenes…'))
                     .setIcon('plus-circle')
                     .onClick(() => {
                         this.openAssignScenesModal('act', actNum);
@@ -2993,31 +2996,31 @@ export class BoardView extends ItemView {
             // Issue #220 — insert a new chapter before or after this column,
             // renumbering existing chapters (and their scenes) to make room.
             menu.addItem(item => {
-                item.setTitle('Insert chapter before')
+                item.setTitle(tr('Insert chapter before'))
                     .setIcon('arrow-up-from-line')
                     .onClick(async () => {
                         await this.sceneManager.insertChapter(chNum);
                         await this.sceneManager.initialize();
                         this.refreshBoard();
-                        new Notice(`Inserted new Chapter ${chNum}`);
+                        new Notice(tr('Inserted new Chapter {chNum}', { chNum }));
                     });
             });
 
             menu.addItem(item => {
-                item.setTitle('Insert chapter after')
+                item.setTitle(tr('Insert chapter after'))
                     .setIcon('arrow-down-from-line')
                     .onClick(async () => {
                         await this.sceneManager.insertChapter(chNum + 1);
                         await this.sceneManager.initialize();
                         this.refreshBoard();
-                        new Notice(`Inserted new Chapter ${chNum + 1}`);
+                        new Notice(tr('Inserted new Chapter {n}', { n: chNum + 1 }));
                     });
             });
 
             menu.addSeparator();
 
             menu.addItem(item => {
-                item.setTitle('Rename chapter')
+                item.setTitle(tr('Rename chapter'))
                     .setIcon('pencil')
                     .onClick(() => {
                         this.openRenameModal('Chapter', chNum, currentLabel, async (newLabel) => {
@@ -3028,7 +3031,7 @@ export class BoardView extends ItemView {
             });
 
             menu.addItem(item => {
-                item.setTitle('Edit description')
+                item.setTitle(tr('Edit description'))
                     .setIcon('file-text')
                     .onClick(() => {
                         const currentDesc = this.sceneManager.getChapterDescription(chNum) || '';
@@ -3040,7 +3043,7 @@ export class BoardView extends ItemView {
             });
 
             menu.addItem(item => {
-                item.setTitle('Delete chapter')
+                item.setTitle(tr('Delete chapter'))
                     .setIcon('trash')
                     .onClick(() => {
                         // Count chapters above this one so we can warn the
@@ -3048,7 +3051,7 @@ export class BoardView extends ItemView {
                         const defined = this.sceneManager.getDefinedChapters();
                         const shiftedCount = defined.filter(c => c > chNum).length;
                         const shiftMsg = shiftedCount > 0
-                            ? ` Chapters above will be renumbered down by 1 (Chapter ${chNum + 1} becomes ${chNum}, etc.), and every scene in those chapters is updated to match.`
+                            ? tr(' Chapters above will be renumbered down by 1 (Chapter {n} becomes {chNum}, etc.), and every scene in those chapters is updated to match.', { n: chNum + 1, chNum })
                             : '';
 
                         // Match `insertChapter`'s pattern: after the frontmatter/scene
@@ -3058,19 +3061,19 @@ export class BoardView extends ItemView {
                             await this.sceneManager.deleteChapterAndShift(chNum);
                             await this.sceneManager.initialize();
                             this.refreshBoard();
-                            new Notice(`Deleted Chapter ${chNum}`);
+                            new Notice(tr('Deleted Chapter {chNum}', { chNum }));
                         };
 
                         if (scenes.length > 0) {
                             openConfirmModal(this.app, {
-                                title: 'Delete Chapter',
-                                message: `Chapter ${chNum} contains ${scenes.length} scene(s). Deleting the chapter removes the column but keeps those scenes (they'll become unassigned).${shiftMsg} Continue?`,
+                                title: tr('Delete Chapter'),
+                                message: tr('Chapter {chNum} contains {count} scene(s). Deleting the chapter removes the column but keeps those scenes (they\'ll become unassigned).{shiftMsg} Continue?', { chNum, count: scenes.length, shiftMsg }),
                                 onConfirm: runDelete,
                             });
                         } else if (shiftedCount > 0) {
                             openConfirmModal(this.app, {
-                                title: 'Delete Chapter',
-                                message: `Delete Chapter ${chNum}?${shiftMsg}`,
+                                title: tr('Delete Chapter'),
+                                message: tr('Delete Chapter {chNum}?{shiftMsg}', { chNum, shiftMsg }),
                                 onConfirm: runDelete,
                             });
                         } else {
@@ -3082,7 +3085,7 @@ export class BoardView extends ItemView {
             // Add existing scenes to this chapter
             menu.addSeparator();
             menu.addItem(item => {
-                item.setTitle('Add existing scenes…')
+                item.setTitle(tr('Add existing scenes…'))
                     .setIcon('plus-circle')
                     .onClick(() => {
                         this.openAssignScenesModal('chapter', chNum);
@@ -3098,30 +3101,31 @@ export class BoardView extends ItemView {
      */
     private openDescriptionModal(type: string, num: number, current: string, onSave: (desc: string) => Promise<void>): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`${type} ${num} Description`);
+        const label = trStructureLabel(`${type} ${num}`);
+        modal.titleEl.setText(tr('{label} Description', { label }));
         const { contentEl } = modal;
 
         let value = current;
         new Setting(contentEl)
-            .setName('Description')
-            .setDesc(`A short summary for ${type} ${num}. Leave blank to remove.`);
+            .setName(tr('Description'))
+            .setDesc(tr('A short summary for {label}. Leave blank to remove.', { label }));
         const textArea = contentEl.createEl('textarea', {
             cls: 'storyline-description-textarea',
         });
         textArea.value = current;
-        textArea.placeholder = 'E.g. "our heroes arrive in the capital???"';
+        textArea.placeholder = tr('E.g. "our heroes arrive in the capital???"');
         textArea.rows = 4;
         applyStaticStyleClasses(textArea, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "resize", className: "sl-generated-style-resize-vertical" }]);
         textArea.addEventListener('input', () => { value = textArea.value; });
         window.setTimeout(() => textArea.focus(), 50);
 
         const btnRow = contentEl.createDiv('structure-close-row');
-        const saveBtn = btnRow.createEl('button', { text: 'Save', cls: 'mod-cta' });
+        const saveBtn = btnRow.createEl('button', { text: tr('Save'), cls: 'mod-cta' });
         saveBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await onSave(value);
             modal.close();
         }));
-        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => modal.close());
 
         modal.open();
@@ -3146,14 +3150,14 @@ export class BoardView extends ItemView {
         const cleanActLbl = rawActLbl?.replace(/^(Act|Prologue|Epilogue)\s*\d*\s*[—:]\s*/i, '');
         const actDisplay = getActDisplayLabel(value);
         const label = field === 'chapter'
-            ? `Chapter ${value}` + (cleanChLbl ? ` — ${cleanChLbl}` : '')
+            ? tr('Chapter {value}{part}', { value, part: cleanChLbl ? ` — ${cleanChLbl}` : '' })
             : actDisplay + (cleanActLbl ? ` — ${cleanActLbl}` : '');
-        modal.titleEl.setText(`Add scenes to ${label}`);
+        modal.titleEl.setText(tr('Add scenes to {label}', { label }));
 
         const { contentEl } = modal;
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: `Select scenes to assign to ${label}. Only scenes not already in a ${field} are shown.`
+            text: tr('Select scenes to assign to {label}. Only scenes not already in a {field} are shown.', { label, field: tr(field) })
         });
 
         const allScenes = filterScenesByVolume(this.app, this.sceneManager.activeProject,
@@ -3168,9 +3172,9 @@ export class BoardView extends ItemView {
         });
 
         if (candidates.length === 0) {
-            contentEl.createEl('p', { text: 'All scenes are already assigned.' });
+            contentEl.createEl('p', { text: tr('All scenes are already assigned.') });
             const closeRow = contentEl.createDiv('structure-close-row');
-            closeRow.createEl('button', { text: 'Close', cls: 'mod-cta' })
+            closeRow.createEl('button', { text: tr('Close'), cls: 'mod-cta' })
                 .addEventListener('click', () => modal.close());
             modal.open();
             return;
@@ -3186,7 +3190,7 @@ export class BoardView extends ItemView {
 
             const cb = row.createEl('input', { type: 'checkbox' }) as HTMLInputElement;
             const currentVal = field === 'chapter' ? scene.chapter : scene.act;
-            const info = currentVal !== undefined ? ` [${field} ${currentVal}]` : ' [unassigned]';
+            const info = currentVal !== undefined ? ` [${field === 'chapter' ? tr('Chapter {n}', { n: currentVal }) : getActDisplayLabel(currentVal)}]` : tr(' [unassigned]');
             row.createSpan({ text: `${scene.title}${info}` });
 
             cb.addEventListener('change', () => {
@@ -3197,10 +3201,10 @@ export class BoardView extends ItemView {
 
         const btnRow = contentEl.createDiv('structure-close-row');
         applyStaticStyleClasses(btnRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "gap", className: "sl-generated-style-gap-8px" }, { property: "margin-top", className: "sl-generated-style-margin-top-12px" }]);
-        const assignBtn = btnRow.createEl('button', { text: 'Assign selected', cls: 'mod-cta' });
+        const assignBtn = btnRow.createEl('button', { text: tr('Assign selected'), cls: 'mod-cta' });
         assignBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             if (selectedPaths.size === 0) {
-                new Notice('No scenes selected');
+                new Notice(tr('No scenes selected'));
                 return;
             }
             for (const fp of selectedPaths) {
@@ -3209,11 +3213,11 @@ export class BoardView extends ItemView {
                 else updates.act = value;
                 await this.sceneManager.updateScene(fp, updates);
             }
-            new Notice(`Assigned ${selectedPaths.size} scene(s) to ${label}`);
+            new Notice(tr('Assigned {count} scene(s) to {label}', { count: selectedPaths.size, label }));
             modal.close();
             this.refreshBoard();
         }));
-        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => modal.close());
 
         modal.open();
@@ -3248,31 +3252,31 @@ export class BoardView extends ItemView {
      */
     private openStructureModal(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Manage story structure');
+        modal.titleEl.setText(tr('Manage story structure'));
         modal.containerEl.addClass('sl-structure-modal');
 
         const { contentEl } = modal;
 
         new Setting(contentEl)
-            .setName('Volumes')
-            .setDesc('Group acts into book volumes.')
-            .addButton(button => button.setButtonText('Manage volumes').onClick(() => {
+            .setName(tr('Volumes'))
+            .setDesc(tr('Group acts into book volumes.'))
+            .addButton(button => button.setButtonText(tr('Manage volumes')).onClick(() => {
                 modal.close();
                 openVolumesEditor(this.plugin);
             }));
 
         // ── Beat Sheet Templates section ──
-        contentEl.createEl('h3', { text: 'Beat sheet templates' });
+        contentEl.createEl('h3', { text: tr('Beat sheet templates') });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Apply a template to pre-populate your act/chapter structure with named beats.'
+            text: tr('Apply a template to pre-populate your act/chapter structure with named beats.')
         });
 
         // Global toggle: create placeholder scenes from beats
         let createPlaceholderScenes = false;
         new Setting(contentEl)
-            .setName('Create placeholder scenes from beats')
-            .setDesc('When enabled, applying a beat sheet also creates one "idea" scene per beat with the beat\'s title, act, chapter, and synopsis.')
+            .setName(tr('Create placeholder scenes from beats'))
+            .setDesc(tr('When enabled, applying a beat sheet also creates one "idea" scene per beat with the beat\'s title, act, chapter, and synopsis.'))
             .addToggle(toggle => {
                 toggle.setValue(false);
                 toggle.onChange(v => { createPlaceholderScenes = v; });
@@ -3280,23 +3284,23 @@ export class BoardView extends ItemView {
 
         // Render each template as a standard Setting item — avoids the custom
         // flex container that collapsed to zero height on mobile (issue #214).
-        for (const template of BUILTIN_BEAT_SHEETS) {
-            const parts = [`${template.beats.length} beats`, `${template.acts.length} acts`];
-            if (template.chapters.length > 0) parts.push(`${template.chapters.length} chapters`);
+        for (const template of getBuiltinBeatSheets()) {
+            const parts = [tr('{count} beats', { count: template.beats.length }), tr('{count} acts', { count: template.acts.length })];
+            if (template.chapters.length > 0) parts.push(tr('{count} chapters', { count: template.chapters.length }));
 
             const s = new Setting(contentEl)
                 .setName(template.name)
                 .addButton(btn => {
-                    btn.setButtonText('Apply').setCta().onClick(async () => {
+                    btn.setButtonText(tr('Apply')).setCta().onClick(async () => {
                         const doApply = async () => {
                             await this.sceneManager.applyBeatSheet(template);
                             if (createPlaceholderScenes) {
                                 const count = await this.sceneManager.createScenesFromBeats(template);
                                 new Notice(count > 0
-                                    ? `Applied "${template.name}" \u2014 created ${count} placeholder scene(s)`
-                                    : `Applied "${template.name}" template`);
+                                    ? tr('Applied "{name}" — created {count} placeholder scene(s)', { name: template.name, count })
+                                    : tr('Applied "{name}" template', { name: template.name }));
                             } else {
-                                new Notice(`Applied "${template.name}" template`);
+                                new Notice(tr('Applied "{name}" template', { name: template.name }));
                             }
                             renderActsList();
                             renderChaptersList();
@@ -3305,9 +3309,9 @@ export class BoardView extends ItemView {
                         const existingChapters = this.sceneManager.getDefinedChapters();
                         if (existingActs.length > 0 || existingChapters.length > 0) {
                             openConfirmModal(this.app, {
-                                title: 'Apply Beat Sheet',
-                                message: `Applying "${template.name}" will merge its acts, chapters, and labels into your existing structure. Existing scenes are not modified. Continue?`,
-                                confirmLabel: 'Apply',
+                                title: tr('Apply Beat Sheet'),
+                                message: tr('Applying "{name}" will merge its acts, chapters, and labels into your existing structure. Existing scenes are not modified. Continue?', { name: template.name }),
+                                confirmLabel: tr('Apply'),
                                 confirmClass: 'mod-cta',
                                 onConfirm: doApply,
                             });
@@ -3321,7 +3325,7 @@ export class BoardView extends ItemView {
             const descFrag: DocumentFragment = createFragment();
             const summaryLine = descFrag.createDiv({ cls: 'beat-sheet-row-summary', text: `${template.summary} \u00b7 ${parts.join(' \u00b7 ')}` });
             const details = descFrag.createEl('details', { cls: 'beat-sheet-details' });
-            details.createEl('summary', { cls: 'beat-sheet-details-summary', text: 'Show beats' });
+            details.createEl('summary', { cls: 'beat-sheet-details-summary', text: tr('Show beats') });
             for (const beat of template.beats) {
                 const item = details.createDiv({ cls: 'beat-sheet-beat-item' });
                 item.createSpan({ cls: 'beat-sheet-beat-act', text: `A${beat.act}` });
@@ -3333,10 +3337,10 @@ export class BoardView extends ItemView {
         }
 
         // ── Acts section ──
-        contentEl.createEl('h3', { text: 'Acts' });
+        contentEl.createEl('h3', { text: tr('Acts') });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Define acts for your story. Empty acts will appear as columns even without scenes.'
+            text: tr('Define acts for your story. Empty acts will appear as columns even without scenes.')
         });
 
         const actsList = contentEl.createDiv('structure-list');
@@ -3353,7 +3357,7 @@ export class BoardView extends ItemView {
             const acts = this.sceneManager.getDefinedActs();
             const actLabels = this.sceneManager.getActLabels();
             if (acts.length === 0) {
-                actsList.createEl('p', { cls: 'structure-empty', text: 'No acts defined yet.' });
+                actsList.createEl('p', { cls: 'structure-empty', text: tr('No acts defined yet.') });
             }
             for (const act of acts) {
                 const count = scenesPerAct.get(act) || 0;
@@ -3363,10 +3367,10 @@ export class BoardView extends ItemView {
                 const actDisplay = getActDisplayLabel(act);
                 const labelText = cleanLabel ? `${actDisplay} — ${cleanLabel}` : actDisplay;
                 row.createSpan({ cls: 'structure-label', text: labelText });
-                row.createSpan({ cls: 'structure-count', text: `${count} scene${count !== 1 ? 's' : ''}` });
+                row.createSpan({ cls: 'structure-count', text: tr('{count} scene{s}', { count, s: count !== 1 ? 's' : '' }) });
                 const removeBtn = row.createEl('button', {
                     cls: 'clickable-icon structure-remove',
-                    attr: { 'aria-label': `Remove ${actDisplay}` }
+                    attr: { 'aria-label': tr('Remove {actDisplay}', { actDisplay }) }
                 });
                 removeBtn.textContent = '×';
                 removeBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -3380,36 +3384,36 @@ export class BoardView extends ItemView {
         // Add acts controls
         const addActRow = contentEl.createDiv('structure-add-row');
         new Setting(addActRow)
-            .setName('Add acts')
-            .setDesc('Enter act numbers (e.g. "1,2,3,4,5" or "6" to add one)')
+            .setName(tr('Add acts'))
+            .setDesc(tr('Enter act numbers (e.g. "1,2,3,4,5" or "6" to add one)'))
             .addText(text => {
                 text.setPlaceholder('1,2,3,4,5');
                 text.inputEl.addClass('structure-input');
                 (text.inputEl as unknown as Record<string, unknown>)._ref = text;
             })
             .addButton(btn => {
-                btn.setButtonText('Add').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add')).setCta().onClick(async () => {
                     const input = addActRow.querySelector('.structure-input') as HTMLInputElement;
                     if (!input?.value) return;
                     const nums = input.value.split(',')
                         .map(s => parseInt(s.trim()))
                         .filter(n => !isNaN(n) && n > 0);
                     if (nums.length === 0) {
-                        new Notice('Enter valid act numbers (e.g. 1,2,3)');
+                        new Notice(tr('Enter valid act numbers (e.g. 1,2,3)'));
                         return;
                     }
                     await this.sceneManager.addActs(nums);
                     input.value = '';
                     renderActsList();
-                    new Notice(`Added ${nums.length} act(s)`);
+                    new Notice(tr('Added {count} act(s)', { count: nums.length }));
                 });
             });
 
         // ── Chapters section ──
-        contentEl.createEl('h3', { text: 'Chapters' });
+        contentEl.createEl('h3', { text: tr('Chapters') });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Define chapters. Empty chapters appear as columns when grouping by chapter.'
+            text: tr('Define chapters. Empty chapters appear as columns when grouping by chapter.')
         });
 
         const chaptersList = contentEl.createDiv('structure-list');
@@ -3429,19 +3433,19 @@ export class BoardView extends ItemView {
             const chapters = this.sceneManager.getDefinedChapters();
             const chLabels = this.sceneManager.getChapterLabels();
             if (chapters.length === 0) {
-                chaptersList.createEl('p', { cls: 'structure-empty', text: 'No chapters defined yet.' });
+                chaptersList.createEl('p', { cls: 'structure-empty', text: tr('No chapters defined yet.') });
             }
             for (const ch of chapters) {
                 const count = scenesPerChapter.get(ch) || 0;
                 const chLabel = chLabels[ch];
                 const row = chaptersList.createDiv('structure-row');
                 const cleanChLabel = chLabel?.replace(/^Ch(?:apter)?\s*\d+\s*[—:]\s*/i, '');
-                const labelText = cleanChLabel ? `Chapter ${ch} — ${cleanChLabel}` : `Chapter ${ch}`;
+                const labelText = cleanChLabel ? tr('Chapter {ch} — {cleanChLabel}', { ch, cleanChLabel }) : tr('Chapter {ch}', { ch });
                 row.createSpan({ cls: 'structure-label', text: labelText });
-                row.createSpan({ cls: 'structure-count', text: `${count} scene${count !== 1 ? 's' : ''}` });
+                row.createSpan({ cls: 'structure-count', text: tr('{count} scene{s}', { count, s: count !== 1 ? 's' : '' }) });
                 const removeBtn = row.createEl('button', {
                     cls: 'clickable-icon structure-remove',
-                    attr: { 'aria-label': `Remove Chapter ${ch}` }
+                    attr: { 'aria-label': tr('Remove Chapter {ch}', { ch }) }
                 });
                 removeBtn.textContent = '×';
                 removeBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -3459,14 +3463,14 @@ export class BoardView extends ItemView {
         const addChapterRow = contentEl.createDiv('structure-add-row');
         let createScenesForChapters = false;
         new Setting(addChapterRow)
-            .setName('Add chapters')
-            .setDesc('Enter chapter numbers (e.g. "1-10" or "1,2,3")')
+            .setName(tr('Add chapters'))
+            .setDesc(tr('Enter chapter numbers (e.g. "1-10" or "1,2,3")'))
             .addText(text => {
                 text.setPlaceholder('1-10');
                 text.inputEl.addClass('structure-input');
             })
             .addButton(btn => {
-                btn.setButtonText('Add').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add')).setCta().onClick(async () => {
                     const input = addChapterRow.querySelector('.structure-input') as HTMLInputElement;
                     if (!input?.value) return;
                     let nums: number[] = [];
@@ -3483,7 +3487,7 @@ export class BoardView extends ItemView {
                             .filter(n => !isNaN(n) && n > 0);
                     }
                     if (nums.length === 0) {
-                        new Notice('Enter valid chapter numbers (e.g. 1-10 or 1,2,3)');
+                        new Notice(tr('Enter valid chapter numbers (e.g. 1-10 or 1,2,3)'));
                         return;
                     }
                     await this.sceneManager.addChapters(nums);
@@ -3493,7 +3497,7 @@ export class BoardView extends ItemView {
                         const chLabels = this.sceneManager.getChapterLabels();
                         for (const ch of nums) {
                             const label = chLabels[ch];
-                            const title = label ? `Chapter ${ch} — ${label}` : `Chapter ${ch}`;
+                            const title = label ? tr('Chapter {ch} — {label}', { ch, label }) : tr('Chapter {ch}', { ch });
                             await this.sceneManager.createScene({
                                 title,
                                 chapter: ch,
@@ -3506,49 +3510,49 @@ export class BoardView extends ItemView {
                     input.value = '';
                     renderChaptersList();
                     const msg = createScenesForChapters
-                        ? `Added ${nums.length} chapter(s) with empty scenes — visible in all views.`
-                        : `Added ${nums.length} chapter(s). Group by Chapter in Kanban to see them.`;
+                        ? tr('Added {count} chapter(s) with empty scenes — visible in all views.', { count: nums.length })
+                        : tr('Added {count} chapter(s). Group by Chapter in Kanban to see them.', { count: nums.length });
                     new Notice(msg);
                 });
             });
 
         new Setting(addChapterRow)
-            .setName('Create an empty scene per chapter')
-            .setDesc('Makes new chapters immediately visible in all views.')
+            .setName(tr('Create an empty scene per chapter'))
+            .setDesc(tr('Makes new chapters immediately visible in all views.'))
             .addToggle(toggle => {
                 toggle.setValue(false);
                 toggle.onChange(v => { createScenesForChapters = v; });
             });
 
         // ── Saved custom beat sheets ──
-        contentEl.createEl('h3', { text: 'Saved custom beat sheets' });
+        contentEl.createEl('h3', { text: tr('Saved custom beat sheets') });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Save a custom act/chapter pattern here so it can be reused in another project.'
+            text: tr('Save a custom act/chapter pattern here so it can be reused in another project.')
         });
         const customBeatSheetsList = contentEl.createDiv('structure-list');
         const renderCustomBeatSheets = () => {
             customBeatSheetsList.empty();
             const templates = this.plugin.settings.customBeatSheets || [];
             if (templates.length === 0) {
-                customBeatSheetsList.createEl('p', { cls: 'structure-empty', text: 'No saved custom beat sheets.' });
+                customBeatSheetsList.createEl('p', { cls: 'structure-empty', text: tr('No saved custom beat sheets.') });
             }
             for (const template of templates) {
-                const parts = [`${template.beats.length} beats`, `${template.acts.length} acts`];
-                if (template.chapters.length > 0) parts.push(`${template.chapters.length} chapters`);
+                const parts = [tr('{count} beats', { count: template.beats.length }), tr('{count} acts', { count: template.acts.length })];
+                if (template.chapters.length > 0) parts.push(tr('{count} chapters', { count: template.chapters.length }));
                 const row = new Setting(customBeatSheetsList)
                     .setName(template.name)
                     .setDesc(`${template.summary} · ${parts.join(' · ')}`)
-                    .addButton(btn => btn.setButtonText('Apply').setCta().onClick(async () => {
+                    .addButton(btn => btn.setButtonText(tr('Apply')).setCta().onClick(async () => {
                         const doApply = async () => {
                             await this.sceneManager.applyBeatSheet(template);
                             if (createPlaceholderScenes) {
                                 const count = await this.sceneManager.createScenesFromBeats(template);
                                 new Notice(count > 0
-                                    ? `Applied "${template.name}" — created ${count} placeholder scene(s)`
-                                    : `Applied "${template.name}" template`);
+                                    ? tr('Applied "{name}" — created {count} placeholder scene(s)', { name: template.name, count })
+                                    : tr('Applied "{name}" template', { name: template.name }));
                             } else {
-                                new Notice(`Applied "${template.name}" template`);
+                                new Notice(tr('Applied "{name}" template', { name: template.name }));
                             }
                             renderActsList();
                             renderChaptersList();
@@ -3557,9 +3561,9 @@ export class BoardView extends ItemView {
                         const existingChapters = this.sceneManager.getDefinedChapters();
                         if (existingActs.length > 0 || existingChapters.length > 0) {
                             openConfirmModal(this.app, {
-                                title: 'Apply Beat Sheet',
-                                message: `Applying "${template.name}" will merge its acts, chapters, and labels into your existing structure. Existing scenes are not modified. Continue?`,
-                                confirmLabel: 'Apply',
+                                title: tr('Apply Beat Sheet'),
+                                message: tr('Applying "{name}" will merge its acts, chapters, and labels into your existing structure. Existing scenes are not modified. Continue?', { name: template.name }),
+                                confirmLabel: tr('Apply'),
                                 confirmClass: 'mod-cta',
                                 onConfirm: doApply,
                             });
@@ -3567,7 +3571,7 @@ export class BoardView extends ItemView {
                             await doApply();
                         }
                     }))
-                    .addButton(btn => btn.setButtonText('Delete').onClick(async () => {
+                    .addButton(btn => btn.setButtonText(tr('Delete')).onClick(async () => {
                         const index = (this.plugin.settings.customBeatSheets || []).findIndex(item => item.name === template.name);
                         if (index >= 0) {
                             this.plugin.settings.customBeatSheets.splice(index, 1);
@@ -3581,10 +3585,10 @@ export class BoardView extends ItemView {
         renderCustomBeatSheets();
 
         // ── Custom Structure Builder ──
-        contentEl.createEl('h3', { text: 'Custom structure builder' });
+        contentEl.createEl('h3', { text: tr('Custom structure builder') });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Name your acts and scene beats, choose how many beats belong in each act, then apply or save the structure.'
+            text: tr('Name your acts and scene beats, choose how many beats belong in each act, then apply or save the structure.')
         });
 
         let customTemplateName = '';
@@ -3593,9 +3597,9 @@ export class BoardView extends ItemView {
             label: string;
             beats: Array<{ label: string; subtitle: string; description: string; arcAnchor: boolean }>;
         }> = Array.from({ length: 3 }, (_, actIndex) => ({
-            label: `Act ${actIndex + 1}`,
+            label: tr('Act {n}', { n: actIndex + 1 }),
             beats: Array.from({ length: 5 }, (_, beatIndex) => ({
-                label: `Scene ${beatIndex + 1}`,
+                label: tr('Scene {n}', { n: beatIndex + 1 }),
                 subtitle: '',
                 description: '',
                 arcAnchor: false,
@@ -3604,10 +3608,10 @@ export class BoardView extends ItemView {
 
         const customRow = contentEl.createDiv('structure-add-row');
         new Setting(customRow)
-            .setName('Template name')
-            .setDesc('Optional name for saving this structure')
+            .setName(tr('Template name'))
+            .setDesc(tr('Optional name for saving this structure'))
             .addText(text => {
-                text.setPlaceholder('My story structure');
+                text.setPlaceholder(tr('My story structure'));
                 text.onChange(value => { customTemplateName = value.trim(); });
             });
 
@@ -3617,18 +3621,18 @@ export class BoardView extends ItemView {
             customActsDraft.forEach((act, actIndex) => {
                 const actBlock = customEditor.createDiv('structure-custom-act');
                 const actHeader = actBlock.createDiv('structure-custom-act-header');
-                actHeader.createSpan({ cls: 'structure-custom-act-number', text: `Act ${actIndex + 1}` });
+                actHeader.createSpan({ cls: 'structure-custom-act-number', text: tr('Act {n}', { n: actIndex + 1 }) });
                 const actInput = actHeader.createEl('input', {
                     type: 'text',
                     cls: 'structure-custom-name-input',
-                    placeholder: `Act ${actIndex + 1} name`,
+                    placeholder: tr('Act {n} name', { n: actIndex + 1 }),
                 });
                 actInput.value = act.label;
                 actInput.addEventListener('input', () => { act.label = actInput.value; });
                 if (customActsDraft.length > 1) {
                     const removeAct = actHeader.createEl('button', {
                         cls: 'clickable-icon structure-remove',
-                        attr: { 'aria-label': `Remove Act ${actIndex + 1}` },
+                        attr: { 'aria-label': tr('Remove Act {n}', { n: actIndex + 1 }) },
                     });
                     removeAct.textContent = '×';
                     removeAct.addEventListener('click', () => {
@@ -3646,20 +3650,20 @@ export class BoardView extends ItemView {
                     const nameInput = beatFields.createEl('input', {
                         type: 'text',
                         cls: 'structure-custom-name-input',
-                        placeholder: 'Scene / beat name',
+                        placeholder: tr('Scene / beat name'),
                     });
                     nameInput.value = beat.label;
                     nameInput.addEventListener('input', () => { beat.label = nameInput.value; });
                     const subtitleInput = beatFields.createEl('input', {
                         type: 'text',
                         cls: 'structure-custom-subtitle-input',
-                        placeholder: 'Optional subtitle',
+                        placeholder: tr('Optional subtitle'),
                     });
                     subtitleInput.value = beat.subtitle;
                     subtitleInput.addEventListener('input', () => { beat.subtitle = subtitleInput.value; });
                     const descriptionInput = beatFields.createEl('textarea', {
                         cls: 'structure-custom-description-input',
-                        placeholder: 'Optional synopsis / beat description',
+                        placeholder: tr('Optional synopsis / beat description'),
                     });
                     descriptionInput.value = beat.description;
                     descriptionInput.rows = 2;
@@ -3669,10 +3673,10 @@ export class BoardView extends ItemView {
                     const arcInput = arcLabel.createEl('input', { type: 'checkbox' });
                     arcInput.checked = beat.arcAnchor;
                     arcInput.addEventListener('change', () => { beat.arcAnchor = arcInput.checked; });
-                    arcLabel.createSpan({ text: 'Arc point' });
+                    arcLabel.createSpan({ text: tr('Arc point') });
                     const removeBeat = beatOptions.createEl('button', {
                         cls: 'clickable-icon structure-remove',
-                        attr: { 'aria-label': `Remove scene ${beatIndex + 1}` },
+                        attr: { 'aria-label': tr('Remove scene {n}', { n: beatIndex + 1 }) },
                     });
                     removeBeat.textContent = '×';
                     removeBeat.addEventListener('click', () => {
@@ -3681,10 +3685,10 @@ export class BoardView extends ItemView {
                     });
                 });
 
-                const addBeat = actBlock.createEl('button', { text: 'Add scene beat', cls: 'mod-muted' });
+                const addBeat = actBlock.createEl('button', { text: tr('Add scene beat'), cls: 'mod-muted' });
                 addBeat.addEventListener('click', () => {
                     act.beats.push({
-                        label: `Scene ${act.beats.length + 1}`,
+                        label: tr('Scene {n}', { n: act.beats.length + 1 }),
                         subtitle: '',
                         description: '',
                         arcAnchor: false,
@@ -3693,12 +3697,12 @@ export class BoardView extends ItemView {
                 });
             });
 
-            const addAct = customEditor.createEl('button', { text: 'Add act', cls: 'mod-muted' });
+            const addAct = customEditor.createEl('button', { text: tr('Add act'), cls: 'mod-muted' });
             addAct.addEventListener('click', () => {
                 const actNumber = customActsDraft.length + 1;
                 customActsDraft.push({
-                    label: `Act ${actNumber}`,
-                    beats: [{ label: 'Scene 1', subtitle: '', description: '', arcAnchor: false }],
+                    label: tr('Act {actNumber}', { actNumber }),
+                    beats: [{ label: tr('Scene 1'), subtitle: '', description: '', arcAnchor: false }],
                 });
                 renderCustomEditor();
             });
@@ -3706,8 +3710,8 @@ export class BoardView extends ItemView {
         renderCustomEditor();
 
         new Setting(contentEl)
-            .setName('Create placeholder scenes')
-            .setDesc('Generate one "idea" scene for every named beat, using its name, subtitle, act, and arc point setting.')
+            .setName(tr('Create placeholder scenes'))
+            .setDesc(tr('Generate one "idea" scene for every named beat, using its name, subtitle, act, and arc point setting.'))
             .addToggle(toggle => {
                 toggle.setValue(false);
                 toggle.onChange(v => { customCreateScenes = v; });
@@ -3724,11 +3728,11 @@ export class BoardView extends ItemView {
             for (let actIndex = 0; actIndex < customActsDraft.length; actIndex++) {
                 const actNumber = actIndex + 1;
                 const act = customActsDraft[actIndex];
-                const actLabel = act.label.trim() || `Act ${actNumber}`;
+                const actLabel = act.label.trim() || tr('Act {n}', { n: actNumber });
                 acts.push(actNumber);
                 actLabels[actNumber] = actLabel;
                 for (const beat of act.beats) {
-                    const label = beat.label.trim() || `Scene ${chapter}`;
+                    const label = beat.label.trim() || tr('Scene {chapter}', { chapter });
                     chapters.push(chapter);
                     chapterLabels[chapter] = label;
                     beats.push({
@@ -3744,14 +3748,14 @@ export class BoardView extends ItemView {
             }
 
             if (acts.length === 0 || beats.length === 0) {
-                new Notice('Add at least one act with one scene beat.');
+                new Notice(tr('Add at least one act with one scene beat.'));
                 return null;
             }
 
-            const name = customTemplateName || `Custom ${acts.length}-act structure`;
+            const name = customTemplateName || tr('Custom {count}-act structure', { count: acts.length });
             return {
                 name,
-                summary: `${acts.length} acts with ${beats.length} named scene beats`,
+                summary: tr('{count} acts with {count2} named scene beats', { count: acts.length, count2: beats.length }),
                 acts,
                 chapters,
                 actLabels,
@@ -3761,7 +3765,7 @@ export class BoardView extends ItemView {
         };
 
         const customApplyRow = contentEl.createDiv('structure-close-row');
-        customApplyRow.createEl('button', { text: 'Apply custom structure', cls: 'mod-cta' })
+        customApplyRow.createEl('button', { text: tr('Apply custom structure'), cls: 'mod-cta' })
             .addEventListener('click',  () => runAsyncCallback(async () => {
                 const template = buildCustomTemplate();
                 if (!template) return;
@@ -3772,16 +3776,16 @@ export class BoardView extends ItemView {
                     renderActsList();
                     renderChaptersList();
                     new Notice(customCreateScenes
-                        ? `Applied "${template.name}" — created ${count} placeholder scene(s).`
-                        : `Applied "${template.name}" template.`);
+                        ? tr('Applied "{name}" — created {count} placeholder scene(s).', { name: template.name, count })
+                        : tr('Applied "{name}" template.', { name: template.name }));
                 };
                 const existingActs = this.sceneManager.getDefinedActs();
                 const existingChapters = this.sceneManager.getDefinedChapters();
                 if (existingActs.length > 0 || existingChapters.length > 0) {
                     openConfirmModal(this.app, {
-                        title: 'Apply custom structure',
-                        message: `Applying "${template.name}" will merge its acts, chapters, and labels into your existing structure. Existing scenes are not modified. Continue?`,
-                        confirmLabel: 'Apply',
+                        title: tr('Apply custom structure'),
+                        message: tr('Applying "{name}" will merge its acts, chapters, and labels into your existing structure. Existing scenes are not modified. Continue?', { name: template.name }),
+                        confirmLabel: tr('Apply'),
                         confirmClass: 'mod-cta',
                         onConfirm: doApply,
                     });
@@ -3789,24 +3793,24 @@ export class BoardView extends ItemView {
                     await doApply();
                 }
             }));
-        customApplyRow.createEl('button', { text: 'Save as beat sheet' })
+        customApplyRow.createEl('button', { text: tr('Save as beat sheet') })
             .addEventListener('click',  () => runAsyncCallback(async () => {
                 const template = buildCustomTemplate();
                 if (!template) return;
                 const templates = this.plugin.settings.customBeatSheets || (this.plugin.settings.customBeatSheets = []);
                 if (templates.some(item => item.name.toLowerCase() === template.name.toLowerCase())) {
-                    new Notice(`A beat sheet named "${template.name}" already exists.`);
+                    new Notice(tr('A beat sheet named "{name}" already exists.', { name: template.name }));
                     return;
                 }
                 templates.push(template);
                 await this.plugin.saveSettings();
                 renderCustomBeatSheets();
-                new Notice(`Saved beat sheet "${template.name}".`);
+                new Notice(tr('Saved beat sheet "{name}".', { name: template.name }));
             }));
 
         // Close button
         const closeRow = contentEl.createDiv('structure-close-row');
-        const closeBtn = closeRow.createEl('button', { text: 'Done', cls: 'mod-cta' });
+        const closeBtn = closeRow.createEl('button', { text: tr('Done'), cls: 'mod-cta' });
         closeBtn.addEventListener('click', () => {
             modal.close();
             this.refreshBoard();
@@ -4048,7 +4052,7 @@ export class BoardView extends ItemView {
         const imgSrc = resolveImagePath(this.app, scene.corkboardNoteImage!, this.sceneManager.getSceneFolder());
         const imgEl = editorWrap.createEl('img', {
             cls: 'story-line-corkboard-note-img',
-            attr: { src: imgSrc, alt: scene.corkboardNoteCaption || 'Image note' },
+            attr: { src: imgSrc, alt: scene.corkboardNoteCaption || tr('Image note') },
         });
 
         // Click image → open lightbox
@@ -4062,7 +4066,7 @@ export class BoardView extends ItemView {
         const captionPreview = editorWrap.createDiv('story-line-corkboard-note-caption markdown-rendered');
         const captionInput = editorWrap.createEl('textarea', {
             cls: 'story-line-corkboard-note-caption-input',
-            attr: { placeholder: 'Add a caption…', rows: '2' },
+            attr: { placeholder: tr('Add a caption…'), rows: '2' },
         });
         captionInput.value = caption;
         applyStaticStyleClasses(captionInput, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -4071,7 +4075,7 @@ export class BoardView extends ItemView {
             captionPreview.empty();
             const text = captionInput.value.trim();
             if (!text) {
-                captionPreview.createSpan({ cls: 'story-line-corkboard-note-caption-empty', text: 'Add a caption…' });
+                captionPreview.createSpan({ cls: 'story-line-corkboard-note-caption-empty', text: tr('Add a caption…') });
                 return;
             }
             await MarkdownRenderer.render(this.app, text, captionPreview, scene.filePath, this);
@@ -4169,8 +4173,8 @@ export class BoardView extends ItemView {
 
         // Titlebar
         const titlebar = win.createDiv('gallery-lightbox-titlebar');
-        titlebar.createSpan({ cls: 'gallery-lightbox-title', text: caption || 'Image' });
-        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: 'Close' } });
+        titlebar.createSpan({ cls: 'gallery-lightbox-title', text: caption || tr('Image') });
+        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: tr('Close') } });
         obsidian.setIcon(closeBtn, 'x');
         closeBtn.addEventListener('click', () => { cleanup(); win.remove(); });
 
@@ -4178,7 +4182,7 @@ export class BoardView extends ItemView {
         const contentRow = win.createDiv('gallery-lightbox-content-row');
         const imgContainer = contentRow.createDiv('gallery-lightbox-content');
         if (src) {
-            const img = imgContainer.createEl('img', { attr: { src, alt: caption || 'Image note' } });
+            const img = imgContainer.createEl('img', { attr: { src, alt: caption || tr('Image note') } });
             applyStaticStyleClasses(img, [{ property: "transform-origin", className: "sl-generated-style-transform-origin-center-center" }]);
         }
 
@@ -4329,7 +4333,7 @@ export class BoardView extends ItemView {
         }
 
         await this.app.vault.createBinary(targetPath, buffer);
-        new Notice(`Image imported: ${targetPath.split('/').pop()}`);
+        new Notice(tr('Image imported: {pop}', { pop: targetPath.split('/').pop() }));
         await this.createImageNoteAtPosition(targetPath, worldX, worldY);
     }
 

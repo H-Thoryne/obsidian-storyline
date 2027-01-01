@@ -37,6 +37,7 @@ import {
 import { applyStaticStyleClasses } from '../utils/staticStyles';
 import { filterScenesByVolume, getScopedVolume } from '../utils/volumeScope';
 import { aggregateChapterBarCounts, aggregateChapterGoalCounts } from '../utils/chapterWordCounts';
+import { getUiLocale, tr, trStructureLabel, trCapitalized } from '../i18n';
 
 /**
  * Statistics Dashboard View
@@ -63,7 +64,7 @@ export class StatsView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'StoryLine';
+        return title ? tr('StoryLine - {title}', { title }) : 'StoryLine';
     }
 
     getIcon(): string {
@@ -286,7 +287,9 @@ export class StatsView extends ItemView {
         const details = parent.createEl('details', {
             cls: 'stats-collapsible sl-stats-redesigned__section',
         });
-        const stateKey = `stats:${title.replace(/\s*\(.*/, '')}`;
+        // The English title identifies the section in saved settings.
+        const baseTitle = title.replace(/\s*\(.*/, '');
+        const stateKey = `stats:${baseTitle}`;
         const override = this.sectionStateOverrides.get(stateKey);
         const collapsed = override ?? isSectionCollapsed(this.plugin.settings, stateKey, !defaultOpen);
         if (!collapsed) details.setAttribute('open', '');
@@ -303,7 +306,7 @@ export class StatsView extends ItemView {
             cls: 'stats-collapsible-icon sl-stats-redesigned__section-icon',
         });
         obsidian.setIcon(iconEl, icon);
-        summary.createSpan({ cls: 'sl-stats-redesigned__section-title', text: title });
+        summary.createSpan({ cls: 'sl-stats-redesigned__section-title', text: tr(baseTitle) + title.slice(baseTitle.length) });
         const body = details.createDiv(
             'stats-collapsible-body sl-stats-redesigned__section-body',
         );
@@ -323,13 +326,13 @@ export class StatsView extends ItemView {
         const overviewContainer = redesigned
             ? parent
             : parent.createDiv('stats-section');
-        if (!redesigned) overviewContainer.createEl('h4', { text: 'Overview' });
+        if (!redesigned) overviewContainer.createEl('h4', { text: tr('Overview') });
         const row = overviewContainer.createDiv(
             redesigned
                 ? 'stats-sprint-row sl-stats-redesigned__overview'
                 : 'stats-sprint-row',
         );
-        this.createStatCard(row, 'file-text', 'Scenes', String(stats.totalScenes));
+        this.createStatCard(row, 'file-text', tr('Scenes'), String(stats.totalScenes));
         this.createStatCard(row, 'pen-tool', this.getSceneCountLabel(), this.getTotalSceneCount(stats).toLocaleString());
 
         // Estimated reading time — multi-language aware. Latin/Cyrillic
@@ -354,16 +357,16 @@ export class StatsView extends ItemView {
         }
         const readH = Math.floor(readMinutes / 60);
         const readM = readMinutes % 60;
-        this.createStatCard(row, 'book-open', 'Read Time',
+        this.createStatCard(row, 'book-open', tr('Read Time'),
             readH > 0 ? `${readH}h ${readM}m` : `${readMinutes}m`);
         if (this.offPageCoverage.length > 0) {
-            this.createStatCard(row, 'cloud', 'Off page stages told', offPageCardValue(this.offPageCoverage));
+            this.createStatCard(row, 'cloud', tr('Off page stages told'), offPageCardValue(this.offPageCoverage));
         }
 
         const renderProjectOverview = (section: HTMLElement): void => {
             const selectedVolume = getScopedVolume(this.app, project);
             const useCharacters = this.plugin.settings.countUnit === 'chars';
-            const unitLabel = useCharacters ? 'characters' : 'words';
+            const unitLabel = useCharacters ? tr('characters') : tr('words');
             const actualCount = useCharacters ? stats.totalChars : stats.totalWords;
             const rawVolumeGoal = useCharacters ? selectedVolume?.charGoal : selectedVolume?.wordGoal;
             const selectedVolumeGoal = rawVolumeGoal !== undefined
@@ -383,7 +386,7 @@ export class StatsView extends ItemView {
             goalRow.createSpan({
                 text: totalTarget
                     ? `${actualCount.toLocaleString()} / ${totalTarget.toLocaleString()} ${unitLabel} (${progress}%)`
-                    : `${actualCount.toLocaleString()} ${unitLabel} · No goal set`,
+                    : tr('{actualCount} {unitLabel} · No goal set', { actualCount: actualCount.toLocaleString(), unitLabel }),
             });
             if (progress !== undefined) {
                 const bar = goalRow.createDiv(
@@ -395,7 +398,7 @@ export class StatsView extends ItemView {
 
             const goalControl = section.createDiv('stats-book-goal-control');
             const goalLabel = goalControl.createEl('label', {
-                text: `${selectedVolume ? 'Volume' : 'Book'} ${useCharacters ? 'character' : 'word'} goal`,
+                text: tr('{part} {part2} goal', { part: selectedVolume ? tr('Volume') : tr('Book'), part2: useCharacters ? tr('character') : tr('word') }),
             });
             const goalInput = goalLabel.createEl('input', {
                 attr: {
@@ -404,8 +407,8 @@ export class StatsView extends ItemView {
                     step: '1000',
                     placeholder: defaultTarget ? String(defaultTarget) : '',
                     'aria-label': selectedVolume
-                        ? `Volume ${useCharacters ? 'character' : 'word'} goal; leave blank to use the global goal`
-                        : `Book ${useCharacters ? 'character' : 'word'} goal; leave blank to use the global goal`,
+                        ? tr('Volume {part} goal; leave blank to use the global goal', { part: useCharacters ? tr('character') : tr('word') })
+                        : tr('Book {part} goal; leave blank to use the global goal', { part: useCharacters ? tr('character') : tr('word') }),
                 },
             });
             const currentGoal = selectedVolume ? selectedVolumeGoal : projectGoal;
@@ -471,17 +474,15 @@ export class StatsView extends ItemView {
                 const deadlineRow = section.createDiv(
                     'stats-deadline-plan sl-stats-redesigned__deadline',
                 );
-                deadlineRow.createEl('strong', { text: `Deadline: ${deadlinePlan.deadline}` });
+                deadlineRow.createEl('strong', { text: tr('Deadline: {deadline}', { deadline: deadlinePlan.deadline }) });
                 if (deadlinePlan.overdue) {
                     deadlineRow.createSpan({
                         cls: 'stats-deadline-overdue',
-                        text: `Overdue · ${deadlinePlan.remainingWords.toLocaleString()} ${unitLabel} remaining`,
+                        text: tr('Overdue · {remainingWords} {unitLabel} remaining', { remainingWords: deadlinePlan.remainingWords.toLocaleString(), unitLabel }),
                     });
                 } else {
                     deadlineRow.createSpan({
-                        text: `${deadlinePlan.remainingWords.toLocaleString()} ${unitLabel} remaining · `
-                            + `${deadlinePlan.availableDays} writing days · `
-                            + `${deadlinePlan.wordsPerDay.toLocaleString()} ${unitLabel}/day`,
+                        text: tr('{remainingWords} {unitLabel} remaining · {availableDays} writing days · {wordsPerDay} {unitLabel}/day', { remainingWords: deadlinePlan.remainingWords.toLocaleString(), unitLabel, availableDays: deadlinePlan.availableDays, wordsPerDay: deadlinePlan.wordsPerDay.toLocaleString() }),
                     });
                 }
             }
@@ -495,13 +496,12 @@ export class StatsView extends ItemView {
                     const daysLeft = Math.ceil(remaining / avgDaily);
                     const finishDate = new Date();
                     finishDate.setDate(finishDate.getDate() + daysLeft);
-                    const dateStr = finishDate.toLocaleDateString(undefined, {
+                    const dateStr = finishDate.toLocaleDateString(getUiLocale(), {
                         month: 'short', day: 'numeric', year: 'numeric',
                     });
                     section.createDiv({
                         cls: 'stats-pace-projection sl-stats-redesigned__callout',
-                        text: `${remaining.toLocaleString()} ${unitLabel} remaining · ~${daysLeft} days at `
-                            + `${avgDaily.toLocaleString()} ${unitLabel}/day · est. ${dateStr}`,
+                        text: tr('{remaining} {unitLabel} remaining · ~{daysLeft} days at {avgDaily} {unitLabel}/day · est. {dateStr}', { remaining: remaining.toLocaleString(), unitLabel, daysLeft, avgDaily: avgDaily.toLocaleString(), dateStr }),
                     });
                 }
             }
@@ -519,7 +519,7 @@ export class StatsView extends ItemView {
             const seriesFolder = this.sceneManager.getSeriesFolder();
             if (project && seriesFolder) {
                 const seriesSection = parent.createDiv('stats-section');
-                seriesSection.createEl('h4', { text: 'Series overview' });
+                seriesSection.createEl('h4', { text: tr('Series overview') });
                 void this.renderSeriesOverview(seriesSection, project, seriesFolder);
             }
         }
@@ -530,12 +530,12 @@ export class StatsView extends ItemView {
         project: StoryLineProject,
         seriesFolder: string,
     ): Promise<void> {
-        section.createEl('p', { cls: 'setting-item-description', text: 'Loading series totals…' });
+        section.createEl('p', { cls: 'setting-item-description', text: tr('Loading series totals…') });
         const metadata = await this.plugin.seriesManager.loadSeriesMetadata(seriesFolder);
         if (!section.isConnected || this.sceneManager.activeProject?.filePath !== project.filePath) return;
         if (!metadata) {
             section.empty();
-            section.createEl('p', { cls: 'setting-item-description', text: 'Series totals are unavailable.' });
+            section.createEl('p', { cls: 'setting-item-description', text: tr('Series totals are unavailable.') });
             return;
         }
 
@@ -543,13 +543,13 @@ export class StatsView extends ItemView {
         if (!section.isConnected || this.sceneManager.activeProject?.filePath !== project.filePath) return;
         section.empty();
         if (books.length === 0) {
-            section.createEl('p', { cls: 'setting-item-description', text: `No books found for ${metadata.name}.` });
+            section.createEl('p', { cls: 'setting-item-description', text: tr('No books found for {name}.', { name: metadata.name }) });
             return;
         }
 
         const totalScenes = books.reduce((total, book) => total + book.scenes, 0);
         const useCharacters = this.plugin.settings.countUnit === 'chars';
-        const unitLabel = useCharacters ? 'characters' : 'words';
+        const unitLabel = useCharacters ? tr('characters') : tr('words');
         const totalCount = books.reduce((total, book) => total + (useCharacters ? book.characters : book.words), 0);
         const defaultGoal = useCharacters
             ? this.plugin.settings.projectCharacterGoal
@@ -561,15 +561,15 @@ export class StatsView extends ItemView {
         const progress = totalGoal ? Math.round((totalCount / totalGoal) * 100) : undefined;
         section.createEl('p', { cls: 'setting-item-description', text: metadata.name });
         const row = section.createDiv('stats-sprint-row sl-stats-redesigned__overview');
-        this.createStatCard(row, 'library', 'Books', String(books.length));
-        this.createStatCard(row, 'file-text', 'Scenes', totalScenes.toLocaleString());
-        this.createStatCard(row, 'pen-tool', useCharacters ? 'Characters' : 'Words', totalCount.toLocaleString());
-        if (totalGoal) this.createStatCard(row, 'target', 'Combined goal', totalGoal.toLocaleString());
+        this.createStatCard(row, 'library', tr('Books'), String(books.length));
+        this.createStatCard(row, 'file-text', tr('Scenes'), totalScenes.toLocaleString());
+        this.createStatCard(row, 'pen-tool', useCharacters ? trCapitalized('characters') : trCapitalized('words'), totalCount.toLocaleString());
+        if (totalGoal) this.createStatCard(row, 'target', tr('Combined goal'), totalGoal.toLocaleString());
         const goalRow = section.createDiv('stats-sprint-goal sl-stats-redesigned__goal');
         goalRow.createSpan({
             text: totalGoal
                 ? `${totalCount.toLocaleString()} / ${totalGoal.toLocaleString()} ${unitLabel} (${progress}%)`
-                : `${totalCount.toLocaleString()} ${unitLabel} · No combined goal set`,
+                : tr('{totalCount} {unitLabel} · No combined goal set', { totalCount: totalCount.toLocaleString(), unitLabel }),
         });
         if (progress !== undefined) {
             const bar = goalRow.createDiv('stats-bar stats-bar-wide sl-stats-redesigned__track');
@@ -595,7 +595,7 @@ export class StatsView extends ItemView {
                 cls: 'sl-series-dashboard__cover',
                 attr: {
                     src: this.app.vault.getResourcePath(coverFile),
-                    alt: `${book.project.title} cover`,
+                    alt: tr('{title} cover', { title: book.project.title }),
                     loading: 'lazy',
                 },
             });
@@ -610,7 +610,7 @@ export class StatsView extends ItemView {
         details.createEl('h3', { text: book.project.title });
         details.createEl('p', {
             cls: 'sl-series-dashboard__book-structure',
-            text: `${book.scenes.toLocaleString()} scenes · ${book.acts.size} acts · ${book.chapters.size} chapters`,
+            text: tr('{scenes} scenes · {count} acts · {count2} chapters', { scenes: book.scenes.toLocaleString(), count: book.acts.size, count2: book.chapters.size }),
         });
         const statuses = Array.from(book.statuses.entries())
             .sort((a, b) => b[1] - a[1])
@@ -619,7 +619,7 @@ export class StatsView extends ItemView {
         if (statuses) details.createEl('p', { cls: 'sl-series-dashboard__book-statuses', text: statuses });
 
         const useCharacters = this.plugin.settings.countUnit === 'chars';
-        const unitLabel = useCharacters ? 'characters' : 'words';
+        const unitLabel = useCharacters ? tr('characters') : tr('words');
         const actualCount = useCharacters ? book.characters : book.words;
         const bookGoal = useCharacters ? book.project.charGoal : book.project.wordGoal;
         const defaultGoal = useCharacters
@@ -631,20 +631,20 @@ export class StatsView extends ItemView {
         progressArea.createEl('strong', { text: `${actualCount.toLocaleString()} ${unitLabel}` });
         progressArea.createSpan({
             text: goal
-                ? `${bookGoal ? 'Book goal' : 'Default goal'} · ${goal.toLocaleString()}`
-                : 'No character goal set',
+                ? `${bookGoal ? tr('Book goal') : tr('Default goal')} · ${goal.toLocaleString()}`
+                : tr('No character goal set'),
         });
         if (bookProgress !== undefined) {
             const track = progressArea.createDiv('sl-series-dashboard__track');
             const fill = track.createDiv('sl-series-dashboard__fill');
             fill.style.width = `${Math.max(0, Math.min(100, bookProgress))}%`;
-            fill.setAttribute('aria-label', `${bookProgress}% of goal`);
+            fill.setAttribute('aria-label', tr('{bookProgress}% of goal', { bookProgress }));
             progressArea.createSpan({ text: `${bookProgress}%` });
         }
 
         const openButton = row.createEl('button', {
             cls: 'sl-series-dashboard__open',
-            text: 'Open book',
+            text: tr('Open book'),
         });
         openButton.addEventListener('click', () => { void this.openSeriesBook(book.project); });
     }
@@ -662,7 +662,7 @@ export class StatsView extends ItemView {
     private renderWritingSprint(parent: HTMLElement, currentTotalWords: number): void {
         if (this.plugin.settings.statsViewMode === 'original') {
             const section = parent.createDiv('stats-section');
-            section.createEl('h4', { text: 'Writing sprint' });
+            section.createEl('h4', { text: tr('Writing sprint') });
             this.renderWritingSprintContent(section, currentTotalWords);
             return;
         }
@@ -683,7 +683,7 @@ export class StatsView extends ItemView {
         const durationRow = sprintPanel.createDiv(
             'stats-sprint-duration-row sl-stats-redesigned__sprint-controls',
         );
-        durationRow.createSpan({ cls: 'stats-sprint-duration-label', text: 'Duration:' });
+        durationRow.createSpan({ cls: 'stats-sprint-duration-label', text: tr('Duration:') });
         const durationInput = durationRow.createEl('input', {
             cls: 'stats-sprint-duration-input',
             attr: { type: 'number', min: '1', max: '120', step: '1' },
@@ -694,7 +694,7 @@ export class StatsView extends ItemView {
             durationInput.value = String(mins);
             tracker.setSprintDuration(mins * 60_000);
         });
-        durationRow.createSpan({ cls: 'stats-sprint-duration-unit', text: 'Min' });
+        durationRow.createSpan({ cls: 'stats-sprint-duration-unit', text: tr('Min') });
 
         // Timer display
         const timerEl = sprintPanel.createDiv(
@@ -710,15 +710,15 @@ export class StatsView extends ItemView {
         );
         const startBtn = btnRow.createEl('button', {
             cls: 'stats-sprint-btn stats-sprint-btn-start sl-stats-redesigned__sprint-btn sl-stats-redesigned__sprint-btn--start',
-            text: 'Start',
+            text: tr('Start'),
         });
         const stopBtn = btnRow.createEl('button', {
             cls: 'stats-sprint-btn stats-sprint-btn-stop sl-stats-redesigned__sprint-btn sl-stats-redesigned__sprint-btn--stop',
-            text: 'Stop',
+            text: tr('Stop'),
         });
         const resetBtn = btnRow.createEl('button', {
             cls: 'stats-sprint-btn stats-sprint-btn-reset sl-stats-redesigned__sprint-btn sl-stats-redesigned__sprint-btn--reset',
-            text: 'Reset',
+            text: tr('Reset'),
         });
 
         // Track whether the sprint-end chime has fired for this sprint
@@ -744,8 +744,8 @@ export class StatsView extends ItemView {
                     const oSecs = Math.floor((overtime % 60_000) / 1000);
                     timerDisplay.textContent = `+${String(oMins).padStart(2, '0')}:${String(oSecs).padStart(2, '0')}`;
                 }
-                sprintWordsEl.textContent = `${tracker.getSprintWords(totalNow).toLocaleString()} words`;
-                sprintWpmEl.textContent = `${tracker.getSprintWpm(totalNow)} wpm`;
+                sprintWordsEl.textContent = tr('{sprintWords} words', { sprintWords: tracker.getSprintWords(totalNow).toLocaleString() });
+                sprintWpmEl.textContent = tr('{sprintWpm} wpm', { sprintWpm: tracker.getSprintWpm(totalNow) });
                 startBtn.disabled = true;
                 stopBtn.disabled = false;
                 durationInput.disabled = true;
@@ -781,7 +781,7 @@ export class StatsView extends ItemView {
             this.plugin.saveProjectSystemData();
             this.renderSprintLog(logSection, tracker);
             if (entry) {
-                new obsidian.Notice(`Sprint complete: ${entry.words} words in ${Math.round(entry.durationMs / 60_000)} min (${entry.wpm} wpm)`);
+                new obsidian.Notice(tr('Sprint complete: {words} words in {n} min ({wpm} wpm)', { words: entry.words, n: Math.round(entry.durationMs / 60_000), wpm: entry.wpm }));
             }
         });
 
@@ -800,7 +800,7 @@ export class StatsView extends ItemView {
 
         const redesigned = this.isRedesigned;
         const useCharacters = this.plugin.settings.countUnit === 'chars';
-        const unitLabel = useCharacters ? 'characters' : 'words';
+        const unitLabel = useCharacters ? tr('characters') : tr('words');
         const dailyGoal = useCharacters
             ? this.plugin.settings.dailyCharacterGoal
             : this.plugin.settings.dailyWordGoal || 1000;
@@ -818,10 +818,10 @@ export class StatsView extends ItemView {
         // Scribe places the goal rings directly below the sprint timer.
         if (redesigned) {
             const ringsRow = section.createDiv('stats-rings sl-stats-redesigned__ring-row');
-            if (dailyGoal) this.renderRing(ringsRow, 'Today', goalPct, 'var(--sl-accent-hover)');
-            if (weeklyGoal) this.renderRing(ringsRow, 'This week',
+            if (dailyGoal) this.renderRing(ringsRow, tr('Today'), goalPct, 'var(--sl-accent-hover)');
+            if (weeklyGoal) this.renderRing(ringsRow, tr('This week'),
                 Math.min(100, Math.round((weekCount / weeklyGoal) * 100)));
-            if (monthlyGoal) this.renderRing(ringsRow, 'This month',
+            if (monthlyGoal) this.renderRing(ringsRow, tr('This month'),
                 Math.min(100, Math.round((monthCount / monthlyGoal) * 100)),
                 'var(--sl-warning, var(--sl-accent-hover))');
         }
@@ -830,7 +830,7 @@ export class StatsView extends ItemView {
         const sessionSec = redesigned
             ? section.createDiv('sl-stats-redesigned__session')
             : section;
-        sessionSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Session (since project opened)' });
+        sessionSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Session (since project opened)') });
 
         const sessionWords = tracker.getSessionWords(currentTotalWords);
         const wpm = tracker.getWordsPerMinute(currentTotalWords);
@@ -842,17 +842,17 @@ export class StatsView extends ItemView {
                 ? 'stats-sprint-row sl-stats-redesigned__stat-grid'
                 : 'stats-sprint-row',
         );
-        this.createStatCard(sessionRow, 'pencil', 'Session', `${sessionWords.toLocaleString()} words`);
-        this.createStatCard(sessionRow, 'clock', 'Duration', `${minutes} min`);
-        this.createStatCard(sessionRow, 'zap', 'Speed', `${wpm} wpm`);
+        this.createStatCard(sessionRow, 'pencil', tr('Session'), tr('{sessionWords} words', { sessionWords: sessionWords.toLocaleString() }));
+        this.createStatCard(sessionRow, 'clock', tr('Duration'), tr('{minutes} min', { minutes }));
+        this.createStatCard(sessionRow, 'zap', tr('Speed'), tr('{wpm} wpm', { wpm }));
         if (streak > 0) {
-            this.createStatCard(sessionRow, 'flame', 'Streak', `${streak} day${streak > 1 ? 's' : ''}`);
+            this.createStatCard(sessionRow, 'flame', tr('Streak'), tr('{streak} day{s}', { streak, s: streak > 1 ? 's' : '' }));
         }
 
         // Revision volume (absolute changes — adds + deletes)
         const todayRevisions = tracker.getTodayRevisions();
         if (todayRevisions > 0) {
-            this.createStatCard(sessionRow, 'rotate-cw', 'Revisions', `${todayRevisions.toLocaleString()} words`);
+            this.createStatCard(sessionRow, 'rotate-cw', tr('Revisions'), tr('{todayRevisions} words', { todayRevisions: todayRevisions.toLocaleString() }));
         }
 
         // ── Daily goal bar ─────────────────────────────
@@ -862,8 +862,8 @@ export class StatsView extends ItemView {
                 : 'stats-sprint-goal',
         );
         const dailySummary = dailyGoal
-            ? `Today: ${todayCount.toLocaleString()} / ${dailyGoal.toLocaleString()} ${unitLabel}`
-            : `Today: ${todayCount.toLocaleString()} ${unitLabel} · No goal set`;
+            ? tr('Today: {todayCount} / {dailyGoal} {unitLabel}', { todayCount: todayCount.toLocaleString(), dailyGoal: dailyGoal.toLocaleString(), unitLabel })
+            : tr('Today: {todayCount} {unitLabel} · No goal set', { todayCount: todayCount.toLocaleString(), unitLabel });
         if (redesigned) {
             const head = goalRow.createDiv();
             head.createSpan({ text: dailySummary });
@@ -892,15 +892,15 @@ export class StatsView extends ItemView {
 
         // Trio of progress rings (Today / This week / This month)
         const ringsRow = section.createDiv('stats-rings');
-        if (dailyGoal) this.renderProgressRing(ringsRow, 'Today', todayCount, dailyGoal, 'var(--sl-info, #2196F3)');
-        if (weeklyGoal) this.renderProgressRing(ringsRow, 'This week', weekCount, weeklyGoal, 'var(--sl-accent, #9c6bff)');
-        if (monthlyGoal) this.renderProgressRing(ringsRow, 'This month', monthCount, monthlyGoal, 'var(--sl-warning, #ffb74d)');
+        if (dailyGoal) this.renderProgressRing(ringsRow, tr('Today'), todayCount, dailyGoal, 'var(--sl-info, #2196F3)');
+        if (weeklyGoal) this.renderProgressRing(ringsRow, tr('This week'), weekCount, weeklyGoal, 'var(--sl-accent, #9c6bff)');
+        if (monthlyGoal) this.renderProgressRing(ringsRow, tr('This month'), monthCount, monthlyGoal, 'var(--sl-warning, #ffb74d)');
 
         // 7-day sparkline
         const recent = (useCharacters ? tracker.getRecentCharacterDays(7) : tracker.getRecentDays(7)).reverse();
         const maxDay = Math.max(...recent.map(d => d.words), 1);
         const sparkSection = section.createDiv('stats-sprint-sparkline');
-        sparkSection.createSpan({ cls: 'stats-sprint-sparkline-label', text: 'Last 7 days:' });
+        sparkSection.createSpan({ cls: 'stats-sprint-sparkline-label', text: tr('Last 7 days:') });
         const sparkRow = sparkSection.createDiv('stats-sprint-spark-row');
         for (const day of recent) {
             const col = sparkRow.createDiv('stats-sprint-spark-col');
@@ -917,14 +917,14 @@ export class StatsView extends ItemView {
         if (hasRevisionData) {
             const maxRev = Math.max(...recentRevisions.map(d => d.words), 1);
             const revSection = section.createDiv('stats-sprint-sparkline');
-            revSection.createSpan({ cls: 'stats-sprint-sparkline-label', text: 'Revisions (7 days):' });
+            revSection.createSpan({ cls: 'stats-sprint-sparkline-label', text: tr('Revisions (7 days):') });
             const revRow = revSection.createDiv('stats-sprint-spark-row');
             for (const day of recentRevisions) {
                 const col = revRow.createDiv('stats-sprint-spark-col');
                 const hPct = (day.words / maxRev) * 100;
                 const b = col.createDiv('stats-sprint-spark-bar stats-revision-bar');
                 applyStaticStyleClasses(b, [], { height: `${Math.max(2, hPct)}%` });
-                b.setAttribute('title', `${day.date}: ${day.words} words revised`);
+                b.setAttribute('title', tr('{date}: {words} words revised', { date: day.date, words: day.words }));
                 col.createDiv({ cls: 'stats-sprint-spark-label', text: day.date.slice(5) });
             }
         }
@@ -961,13 +961,13 @@ export class StatsView extends ItemView {
         const summary = tracker.getSprintSummary();
         if (summary.count === 0) return;
 
-        container.createEl('h5', { cls: 'stats-subsection-title', text: 'Sprint history' });
+        container.createEl('h5', { cls: 'stats-subsection-title', text: tr('Sprint history') });
         const summaryRow = container.createDiv('stats-sprint-row');
-        this.createStatCard(summaryRow, 'timer', 'Sprints', String(summary.count));
-        this.createStatCard(summaryRow, 'pencil', 'Sprint Words', summary.totalWords.toLocaleString());
-        this.createStatCard(summaryRow, 'zap', 'Avg WPM', String(summary.avgWpm));
+        this.createStatCard(summaryRow, 'timer', tr('Sprints'), String(summary.count));
+        this.createStatCard(summaryRow, 'pencil', tr('Sprint Words'), summary.totalWords.toLocaleString());
+        this.createStatCard(summaryRow, 'zap', tr('Avg WPM'), String(summary.avgWpm));
         const totalMins = Math.round(summary.totalDurationMs / 60_000);
-        this.createStatCard(summaryRow, 'clock', 'Sprint Time', `${totalMins} min`);
+        this.createStatCard(summaryRow, 'clock', tr('Sprint Time'), tr('{totalMins} min', { totalMins }));
 
         // Show last 5 sprints
         const log = tracker.getSprintLog();
@@ -977,7 +977,7 @@ export class StatsView extends ItemView {
             for (const entry of recent) {
                 const mins = Math.round(entry.durationMs / 60_000);
                 list.createEl('li', {
-                    text: `${entry.date} — ${entry.words} words in ${mins} min (${entry.wpm} wpm)`,
+                    text: tr('{date} — {words} words in {mins} min ({wpm} wpm)', { date: entry.date, words: entry.words, mins, wpm: entry.wpm }),
                 });
             }
         }
@@ -989,7 +989,7 @@ export class StatsView extends ItemView {
 
     private renderWritingHistory(parent: HTMLElement): void {
         const useCharacters = this.plugin.settings.countUnit === 'chars';
-        const unitLabel = useCharacters ? 'characters' : 'words';
+        const unitLabel = useCharacters ? tr('characters') : tr('words');
         const history = useCharacters
             ? this.plugin.writingTracker.getFullCharacterHistory()
             : this.plugin.writingTracker.getFullHistory();
@@ -1023,7 +1023,7 @@ export class StatsView extends ItemView {
             const controls = content.createDiv('stats-history-calendar-controls');
             const previous = controls.createEl('button', {
                 cls: 'clickable-icon',
-                attr: { 'aria-label': 'Previous year', title: 'Previous year' },
+                attr: { 'aria-label': tr('Previous year'), title: tr('Previous year') },
             });
             obsidian.setIcon(previous, 'chevron-left');
             previous.disabled = selectedYear <= firstYear;
@@ -1033,7 +1033,7 @@ export class StatsView extends ItemView {
                 renderCalendar();
             });
 
-            const yearSelect = controls.createEl('select', { cls: 'dropdown', attr: { 'aria-label': 'Calendar year' } });
+            const yearSelect = controls.createEl('select', { cls: 'dropdown', attr: { 'aria-label': tr('Calendar year') } });
             for (let year = firstYear; year <= lastYear; year++) {
                 yearSelect.createEl('option', { value: String(year), text: String(year) });
             }
@@ -1046,7 +1046,7 @@ export class StatsView extends ItemView {
 
             const next = controls.createEl('button', {
                 cls: 'clickable-icon',
-                attr: { 'aria-label': 'Next year', title: 'Next year' },
+                attr: { 'aria-label': tr('Next year'), title: tr('Next year') },
             });
             obsidian.setIcon(next, 'chevron-right');
             next.disabled = selectedYear >= lastYear;
@@ -1057,7 +1057,7 @@ export class StatsView extends ItemView {
             });
             controls.createSpan({
                 cls: 'stats-history-year-summary',
-                text: `${yearTotal.toLocaleString()} ${unitLabel} | ${activeDays} active days`,
+                text: tr('{yearTotal} {unitLabel} | {activeDays} active days', { yearTotal: yearTotal.toLocaleString(), unitLabel, activeDays }),
             });
 
             const januaryFirst = new Date(selectedYear, 0, 1, 12);
@@ -1067,7 +1067,7 @@ export class StatsView extends ItemView {
             const calendar = content.createDiv('stats-history-calendar-scroll');
             const layout = calendar.createDiv('stats-history-calendar-layout');
             const weekdays = layout.createDiv('stats-history-weekdays');
-            const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+            const weekdayFormatter = new Intl.DateTimeFormat(getUiLocale(), { weekday: 'short' });
             const monday = new Date(2024, 0, 1, 12);
             for (let day = 0; day < 7; day++) {
                 const weekdayDate = new Date(monday);
@@ -1079,7 +1079,7 @@ export class StatsView extends ItemView {
             const gridWrap = layout.createDiv('stats-history-calendar-grid-wrap');
             const monthTrack = gridWrap.createDiv('stats-history-month-track');
             applyStaticStyleClasses(monthTrack, [], { gridTemplateColumns: `repeat(${weekCount}, var(--stats-history-cell-step))` });
-            const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'short' });
+            const monthFormatter = new Intl.DateTimeFormat(getUiLocale(), { month: 'short' });
             for (let month = 0; month < 12; month++) {
                 const firstOfMonth = new Date(selectedYear, month, 1, 12);
                 const dayOfYear = Math.floor((firstOfMonth.getTime() - januaryFirst.getTime()) / 86400000);
@@ -1090,7 +1090,7 @@ export class StatsView extends ItemView {
 
             const grid = gridWrap.createDiv('stats-history-calendar-grid');
             applyStaticStyleClasses(grid, [], { gridTemplateColumns: `repeat(${weekCount}, var(--stats-history-cell-step))` });
-            const fullDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
+            const fullDateFormatter = new Intl.DateTimeFormat(getUiLocale(), { dateStyle: 'full' });
             const dateKey = (date: Date) => [
                 date.getFullYear(),
                 String(date.getMonth() + 1).padStart(2, '0'),
@@ -1128,17 +1128,17 @@ export class StatsView extends ItemView {
                 text: `${fullDateFormatter.format(selectedDate)}: ${selectedCount.toLocaleString()} ${unitLabel}`,
             });
             const legend = content.createDiv('stats-history-calendar-legend');
-            legend.createSpan({ text: 'Less' });
+            legend.createSpan({ text: tr('Less') });
             for (let level = 0; level <= 4; level++) {
                 legend.createSpan({ cls: `stats-history-day-swatch level-${level}`, attr: { 'aria-hidden': 'true' } });
             }
-            legend.createSpan({ text: dailyGoal ? 'Daily goal' : 'Activity' });
+            legend.createSpan({ text: dailyGoal ? tr('Daily goal') : tr('Activity') });
         };
 
         const renderTrend = () => {
             content.empty();
             if (entries.length < 2) {
-                content.createEl('p', { cls: 'stats-empty', text: 'Not enough history yet. Keep writing!' });
+                content.createEl('p', { cls: 'stats-empty', text: tr('Not enough history yet. Keep writing!') });
                 return;
             }
 
@@ -1148,7 +1148,7 @@ export class StatsView extends ItemView {
                     : 'stats-history-range-bar',
             );
             const ranges = [7, 30, 90, 0];
-            const labels = ['7d', '30d', '90d', 'All'];
+            const labels = ['7d', '30d', '90d', tr('All')];
             const defaultRange = entries.length <= 30 ? 0 : 30;
             const renderChart = (days: number) => {
                 content.querySelector('.stats-history-chart-wrap')?.remove();
@@ -1172,9 +1172,9 @@ export class StatsView extends ItemView {
                         ? 'stats-change-summary sl-stats-redesigned__change-summary'
                         : 'stats-change-summary',
                 );
-                changeSummary.createSpan({ cls: 'is-added', text: `+ ${summary.added.toLocaleString()} words added` });
-                changeSummary.createSpan({ cls: 'is-deleted', text: `- ${summary.deleted.toLocaleString()} words deleted` });
-                changeSummary.createSpan({ text: `${(summary.added - summary.deleted).toLocaleString()} net words` });
+                changeSummary.createSpan({ cls: 'is-added', text: tr('+ {added} words added', { added: summary.added.toLocaleString() }) });
+                changeSummary.createSpan({ cls: 'is-deleted', text: tr('- {deleted} words deleted', { deleted: summary.deleted.toLocaleString() }) });
+                changeSummary.createSpan({ text: tr('{n} net words', { n: (summary.added - summary.deleted).toLocaleString() }) });
             };
 
             ranges.forEach((days, i) => {
@@ -1199,8 +1199,8 @@ export class StatsView extends ItemView {
         };
 
         for (const [value, label, icon] of [
-            ['calendar', 'Calendar', 'calendar-days'],
-            ['trend', 'Trend', 'chart-no-axes-column-increasing'],
+            ['calendar', tr('Calendar'), 'calendar-days'],
+            ['trend', tr('Trend'), 'chart-no-axes-column-increasing'],
         ] as const) {
             const button = modeBar.createEl('button', {
                 cls: `stats-history-mode-btn${mode === value ? ' is-active' : ''}`,
@@ -1223,13 +1223,13 @@ export class StatsView extends ItemView {
 
     private formatHistoryDate(dateKey: string, options: Intl.DateTimeFormatOptions): string {
         const [year, month, day] = dateKey.split('-').map(Number);
-        return new Intl.DateTimeFormat(undefined, options).format(new Date(year, month - 1, day, 12));
+        return new Intl.DateTimeFormat(getUiLocale(), options).format(new Date(year, month - 1, day, 12));
     }
 
     private renderHistoryBarChart(
         parent: HTMLElement,
         data: { date: string; words: number }[],
-        unitLabel = 'words',
+        unitLabel = tr('words'),
     ): void {
         const maxVal = Math.max(...data.map(d => d.words), 1);
         if (this.isRedesigned) {
@@ -1281,7 +1281,7 @@ export class StatsView extends ItemView {
 
             // Status breakdown — donut + legend
             const statusCol = twoCol.createDiv();
-            statusCol.createEl('h5', { cls: 'stats-subsection-title', text: 'Status breakdown' });
+            statusCol.createEl('h5', { cls: 'stats-subsection-title', text: tr('Status breakdown') });
             const present = allStatuses
                 .map(status => ({ status, count: stats.statusCounts[status] || 0 }))
                 .filter(entry => entry.count > 0);
@@ -1294,7 +1294,7 @@ export class StatsView extends ItemView {
                         color: resolveStatusCfg(entry.status).color,
                     })),
                     String(stats.totalScenes),
-                    'scenes',
+                    tr('scenes'),
                 );
                 this.renderLegend(statusCol, present.map(entry => {
                     const cfg = resolveStatusCfg(entry.status);
@@ -1306,14 +1306,14 @@ export class StatsView extends ItemView {
                     };
                 }));
             } else {
-                statusCol.createEl('p', { cls: 'stats-empty', text: 'No scenes yet.' });
+                statusCol.createEl('p', { cls: 'stats-empty', text: tr('No scenes yet.') });
             }
 
             // Chapter counts — vertical bars
             const chapCol = twoCol.createDiv();
             chapCol.createEl('h5', {
                 cls: 'stats-subsection-title',
-                text: `Chapter ${this.getSceneCountNoun()} counts`,
+                text: tr('Chapter {sceneCountNoun} counts', { sceneCountNoun: this.getSceneCountNoun() }),
             });
             if (chapEntries.length > 0) {
                 const maxCw = Math.max(...chapEntries.map(([, v]) => v.count), 1);
@@ -1325,12 +1325,12 @@ export class StatsView extends ItemView {
                     const bar = bars.createDiv();
                     applyStaticStyleClasses(bar, [], { height: `${Math.max(4, (data.count / maxCw) * 100)}%`, backgroundColor: outlier ? 'var(--sl-warning)' : 'var(--sl-accent)' });
                     bar.setAttribute('title',
-                        `${label}: ${data.count.toLocaleString()} ${this.getSceneCountLabel().toLowerCase()} (${data.scenes} scene${data.scenes !== 1 ? 's' : ''})`);
+                        tr('{label}: {count} {sceneCountLabel} ({scenes} scene{s})', { label, count: data.count.toLocaleString(), sceneCountLabel: this.getSceneCountLabel().toLowerCase(), scenes: data.scenes, s: data.scenes !== 1 ? 's' : '' }));
                     bar.createEl('small', { text: data.count.toLocaleString() });
                     bar.createSpan({ text: label.replace('Act ', 'A').replace(', Ch ', 'C') });
                 }
             } else {
-                chapCol.createEl('p', { cls: 'stats-empty', text: 'No chapters yet.' });
+                chapCol.createEl('p', { cls: 'stats-empty', text: tr('No chapters yet.') });
             }
 
             this.renderChapterGoals(parent, allScenes, excludeArcAnchor);
@@ -1340,7 +1340,7 @@ export class StatsView extends ItemView {
 
         // ── Status breakdown ──
         const statusSec = parent.createDiv('stats-subsection');
-        statusSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Status breakdown' });
+        statusSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Status breakdown') });
         const statusList = statusSec.createEl('ul', { cls: 'stats-list' });
 
         for (const status of allStatuses) {
@@ -1359,7 +1359,7 @@ export class StatsView extends ItemView {
 
         if (chapEntries.length > 1) {
             const chapSec = parent.createDiv('stats-subsection');
-            chapSec.createEl('h5', { cls: 'stats-subsection-title', text: `Chapter ${this.getSceneCountNoun()} counts` });
+            chapSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Chapter {sceneCountNoun} counts', { sceneCountNoun: this.getSceneCountNoun() }) });
             const maxCw = Math.max(...chapEntries.map(([, v]) => v.count), 1);
             const medianCw = this.median(chapEntries.map(([, v]) => v.count));
             const outlierThresh = medianCw * 1.5;
@@ -1372,7 +1372,7 @@ export class StatsView extends ItemView {
                 row.createSpan({ cls: 'pacing-avg-label', text: label });
                 row.createSpan({
                     cls: 'pacing-avg-value',
-                    text: `${data.count.toLocaleString()} ${this.getSceneCountLabel().toLowerCase()} (${data.scenes} scene${data.scenes !== 1 ? 's' : ''})`,
+                    text: tr('{count} {sceneCountLabel} ({scenes} scene{s})', { count: data.count.toLocaleString(), sceneCountLabel: this.getSceneCountLabel().toLowerCase(), scenes: data.scenes, s: data.scenes !== 1 ? 's' : '' }),
                 });
                 const bar = row.createDiv('stats-bar');
                 const fill = bar.createDiv('stats-bar-fill');
@@ -1391,7 +1391,7 @@ export class StatsView extends ItemView {
     ): void {
         const section = parent.createDiv('stats-subsection sl-stats-chapter-goals-section');
         const countUnit = this.plugin.settings.countUnit === 'chars' ? 'chars' : 'words';
-        const unitLabel = countUnit === 'chars' ? 'characters' : 'words';
+        const unitLabel = countUnit === 'chars' ? tr('characters') : tr('words');
         const actualCounts = aggregateChapterGoalCounts(
             allScenes,
             countUnit,
@@ -1409,17 +1409,17 @@ export class StatsView extends ItemView {
             .sort((a, b) => a - b);
 
         const heading = section.createDiv('sl-stats-chapter-goals__heading');
-        heading.createEl('h5', { cls: 'stats-subsection-title', text: `Chapter ${unitLabel} goals` });
+        heading.createEl('h5', { cls: 'stats-subsection-title', text: tr('Chapter {unitLabel} goals', { unitLabel }) });
 
         if (chapters.length === 0) {
-            section.createEl('p', { cls: 'stats-empty', text: 'No numbered chapters yet.' });
+            section.createEl('p', { cls: 'stats-empty', text: tr('No numbered chapters yet.') });
             return;
         }
 
         const goalCount = chapters.filter(chapter => goals[chapter] !== undefined).length;
         heading.createSpan({
             cls: 'sl-stats-chapter-goals__summary',
-            text: `${goalCount} of ${chapters.length} goals set`,
+            text: tr('{goalCount} of {count} goals set', { goalCount, count: chapters.length }),
         });
 
         const strip = section.createDiv('sl-stats-chapter-goal-strip');
@@ -1431,14 +1431,14 @@ export class StatsView extends ItemView {
             const label = getChapterDisplayLabel(chapter, this.sceneManager.getChapterLabel(chapter));
             const countText = goal
                 ? `${actual.toLocaleString()} / ${goal.toLocaleString()} ${unitLabel}`
-                : `${actual.toLocaleString()} ${unitLabel} · Set goal`;
+                : tr('{actual} {unitLabel} · Set goal', { actual: actual.toLocaleString(), unitLabel });
             const card = strip.createEl('button', {
                 cls: 'sl-stats-chapter-goal-card',
                 attr: {
                     type: 'button',
                     role: 'listitem',
-                    'aria-label': `${label}. ${goal ? `${actual} of ${goal} ${unitLabel}, ${percent}% complete` : `${actual} ${unitLabel}, no goal set`}. ${goal ? 'Edit' : 'Set'} ${unitLabel} goal.`,
-                    title: `${label}: ${goal ? `${actual.toLocaleString()} of ${goal.toLocaleString()} ${unitLabel} (${percent}%)` : `${actual.toLocaleString()} ${unitLabel}, no goal set`}`,
+                    'aria-label': tr('{label}. {part}. {part2} {unitLabel} goal.', { label, part: goal ? tr('{actual} of {goal} {unitLabel}, {percent}% complete', { actual, goal, unitLabel, percent }) : tr('{actual} {unitLabel}, no goal set', { actual, unitLabel }), part2: goal ? tr('Edit') : tr('Set'), unitLabel }),
+                    title: `${label}: ${goal ? tr('{actual} of {goal} {unitLabel} ({percent}%)', { actual: actual.toLocaleString(), goal: goal.toLocaleString(), unitLabel, percent }) : tr('{actual} {unitLabel}, no goal set', { actual: actual.toLocaleString(), unitLabel })}`,
                 },
             });
             card.createSpan({ cls: 'sl-stats-chapter-goal-card__label', text: label });
@@ -1449,7 +1449,7 @@ export class StatsView extends ItemView {
                 const ringColor = percent >= 100 ? 'var(--sl-success)' : 'var(--sl-accent)';
                 applyStaticStyleClasses(ring, [], { background: `conic-gradient(${ringColor} ${cappedPercent}%, var(--background-modifier-border) ${cappedPercent}% 100%)` });
                 ring.setAttribute('role', 'progressbar');
-                ring.setAttribute('aria-label', `${label} ${unitLabel} goal progress`);
+                ring.setAttribute('aria-label', tr('{label} {unitLabel} goal progress', { label, unitLabel }));
                 ring.setAttribute('aria-valuemin', '0');
                 ring.setAttribute('aria-valuemax', '100');
                 ring.setAttribute('aria-valuenow', String(cappedPercent));
@@ -1466,18 +1466,18 @@ export class StatsView extends ItemView {
 
     private openChapterGoalModal(chapterNumber: number, countUnit: 'words' | 'chars'): void {
         const isCharacters = countUnit === 'chars';
-        const unitLabel = isCharacters ? 'characters' : 'words';
+        const unitLabel = isCharacters ? tr('characters') : tr('words');
         const currentGoal = (isCharacters
             ? this.sceneManager.getChapterCharGoals()
             : this.sceneManager.getChapterWordGoals())[chapterNumber];
         const chapterLabel = getChapterDisplayLabel(chapterNumber, this.sceneManager.getChapterLabel(chapterNumber));
         const modal = new obsidian.Modal(this.app);
-        modal.titleEl.setText(`${chapterLabel} ${isCharacters ? 'character' : 'word'} goal`);
+        modal.titleEl.setText(tr('{chapterLabel} {part} goal', { chapterLabel, part: isCharacters ? tr('character') : tr('word') }));
 
         let value = currentGoal === undefined ? '' : String(currentGoal);
         new obsidian.Setting(modal.contentEl)
-            .setName(`Target ${unitLabel}`)
-            .setDesc('Enter a positive whole number. Leave blank and save to remove the goal.')
+            .setName(tr('Target {unitLabel}', { unitLabel }))
+            .setDesc(tr('Enter a positive whole number. Leave blank and save to remove the goal.'))
             .addText(text => {
                 text.inputEl.type = 'number';
                 text.inputEl.min = '1';
@@ -1489,11 +1489,11 @@ export class StatsView extends ItemView {
             });
 
         const buttons = modal.contentEl.createDiv('structure-close-row');
-        buttons.createEl('button', { text: 'Save', cls: 'mod-cta' }).addEventListener('click', () => {
+        buttons.createEl('button', { text: tr('Save'), cls: 'mod-cta' }).addEventListener('click', () => {
             const trimmed = value.trim();
             const goal = trimmed ? Number(trimmed) : undefined;
             if (goal !== undefined && (!Number.isSafeInteger(goal) || goal < 1)) {
-                new obsidian.Notice(`Enter a positive whole number of ${unitLabel}.`);
+                new obsidian.Notice(tr('Enter a positive whole number of {unitLabel}.', { unitLabel }));
                 return;
             }
 
@@ -1505,7 +1505,7 @@ export class StatsView extends ItemView {
                 if (this.rootContainer) this.renderView(this.rootContainer);
             });
         });
-        buttons.createEl('button', { text: 'Cancel' }).addEventListener('click', () => modal.close());
+        buttons.createEl('button', { text: tr('Cancel') }).addEventListener('click', () => modal.close());
         modal.open();
     }
 
@@ -1522,24 +1522,24 @@ export class StatsView extends ItemView {
 
         if (this.isRedesigned) {
             const actSec = parent.createDiv('stats-subsection');
-            actSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Act balance' });
+            actSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Act balance') });
             const strip = actSec.createDiv('sl-stats-redesigned__act-balance');
             actEntries.forEach(([act, count], index) => {
                 const pct = stats.totalScenes > 0 ? Math.round((count / stats.totalScenes) * 100) : 0;
                 const seg = strip.createDiv();
                 applyStaticStyleClasses(seg, [], { flexGrow: String(Math.max(1, count)), backgroundColor: this.segmentColor(index) });
-                seg.setAttribute('title', `${act}: ${count} scenes (${pct}%)`);
-                seg.setText(`${act} · ${pct}%`);
+                seg.setAttribute('title', tr('{act}: {count} scenes ({pct}%)', { act: trStructureLabel(act), count, pct }));
+                seg.setText(`${trStructureLabel(act)} · ${pct}%`);
             });
             return;
         }
 
         const actSec = parent.createDiv('stats-subsection');
-        actSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Act balance' });
+        actSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Act balance') });
         for (const [act, count] of actEntries) {
             const pct = stats.totalScenes > 0 ? Math.round((count / stats.totalScenes) * 100) : 0;
             const row = actSec.createDiv('stats-row');
-            row.createSpan({ text: `${act}: ${count} scenes` });
+            row.createSpan({ text: tr('{act}: {count} scenes', { act: trStructureLabel(act), count }) });
             const bar = row.createDiv('stats-bar');
             const fill = bar.createDiv('stats-bar-fill');
             applyStaticStyleClasses(fill, [], { width: `${pct}%` });
@@ -1598,7 +1598,7 @@ export class StatsView extends ItemView {
             const twoCol = parent.createDiv('sl-stats-redesigned__two-col');
 
             const povCol = twoCol.createDiv();
-            povCol.createEl('h5', { cls: 'stats-subsection-title', text: 'Pov distribution' });
+            povCol.createEl('h5', { cls: 'stats-subsection-title', text: tr('Pov distribution') });
             if (povEntries.length > 0) {
                 const povTotal = povEntries.reduce((sum, [, c]) => sum + c, 0) || 1;
                 this.renderDonut(
@@ -1608,7 +1608,7 @@ export class StatsView extends ItemView {
                         color: this.segmentColor(index),
                     })),
                     String(povEntries.length),
-                    'POV voices',
+                    tr('POV voices'),
                 );
                 this.renderLegend(povCol, povEntries.map(([pov, count], index) => ({
                     label: pov,
@@ -1616,11 +1616,11 @@ export class StatsView extends ItemView {
                     color: this.segmentColor(index),
                 })));
             } else {
-                povCol.createEl('p', { cls: 'stats-empty', text: 'No pov data.' });
+                povCol.createEl('p', { cls: 'stats-empty', text: tr('No pov data.') });
             }
 
             const charCol = twoCol.createDiv();
-            charCol.createEl('h5', { cls: 'stats-subsection-title', text: 'Character scene coverage' });
+            charCol.createEl('h5', { cls: 'stats-subsection-title', text: tr('Character scene coverage') });
             if (charEntries.length > 0) {
                 const maxC = Math.max(...charEntries.map(([, c]) => c), 1);
                 const list = charCol.createDiv('sl-stats-redesigned__character-list');
@@ -1630,7 +1630,7 @@ export class StatsView extends ItemView {
                         this.renderRing(row, name, (count / maxC) * 100);
                         const meta = row.createDiv();
                         meta.createEl('b', { text: name });
-                        meta.createSpan({ text: `${count} scene${count !== 1 ? 's' : ''}` });
+                        meta.createSpan({ text: tr('{count} scene{s}', { count, s: count !== 1 ? 's' : '' }) });
                     }
                 };
                 const LIMIT = 15;
@@ -1638,7 +1638,7 @@ export class StatsView extends ItemView {
                 if (charEntries.length > LIMIT) {
                     const btn = charCol.createEl('button', {
                         cls: 'stats-show-more-btn',
-                        text: `Show ${charEntries.length - LIMIT} more…`,
+                        text: tr('Show {n} more…', { n: charEntries.length - LIMIT }),
                     });
                     btn.addEventListener('click', () => {
                         btn.remove();
@@ -1646,23 +1646,23 @@ export class StatsView extends ItemView {
                     });
                 }
             } else {
-                charCol.createEl('p', { cls: 'stats-empty', text: 'No character data.' });
+                charCol.createEl('p', { cls: 'stats-empty', text: tr('No character data.') });
             }
 
             const locSec = parent.createDiv('stats-subsection');
-            locSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Location frequency' });
+            locSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Location frequency') });
             if (locEntries.length > 0) {
                 const maxL = Math.max(...locEntries.map(([, c]) => c), 1);
                 for (const [loc, count] of locEntries.slice(0, 15)) {
                     this.renderNamedBar(
                         locSec,
                         loc,
-                        `${count} scene${count !== 1 ? 's' : ''}`,
+                        tr('{count} scene{s}', { count, s: count !== 1 ? 's' : '' }),
                         (count / maxL) * 100,
                     );
                 }
             } else {
-                locSec.createEl('p', { cls: 'stats-empty', text: 'No location data.' });
+                locSec.createEl('p', { cls: 'stats-empty', text: tr('No location data.') });
             }
 
             this.renderCharacterHeatmap(parent, allScenes, resolve, sceneChars);
@@ -1671,12 +1671,12 @@ export class StatsView extends ItemView {
 
         if (povEntries.length > 0) {
             const sec = parent.createDiv('stats-subsection');
-            sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Pov distribution' });
+            sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Pov distribution') });
             const maxPov = Math.max(...povEntries.map(([, c]) => c), 1);
             for (const [pov, count] of povEntries) {
                 const pct = stats.totalScenes > 0 ? Math.round((count / stats.totalScenes) * 100) : 0;
                 const row = sec.createDiv('stats-row');
-                row.createSpan({ text: `${pov}: ${count} scenes (${pct}%)` });
+                row.createSpan({ text: tr('{pov}: {count} scenes ({pct}%)', { pov, count, pct }) });
                 const bar = row.createDiv('stats-bar');
                 applyStaticStyleClasses(bar.createDiv('stats-bar-fill'), [], { width: `${(count / maxPov) * 100}%` });
             }
@@ -1684,13 +1684,13 @@ export class StatsView extends ItemView {
 
         if (charEntries.length > 0) {
             const sec = parent.createDiv('stats-subsection');
-            sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Character scene coverage' });
+            sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Character scene coverage') });
             const maxC = Math.max(...charEntries.map(([, c]) => c), 1);
             const LIMIT = 15;
             const renderRows = (entries: [string, number][], container: HTMLElement) => {
                 for (const [name, count] of entries) {
                     const row = container.createDiv('stats-row');
-                    row.createSpan({ text: `${name}: ${count} scene${count !== 1 ? 's' : ''}` });
+                    row.createSpan({ text: tr('{name}: {count} scene{s}', { name, count, s: count !== 1 ? 's' : '' }) });
                     const bar = row.createDiv('stats-bar');
                     applyStaticStyleClasses(bar.createDiv('stats-bar-fill'), [], { width: `${(count / maxC) * 100}%` });
                 }
@@ -1699,7 +1699,7 @@ export class StatsView extends ItemView {
             if (charEntries.length > LIMIT) {
                 const btn = sec.createEl('button', {
                     cls: 'stats-show-more-btn',
-                    text: `Show ${charEntries.length - LIMIT} more…`,
+                    text: tr('Show {n} more…', { n: charEntries.length - LIMIT }),
                 });
                 btn.addEventListener('click', () => {
                     btn.remove();
@@ -1711,16 +1711,16 @@ export class StatsView extends ItemView {
         // ── Location frequency ──
         if (locEntries.length > 0) {
             const sec = parent.createDiv('stats-subsection');
-            sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Location frequency' });
+            sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Location frequency') });
             const maxL = Math.max(...locEntries.map(([, c]) => c), 1);
             for (const [loc, count] of locEntries.slice(0, 15)) {
                 const row = sec.createDiv('stats-row');
-                row.createSpan({ text: `${loc}: ${count} scene${count !== 1 ? 's' : ''}` });
+                row.createSpan({ text: tr('{loc}: {count} scene{s}', { loc, count, s: count !== 1 ? 's' : '' }) });
                 const bar = row.createDiv('stats-bar');
                 applyStaticStyleClasses(bar.createDiv('stats-bar-fill'), [], { width: `${(count / maxL) * 100}%` });
             }
         } else {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No location data.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No location data.') });
         }
 
         // ── Character Appearance Heatmap (character × chapter) ──
@@ -1770,8 +1770,8 @@ export class StatsView extends ItemView {
         const maxCount = Math.max(...charEntries.flatMap(c => Object.values(c.counts)), 1);
 
         const sec = parent.createDiv('stats-subsection');
-        sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Character — chapter heatmap' });
-        sec.createEl('p', { cls: 'stats-hint', text: 'Darker cells = more scene appearances in that chapter.' });
+        sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Character — chapter heatmap') });
+        sec.createEl('p', { cls: 'stats-hint', text: tr('Darker cells = more scene appearances in that chapter.') });
 
         // Issue #229 — wrap the heatmap in a horizontally scrollable
         // container so wide tables (many chapters) are clipped instead of
@@ -1793,7 +1793,7 @@ export class StatsView extends ItemView {
         const headerRow = thead.createEl('tr');
         headerRow.createEl('th', { text: '' }); // empty corner
         for (const ch of chapters) {
-            headerRow.createEl('th', { text: `Ch ${ch}`, cls: 'stats-heatmap-ch-header' });
+            headerRow.createEl('th', { text: tr('Ch {ch}', { ch }), cls: 'stats-heatmap-ch-header' });
         }
 
         // Data rows
@@ -1813,7 +1813,7 @@ export class StatsView extends ItemView {
                         const opacity = Math.max(0.15, count / maxCount);
                         applyStaticStyleClasses(cell, [], { backgroundColor: `rgba(var(--sl-accent-rgb, 66, 150, 252), ${opacity})` });
                     }
-                    cell.setAttribute('title', `${entry.name} in Ch ${ch}: ${count} scene${count !== 1 ? 's' : ''}`);
+                    cell.setAttribute('title', tr('{name} in Ch {ch}: {count} scene{s}', { name: entry.name, ch, count, s: count !== 1 ? 's' : '' }));
                     cell.textContent = String(count);
                 }
             }
@@ -1878,14 +1878,14 @@ export class StatsView extends ItemView {
         }
 
         if (links.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No setup/payoff links found. Add setup_scenes or payoff_scenes to your scene frontmatter to track them.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No setup/payoff links found. Add setup_scenes or payoff_scenes to your scene frontmatter to track them.') });
             return;
         }
 
         // ── Visual map ──
         const mapSec = parent.createDiv('stats-subsection');
-        mapSec.createEl('h5', { cls: 'stats-subsection-title', text: `Setup → Payoff Chains (${links.length} link${links.length !== 1 ? 's' : ''})` });
-        mapSec.createEl('p', { cls: 'stats-hint', text: 'Each row shows a setup scene and where it pays off.' });
+        mapSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Setup → Payoff Chains ({count} link{s})', { count: links.length, s: links.length !== 1 ? 's' : '' }) });
+        mapSec.createEl('p', { cls: 'stats-hint', text: tr('Each row shows a setup scene and where it pays off.') });
 
         // Group by "from" scene to show chains
         const byFrom = new Map<string, { from: Scene; targets: Scene[] }>();
@@ -1951,7 +1951,7 @@ export class StatsView extends ItemView {
             const warnSec = mapSec.createDiv('stats-subsection');
             warnSec.createEl('h5', {
                 cls: 'stats-subsection-title stats-overused-title',
-                text: `Broken Links (${orphanSetups.length})`,
+                text: tr('Broken Links ({count})', { count: orphanSetups.length }),
             });
             const list = warnSec.createEl('ul', { cls: 'stats-list' });
             for (const scene of orphanSetups) {
@@ -1961,7 +1961,7 @@ export class StatsView extends ItemView {
                     this.app.workspace.openLinkText(scene.filePath, '', true);
                 });
                 const missing = scene.payoff_scenes!.filter(t => !titleMap.has(t));
-                li.createSpan({ text: ` → ${missing.map(t => `"${t}"`).join(', ')} (not found)` });
+                li.createSpan({ text: tr(' → {missing} (not found)', { missing: missing.map(t => `"${t}"`).join(', ') }) });
             }
         }
 
@@ -1969,9 +1969,9 @@ export class StatsView extends ItemView {
         const summaryRow = mapSec.createDiv('stats-sprint-row');
         const totalSetups = new Set(links.map(l => l.from.filePath)).size;
         const totalPayoffs = new Set(links.map(l => l.to.filePath)).size;
-        this.createStatCard(summaryRow, 'target', 'Setups', String(totalSetups));
-        this.createStatCard(summaryRow, 'check-circle', 'Payoffs', String(totalPayoffs));
-        this.createStatCard(summaryRow, 'link', 'Links', String(links.length));
+        this.createStatCard(summaryRow, 'target', tr('Setups'), String(totalSetups));
+        this.createStatCard(summaryRow, 'check-circle', tr('Payoffs'), String(totalPayoffs));
+        this.createStatCard(summaryRow, 'link', tr('Links'), String(links.length));
     }
 
     // ════════════════════════════════════════════════════
@@ -1980,7 +1980,7 @@ export class StatsView extends ItemView {
 
     private renderPacingTension(parent: HTMLElement, allScenes: Scene[], includeRelated = true): void {
         if (allScenes.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No scenes to analyze.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No scenes to analyze.') });
             return;
         }
 
@@ -1988,11 +1988,11 @@ export class StatsView extends ItemView {
 
         // ── Avg scene length per act ──
         const avgSec = parent.createDiv('stats-subsection');
-        avgSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Avg scene length per act' });
+        avgSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Avg scene length per act') });
 
         const actWordMap: Record<string, { total: number; count: number }> = {};
         for (const s of allScenes) {
-            const k = s.act !== undefined ? getActDisplayLabel(s.act) : 'No Act';
+            const k = s.act !== undefined ? getActDisplayLabel(s.act) : tr('No Act');
             if (!actWordMap[k]) actWordMap[k] = { total: 0, count: 0 };
             actWordMap[k].total += this.getSceneCount(s);
             actWordMap[k].count += 1;
@@ -2008,8 +2008,8 @@ export class StatsView extends ItemView {
                 const avg = data.count > 0 ? Math.round(data.total / data.count) : 0;
                 this.renderNamedBar(
                     avgBars,
-                    `${act} (${data.count} scene${data.count !== 1 ? 's' : ''})`,
-                    `${avg.toLocaleString()} avg`,
+                    tr('{act} ({count} scene{s})', { act, count: data.count, s: data.count !== 1 ? 's' : '' }),
+                    tr('{avg} avg', { avg: avg.toLocaleString() }),
                     (avg / maxAvg) * 100,
                 );
             }
@@ -2020,7 +2020,7 @@ export class StatsView extends ItemView {
                 const pct = (avg / maxAvg) * 100;
                 const row = avgTbl.createDiv('pacing-avg-row');
                 row.createSpan({ cls: 'pacing-avg-label', text: act });
-                row.createSpan({ cls: 'pacing-avg-value', text: `${avg.toLocaleString()} avg ${this.getSceneCountLabel().toLowerCase()} (${data.count} scene${data.count !== 1 ? 's' : ''})` });
+                row.createSpan({ cls: 'pacing-avg-value', text: tr('{avg} avg {sceneCountLabel} ({count} scene{s})', { avg: avg.toLocaleString(), sceneCountLabel: this.getSceneCountLabel().toLowerCase(), count: data.count, s: data.count !== 1 ? 's' : '' }) });
                 const bar = row.createDiv('stats-bar');
                 applyStaticStyleClasses(bar.createDiv('stats-bar-fill'), [{ property: "background", className: "sl-generated-style-background-var-sl-info-2196f3" }], { width: `${pct}%` });
             }
@@ -2032,7 +2032,7 @@ export class StatsView extends ItemView {
 
         // ── Scene-length distribution histogram ──
         const distSec = chartHost.createDiv('stats-subsection');
-        distSec.createEl('h5', { cls: 'stats-subsection-title', text: `${this.getSceneCountNoun()} count distribution` });
+        distSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('{sceneCountNoun} count distribution', { sceneCountNoun: this.getSceneCountNoun() }) });
 
         const wcs = allScenes.map(s => this.getSceneCount(s));
         const maxWc = Math.max(...wcs, 1);
@@ -2055,7 +2055,7 @@ export class StatsView extends ItemView {
             for (const bkt of buckets) {
                 const bar = chart.createDiv();
                 applyStaticStyleClasses(bar, [], { height: `${Math.max(4, (bkt.count / maxBkt) * 100)}%` });
-                bar.setAttribute('title', `${bkt.label} ${this.getSceneCountLabel().toLowerCase()}: ${bkt.count} scene${bkt.count !== 1 ? 's' : ''}`);
+                bar.setAttribute('title', tr('{label} {sceneCountLabel}: {count} scene{s}', { label: bkt.label, sceneCountLabel: this.getSceneCountLabel().toLowerCase(), count: bkt.count, s: bkt.count !== 1 ? 's' : '' }));
                 bar.createEl('small', { text: String(bkt.count) });
                 bar.createSpan({ text: bkt.label });
             }
@@ -2065,7 +2065,7 @@ export class StatsView extends ItemView {
                 const col = chart.createDiv('pacing-dist-col');
                 const bar = col.createDiv('pacing-dist-bar');
                 applyStaticStyleClasses(bar, [], { height: `${Math.max(2, (bkt.count / maxBkt) * 100)}%` });
-                bar.setAttribute('title', `${bkt.label} ${this.getSceneCountLabel().toLowerCase()}: ${bkt.count} scene${bkt.count !== 1 ? 's' : ''}`);
+                bar.setAttribute('title', tr('{label} {sceneCountLabel}: {count} scene{s}', { label: bkt.label, sceneCountLabel: this.getSceneCountLabel().toLowerCase(), count: bkt.count, s: bkt.count !== 1 ? 's' : '' }));
                 col.createDiv({ cls: 'pacing-dist-count', text: String(bkt.count) });
                 col.createDiv({ cls: 'pacing-dist-label', text: bkt.label });
             }
@@ -2083,10 +2083,10 @@ export class StatsView extends ItemView {
         });
         if (outliers.length > 0) {
             const oSec = parent.createDiv('stats-subsection');
-            oSec.createEl('h5', { cls: 'stats-subsection-title', text: `Scene Length Outliers (${outliers.length})` });
+            oSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Scene Length Outliers ({count})', { count: outliers.length }) });
             oSec.createEl('p', {
                 cls: 'stats-hint',
-                text: `Median: ${medianWc.toLocaleString()} ${this.getSceneCountLabel().toLowerCase()} · Flagged outside ${Math.round(loThresh)}–${Math.round(hiThresh)} range`,
+                text: tr('Median: {medianWc} {sceneCountLabel} · Flagged outside {loThresh}–{hiThresh} range', { medianWc: medianWc.toLocaleString(), sceneCountLabel: this.getSceneCountLabel().toLowerCase(), loThresh: Math.round(loThresh), hiThresh: Math.round(hiThresh) }),
             });
             const list = oSec.createEl('ul', {
                 cls: redesigned
@@ -2095,7 +2095,7 @@ export class StatsView extends ItemView {
             });
             for (const scene of outliers.sort((a, b) => this.getSceneCount(b) - this.getSceneCount(a))) {
                 const li = list.createEl('li', { cls: 'stats-outlier-item' });
-                const link = li.createEl('a', { text: scene.title || 'Untitled', cls: 'stats-scene-link' });
+                const link = li.createEl('a', { text: scene.title || tr('Untitled'), cls: 'stats-scene-link' });
                 link.addEventListener('click', () => {
                     this.app.workspace.openLinkText(scene.filePath, '', true);
                 });
@@ -2119,7 +2119,7 @@ export class StatsView extends ItemView {
         } else {
             parent.createEl('p', {
                 cls: 'stats-empty',
-                text: 'Add intensity values from -10 to +10 to at least three scenes to draw the tension curve.',
+                text: tr('Add intensity values from -10 to +10 to at least three scenes to draw the tension curve.'),
             });
         }
     }
@@ -2139,7 +2139,7 @@ export class StatsView extends ItemView {
             const dlg = countDialogueCharacters(body, locale, getQuotePair(this.plugin.settings.quoteStyle));
             totalDlg += dlg;
             totalAll += total;
-            const k = scene.act !== undefined ? getActDisplayLabel(scene.act) : 'No Act';
+            const k = scene.act !== undefined ? getActDisplayLabel(scene.act) : tr('No Act');
             if (!actDlg[k]) actDlg[k] = { dialogue: 0, total: 0 };
             actDlg[k].dialogue += dlg;
             actDlg[k].total += total;
@@ -2147,7 +2147,7 @@ export class StatsView extends ItemView {
 
         const overallPct = totalAll > 0 ? Math.round((totalDlg / totalAll) * 100) : 0;
         const sec = parent.createDiv('stats-subsection');
-        sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Dialogue vs narrative' });
+        sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Dialogue vs narrative') });
 
         const actRows = Object.entries(actDlg).sort(([a], [b]) =>
             a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
@@ -2163,11 +2163,11 @@ export class StatsView extends ItemView {
                     { value: 100 - overallPct, color: 'var(--sl-text-muted)' },
                 ],
                 `${overallPct}%`,
-                'dialogue',
+                tr('dialogue'),
             );
             this.renderLegend(donutCol, [
-                { label: 'Dialogue', value: `${overallPct}%`, color: 'var(--sl-accent)' },
-                { label: 'Narrative', value: `${100 - overallPct}%`, color: 'var(--sl-text-muted)' },
+                { label: tr('Dialogue'), value: `${overallPct}%`, color: 'var(--sl-accent)' },
+                { label: tr('Narrative'), value: `${100 - overallPct}%`, color: 'var(--sl-text-muted)' },
             ]);
 
             const actCol = twoCol.createDiv('sl-stats-redesigned__dialogue');
@@ -2182,12 +2182,12 @@ export class StatsView extends ItemView {
             return;
         }
 
-        sec.createEl('p', { text: `Overall: ${overallPct}% dialogue, ${100 - overallPct}% narrative` });
+        sec.createEl('p', { text: tr('Overall: {overallPct}% dialogue, {n}% narrative', { overallPct, n: 100 - overallPct }) });
 
         for (const [act, data] of actRows) {
             const pct = data.total > 0 ? Math.round((data.dialogue / data.total) * 100) : 0;
             const row = sec.createDiv('stats-row');
-            row.createSpan({ text: `${act}: ${pct}% dialogue` });
+            row.createSpan({ text: tr('{act}: {pct}% dialogue', { act, pct }) });
             const bar = row.createDiv('stats-bar stats-stacked-bar');
             const df = bar.createDiv('stats-bar-fill stats-dialogue-fill');
             applyStaticStyleClasses(df, [], { width: `${pct}%` });
@@ -2198,18 +2198,18 @@ export class StatsView extends ItemView {
 
     private renderTensionCurve(parent: HTMLElement, scenes: { title: string; intensity?: number }[]): void {
         const sec = parent.createDiv('stats-subsection');
-        sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Tension curve' });
+        sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Tension curve') });
         if (this.isRedesigned) {
             const curve = sec.createDiv('sl-stats-redesigned__curve');
             for (const scene of scenes) {
                 const val = scene.intensity || 0;
                 const bar = curve.createDiv();
                 applyStaticStyleClasses(bar, [], { height: `${Math.max(4, (Math.abs(val) / 10) * 100)}%` });
-                bar.setAttribute('title', `${scene.title || 'Untitled'}: ${val}/10`);
+                bar.setAttribute('title', `${scene.title || tr('Untitled')}: ${val}/10`);
             }
             const axis = sec.createDiv('sl-stats-redesigned__curve-axis');
-            axis.createSpan({ text: 'Start' });
-            axis.createSpan({ text: 'End' });
+            axis.createSpan({ text: tr('Start') });
+            axis.createSpan({ text: tr('End') });
             return;
         }
         const chart = sec.createDiv('tension-chart');
@@ -2218,7 +2218,7 @@ export class StatsView extends ItemView {
             const val = scene.intensity || 0;
             const bar = col.createDiv('tension-bar');
             applyStaticStyleClasses(bar, [], { height: `${(val / 10) * 100}%` });
-            bar.setAttribute('title', `${scene.title || 'Untitled'}: ${val}/10`);
+            bar.setAttribute('title', `${scene.title || tr('Untitled')}: ${val}/10`);
             col.createDiv({ cls: 'tension-label', text: String(val) });
         }
     }
@@ -2230,7 +2230,7 @@ export class StatsView extends ItemView {
     private renderProseAnalysisPlaceholder(parent: HTMLElement, allScenes: Scene[]): void {
         const withBody = allScenes.filter(s => s.body && s.body.trim().length > 0);
         if (withBody.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No scene body text available for analysis.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No scene body text available for analysis.') });
             return;
         }
 
@@ -2242,7 +2242,7 @@ export class StatsView extends ItemView {
         const spinner = parent.createDiv('stats-spinner-wrap');
         const ico = spinner.createSpan({ cls: 'stats-spinner' });
         obsidian.setIcon(ico, 'loader');
-        spinner.createSpan({ text: ' Analyzing prose…' });
+        spinner.createSpan({ text: tr(' Analyzing prose…') });
 
         window.requestAnimationFrame(() => {
             const allText = withBody.map(s => s.body!).join('\n\n');
@@ -2264,27 +2264,27 @@ export class StatsView extends ItemView {
 
         // Readability cards
         const rSec = parent.createDiv('stats-subsection');
-        rSec.createEl('h5', { cls: 'stats-subsection-title', text: 'Readability' });
+        rSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Readability') });
         const row = rSec.createDiv('stats-sprint-row');
         // Flesch metrics are English-specific. For non-Latin scripts the
         // computeReadability path returns 0 — show "N/A" instead of a
         // misleading numeric grade.
         const locale: StoryLineLocale = this.plugin.sceneManager?.getEffectiveLocale() ?? DEFAULT_STORYLINE_LOCALE;
         const fkSupported = supportsSyllableMetrics(locale);
-        this.createStatCard(row, 'graduation-cap', 'FK Grade', fkSupported ? String(readability.fleschKincaidGrade) : 'N/A');
-        this.createStatCard(row, 'book', 'Reading Ease', fkSupported ? String(readability.fleschReadingEase) : 'N/A');
-        this.createStatCard(row, 'align-left', 'Avg Sentence', `${readability.avgSentenceLength} words`);
-        this.createStatCard(row, 'type', 'Avg Word', `${readability.avgWordLength} chars`);
+        this.createStatCard(row, 'graduation-cap', tr('FK Grade'), fkSupported ? String(readability.fleschKincaidGrade) : 'N/A');
+        this.createStatCard(row, 'book', tr('Reading Ease'), fkSupported ? String(readability.fleschReadingEase) : 'N/A');
+        this.createStatCard(row, 'align-left', tr('Avg Sentence'), tr('{avgSentenceLength} words', { avgSentenceLength: readability.avgSentenceLength }));
+        this.createStatCard(row, 'type', tr('Avg Word'), tr('{avgWordLength} chars', { avgWordLength: readability.avgWordLength }));
 
         if (fkSupported) {
             const ease = readability.fleschReadingEase;
-            const interp = ease >= 80 ? 'Very easy to read — suitable for a wide audience.'
-                : ease >= 60 ? 'Standard fiction level — clear and accessible.'
-                : ease >= 40 ? 'Moderately difficult — literary fiction range.'
-                : 'Difficult — dense or academic prose.';
+            const interp = ease >= 80 ? tr('Very easy to read — suitable for a wide audience.')
+                : ease >= 60 ? tr('Standard fiction level — clear and accessible.')
+                : ease >= 40 ? tr('Moderately difficult — literary fiction range.')
+                : tr('Difficult — dense or academic prose.');
             rSec.createEl('p', { cls: 'stats-hint', text: interp });
         } else {
-            rSec.createEl('p', { cls: 'stats-hint', text: 'Flesch readability scores are tuned for english prose; only sentence/word averages are shown for the current project language.' });
+            rSec.createEl('p', { cls: 'stats-hint', text: tr('Flesch readability scores are tuned for english prose; only sentence/word averages are shown for the current project language.') });
         }
 
         // Word frequency — top 20, with toggle to include all words
@@ -2292,13 +2292,13 @@ export class StatsView extends ItemView {
         const totalAllWc = cache.allWordFreq.reduce((s, [, c]) => s + c, 0);
         const fSec = parent.createDiv('stats-subsection');
         const fHeader = fSec.createDiv('stats-word-freq-header');
-        fHeader.createEl('h5', { cls: 'stats-subsection-title', text: 'Most used words' });
+        fHeader.createEl('h5', { cls: 'stats-subsection-title', text: tr('Most used words') });
 
         // Toggle: "Exclude common words" (default on) vs "Include all words"
         const toggleWrap = fHeader.createEl('label', { cls: 'sl-toggle-wrap stats-word-freq-toggle' });
         const toggleCb = toggleWrap.createEl('input', { type: 'checkbox' });
         toggleCb.checked = true;
-        toggleWrap.createSpan({ cls: 'stats-word-freq-toggle-label', text: 'Exclude common words' });
+        toggleWrap.createSpan({ cls: 'stats-word-freq-toggle-label', text: tr('Exclude common words') });
 
         const wordListEl = fSec.createDiv('stats-word-freq-list');
 
@@ -2316,7 +2316,7 @@ export class StatsView extends ItemView {
                 applyStaticStyleClasses(bar.createDiv('stats-bar-fill'), [], { width: `${(count / maxF) * 100}%` });
             }
             if (!useFiltered) {
-                wordListEl.createEl('p', { cls: 'stats-hint', text: 'Showing all words including common words and character names.' });
+                wordListEl.createEl('p', { cls: 'stats-hint', text: tr('Showing all words including common words and character names.') });
             }
         };
         renderWordList(true);
@@ -2329,8 +2329,8 @@ export class StatsView extends ItemView {
         const overused = wordFreq.filter(([, c]) => (c / totalWc) > 0.005);
         if (overused.length > 0) {
             const oSec = parent.createDiv('stats-subsection');
-            oSec.createEl('h5', { cls: 'stats-subsection-title stats-overused-title', text: `Overused Words (${overused.length})` });
-            oSec.createEl('p', { cls: 'stats-hint', text: 'Words appearing in more than 0.5% of total text (excluding common words).' });
+            oSec.createEl('h5', { cls: 'stats-subsection-title stats-overused-title', text: tr('Overused Words ({count})', { count: overused.length }) });
+            oSec.createEl('p', { cls: 'stats-hint', text: tr('Words appearing in more than 0.5% of total text (excluding common words).') });
             const tags = oSec.createDiv('stats-overused-tags');
             for (const [word, count] of overused) {
                 tags.createSpan({
@@ -2447,7 +2447,7 @@ export class StatsView extends ItemView {
     private renderEchoFinderPlaceholder(parent: HTMLElement, allScenes: Scene[]): void {
         const withBody = allScenes.filter(s => s.body && s.body.trim().length > 0);
         if (withBody.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No scene body text available for echo analysis.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No scene body text available for echo analysis.') });
             return;
         }
 
@@ -2459,7 +2459,7 @@ export class StatsView extends ItemView {
         const spinner = parent.createDiv('stats-spinner-wrap');
         const ico = spinner.createSpan({ cls: 'stats-spinner' });
         obsidian.setIcon(ico, 'loader');
-        spinner.createSpan({ text: ' Finding echoes…' });
+        spinner.createSpan({ text: tr(' Finding echoes…') });
 
         window.requestAnimationFrame(() => {
             this.echoCache = this.computeEchoes(withBody);
@@ -2530,7 +2530,7 @@ export class StatsView extends ItemView {
 
             if (sceneEchoes.length > 0) {
                 echoes.push({
-                    sceneTitle: scene.title || 'Untitled',
+                    sceneTitle: scene.title || tr('Untitled'),
                     filePath: scene.filePath,
                     echoes: sceneEchoes.slice(0, 10),
                 });
@@ -2550,7 +2550,7 @@ export class StatsView extends ItemView {
 
             if (favourites.length > 0 || sceneEchoes.length > 0) {
                 perScene.push({
-                    sceneTitle: scene.title || 'Untitled',
+                    sceneTitle: scene.title || tr('Untitled'),
                     filePath: scene.filePath,
                     favourites: favourites.sort((a, b) => (b.sceneRate / b.globalRate) - (a.sceneRate / a.globalRate)).slice(0, 8),
                     echoCount: sceneEchoes.length,
@@ -2580,14 +2580,14 @@ export class StatsView extends ItemView {
         const { echoes, perScene } = cache;
 
         if (echoes.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No significant word echoes detected. Great variety!' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No significant word echoes detected. Great variety!') });
             return;
         }
 
         // Proximity echoes per scene
         const echoSec = parent.createDiv('stats-subsection');
-        echoSec.createEl('h5', { cls: 'stats-subsection-title', text: `Proximity Echoes (${echoes.length} scene${echoes.length !== 1 ? 's' : ''})` });
-        echoSec.createEl('p', { cls: 'stats-hint', text: 'Words repeated within 3 sentences of each other — often unintentional.' });
+        echoSec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Proximity Echoes ({count} scene{s})', { count: echoes.length, s: echoes.length !== 1 ? 's' : '' }) });
+        echoSec.createEl('p', { cls: 'stats-hint', text: tr('Words repeated within 3 sentences of each other — often unintentional.') });
 
         // Show all scenes in a scrollable container (was limited to 10).
         const echoList = echoSec.createDiv('stats-echo-list');
@@ -2602,7 +2602,7 @@ export class StatsView extends ItemView {
                 tags.createSpan({
                     cls: 'stats-echo-tag',
                     text: `${e.word} ×${e.proximityHits}`,
-                    title: `"${e.word}" appears close together ${e.proximityHits} times (${e.total} total in scene)`,
+                    title: tr('"{word}" appears close together {proximityHits} times ({total} total in scene)', { word: e.word, proximityHits: e.proximityHits, total: e.total }),
                 });
             }
         }
@@ -2611,8 +2611,8 @@ export class StatsView extends ItemView {
         const withFavourites = perScene.filter(r => r.favourites.length > 0);
         if (withFavourites.length > 0) {
             const favSec = parent.createDiv('stats-subsection');
-            favSec.createEl('h5', { cls: 'stats-subsection-title stats-overused-title', text: 'Scene-specific favourite words' });
-            favSec.createEl('p', { cls: 'stats-hint', text: 'Words that appear much more often in one scene than elsewhere in the manuscript.' });
+            favSec.createEl('h5', { cls: 'stats-subsection-title stats-overused-title', text: tr('Scene-specific favourite words') });
+            favSec.createEl('p', { cls: 'stats-hint', text: tr('Words that appear much more often in one scene than elsewhere in the manuscript.') });
 
             // Show all scenes with favourites in a scrollable container (was limited to 10).
             const favList = favSec.createDiv('stats-echo-list');
@@ -2628,7 +2628,7 @@ export class StatsView extends ItemView {
                     tags.createSpan({
                         cls: 'stats-overused-tag',
                         text: `${f.word} (${ratio}×)`,
-                        title: `"${f.word}" appears ${f.count} times — ${ratio}× the manuscript average`,
+                        title: tr('"{word}" appears {count} times — {ratio}× the manuscript average', { word: f.word, count: f.count, ratio }),
                     });
                 }
             }
@@ -2645,8 +2645,8 @@ export class StatsView extends ItemView {
         if (ordered.length < 3) return;
 
         const sec = parent.createDiv('stats-subsection');
-        sec.createEl('h5', { cls: 'stats-subsection-title', text: 'Pacing coach' });
-        sec.createEl('p', { cls: 'stats-hint', text: 'Scene length (bars) with conflict presence (dots). Long scenes without conflict may slow pacing.' });
+        sec.createEl('h5', { cls: 'stats-subsection-title', text: tr('Pacing coach') });
+        sec.createEl('p', { cls: 'stats-hint', text: tr('Scene length (bars) with conflict presence (dots). Long scenes without conflict may slow pacing.') });
 
         const maxWc = Math.max(...ordered.map(s => this.getSceneCount(s)), 1);
         const chart = sec.createDiv('pacing-coach-chart');
@@ -2671,17 +2671,17 @@ export class StatsView extends ItemView {
             }
 
             const actLabel = scene.act !== undefined ? ` (${getActDisplayLabel(scene.act)})` : '';
-            bar.setAttribute('title', `${scene.title || 'Untitled'}${actLabel}\n${wc.toLocaleString()} ${this.getSceneCountLabel().toLowerCase()}${hasConflict ? '\n✓ Has conflict' : '\n✗ No conflict'}`);
+            bar.setAttribute('title', `${scene.title || tr('Untitled')}${actLabel}\n${wc.toLocaleString()} ${this.getSceneCountLabel().toLowerCase()}${hasConflict ? tr('\n✓ Has conflict') : tr('\n✗ No conflict')}`);
         }
 
         // Legend
         const legend = sec.createDiv('pacing-coach-legend');
         const l1 = legend.createSpan({ cls: 'pacing-coach-legend-item' });
         l1.createSpan({ cls: 'pacing-coach-legend-swatch pacing-coach-bar-swatch' });
-        l1.createSpan({ text: ' With conflict' });
+        l1.createSpan({ text: tr(' With conflict') });
         const l2 = legend.createSpan({ cls: 'pacing-coach-legend-item' });
         l2.createSpan({ cls: 'pacing-coach-legend-swatch pacing-coach-noconflict-swatch' });
-        l2.createSpan({ text: ' No conflict' });
+        l2.createSpan({ text: tr(' No conflict') });
 
         // Summary stats
         const withConflict = ordered.filter(s => s.conflict && s.conflict.trim().length > 0);
@@ -2694,8 +2694,8 @@ export class StatsView extends ItemView {
             : 0;
 
         const summaryRow = sec.createDiv('stats-sprint-row');
-        this.createStatCard(summaryRow, 'swords', 'With conflict', `${withConflict.length} scenes (avg ${avgWithConflict.toLocaleString()} words)`);
-        this.createStatCard(summaryRow, 'minus-circle', 'No conflict', `${withoutConflict.length} scenes (avg ${avgWithout.toLocaleString()} words)`);
+        this.createStatCard(summaryRow, 'swords', tr('With conflict'), tr('{count} scenes (avg {avgWithConflict} words)', { count: withConflict.length, avgWithConflict: avgWithConflict.toLocaleString() }));
+        this.createStatCard(summaryRow, 'minus-circle', tr('No conflict'), tr('{count} scenes (avg {avgWithout} words)', { count: withoutConflict.length, avgWithout: avgWithout.toLocaleString() }));
 
         // Flag long scenes without conflict
         const longNoConflict = withoutConflict
@@ -2706,16 +2706,16 @@ export class StatsView extends ItemView {
             const flagSec = sec.createDiv('stats-subsection');
             flagSec.createEl('p', {
                 cls: 'stats-hint stats-overused-title',
-                text: `${longNoConflict.length} long scene${longNoConflict.length !== 1 ? 's' : ''} without conflict — potential pacing issues:`,
+                text: tr('{count} long scene{s} without conflict — potential pacing issues:', { count: longNoConflict.length, s: longNoConflict.length !== 1 ? 's' : '' }),
             });
             const list = flagSec.createEl('ul', { cls: 'stats-list' });
             for (const scene of longNoConflict.slice(0, 8)) {
                 const li = list.createEl('li');
-                const link = li.createEl('a', { text: scene.title || 'Untitled', cls: 'stats-scene-link' });
+                const link = li.createEl('a', { text: scene.title || tr('Untitled'), cls: 'stats-scene-link' });
                 link.addEventListener('click', () => {
                     this.app.workspace.openLinkText(scene.filePath, '', true);
                 });
-                li.createSpan({ text: ` — ${this.getSceneCount(scene).toLocaleString()} ${this.getSceneCountLabel().toLowerCase()}, no conflict` });
+                li.createSpan({ text: tr(' — {sceneCount} {sceneCountLabel}, no conflict', { sceneCount: this.getSceneCount(scene).toLocaleString(), sceneCountLabel: this.getSceneCountLabel().toLowerCase() }) });
             }
         }
     }
@@ -2739,7 +2739,7 @@ export class StatsView extends ItemView {
                 const ok = parent.createDiv('stats-ok');
                 const ic = ok.createSpan();
                 obsidian.setIcon(ic, 'check-circle');
-                ok.createSpan({ text: ' No issues detected' });
+                ok.createSpan({ text: tr(' No issues detected') });
             } else {
                 const byCategory = new Map<string, PlotWarning[]>();
                 for (const w of warnings) {
@@ -2756,13 +2756,13 @@ export class StatsView extends ItemView {
                         ? 'stats-warning-summary sl-stats-redesigned__warning-summary'
                         : 'stats-warning-summary',
                 );
-                if (errs > 0) summary.createSpan({ cls: 'stats-severity-error', text: `${errs} error${errs > 1 ? 's' : ''}` });
-                if (warns > 0) summary.createSpan({ cls: 'stats-severity-warning', text: `${warns} warning${warns > 1 ? 's' : ''}` });
-                if (infos > 0) summary.createSpan({ cls: 'stats-severity-info', text: `${infos} info` });
+                if (errs > 0) summary.createSpan({ cls: 'stats-severity-error', text: tr('{errs} error{s}', { errs, s: errs > 1 ? 's' : '' }) });
+                if (warns > 0) summary.createSpan({ cls: 'stats-severity-warning', text: tr('{warns} warning{s}', { warns, s: warns > 1 ? 's' : '' }) });
+                if (infos > 0) summary.createSpan({ cls: 'stats-severity-info', text: tr('{infos} info', { infos }) });
 
                 for (const [cat, cw] of byCategory) {
                     const catSec = parent.createDiv('stats-warning-category');
-                    catSec.createEl('h5', { text: cat });
+                    catSec.createEl('h5', { text: tr(cat) });
                     const list = catSec.createEl('ul', {
                         cls: this.isRedesigned
                             ? 'stats-list stats-warning-list sl-stats-redesigned__warning-list'
@@ -2782,11 +2782,11 @@ export class StatsView extends ItemView {
                 }
             }
         } else if (allScenes.length === 0) {
-            parent.createEl('p', { text: 'No scenes to analyze.' });
+            parent.createEl('p', { text: tr('No scenes to analyze.') });
         } else {
             parent.createEl('p', {
                 cls: 'stats-ok',
-                text: 'Plot hole detection is disabled. Enable it in settings — advanced.',
+                text: tr('Plot hole detection is disabled. Enable it in settings — advanced.'),
             });
         }
     }
@@ -2808,30 +2808,30 @@ export class StatsView extends ItemView {
         const header = parent.createDiv('stats-writing-trail-header');
         const note = header.createSpan({
             cls: 'stats-hint',
-            text: dates.length > 0 ? `Tracked activity only · since ${dates[0]}` : 'Tracked activity only',
+            text: dates.length > 0 ? tr('Tracked activity only · since {dates}', { dates: dates[0] }) : tr('Tracked activity only'),
         });
-        note.setAttribute('aria-label', 'This is the first tracked date, not the document creation date');
-        const exportButton = header.createEl('button', { text: 'Export CSV' });
+        note.setAttribute('aria-label', tr('This is the first tracked date, not the document creation date'));
+        const exportButton = header.createEl('button', { text: tr('Export CSV') });
         exportButton.addEventListener('click', () => this.exportWritingTrailCsv(dates, history, changes, revisions));
 
         const metrics = parent.createDiv('stats-writing-trail-metrics');
-        this.createStatCard(metrics, 'file-text', 'Current words', currentWords.toLocaleString());
-        this.createStatCard(metrics, 'activity', 'Net tracked', (wordsAdded - wordsDeleted).toLocaleString());
-        this.createStatCard(metrics, 'plus', 'Words added', wordsAdded.toLocaleString());
-        this.createStatCard(metrics, 'minus', 'Words deleted', wordsDeleted.toLocaleString());
-        this.createStatCard(metrics, 'calendar-check', 'Active days', activeDays.toLocaleString());
+        this.createStatCard(metrics, 'file-text', tr('Current words'), currentWords.toLocaleString());
+        this.createStatCard(metrics, 'activity', tr('Net tracked'), (wordsAdded - wordsDeleted).toLocaleString());
+        this.createStatCard(metrics, 'plus', tr('Words added'), wordsAdded.toLocaleString());
+        this.createStatCard(metrics, 'minus', tr('Words deleted'), wordsDeleted.toLocaleString());
+        this.createStatCard(metrics, 'calendar-check', tr('Active days'), activeDays.toLocaleString());
 
         const activity = dates.slice(-60).map(date => ({ date, words: Math.max(0, Number(history[date]) || 0) }));
         if (activity.length > 0) {
-            parent.createEl('h5', { cls: 'stats-subsection-title', text: 'Daily activity' });
+            parent.createEl('h5', { cls: 'stats-subsection-title', text: tr('Daily activity') });
             this.renderHistoryBarChart(parent, activity);
         } else {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No tracked writing activity yet.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No tracked writing activity yet.') });
         }
 
         const milestones = parent.createDiv('stats-writing-trail-milestones');
-        milestones.createEl('h5', { cls: 'stats-subsection-title', text: 'Recent scene milestones' });
-        const loading = milestones.createEl('p', { cls: 'stats-hint', text: 'Loading milestones…' });
+        milestones.createEl('h5', { cls: 'stats-subsection-title', text: tr('Recent scene milestones') });
+        const loading = milestones.createEl('p', { cls: 'stats-hint', text: tr('Loading milestones…') });
         void this.renderWritingTrailMilestones(milestones, loading, scenes);
     }
 
@@ -2865,16 +2865,16 @@ export class StatsView extends ItemView {
         loading.remove();
         const recent = milestones.sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 12);
         if (recent.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'Future scene snapshots will appear here.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('Future scene snapshots will appear here.') });
             return;
         }
         const list = parent.createEl('ul', { cls: 'stats-list stats-writing-trail-list' });
         for (const milestone of recent) {
             const item = list.createEl('li');
             item.createEl('strong', { text: milestone.scene.title });
-            item.createSpan({ text: ` · ${new Date(milestone.timestamp).toLocaleDateString()} · ${milestone.label}` });
+            item.createSpan({ text: ` · ${new Date(milestone.timestamp).toLocaleDateString(getUiLocale())} · ${milestone.label}` });
             if (milestone.wordcount !== undefined) {
-                item.createSpan({ text: ` · ${milestone.wordcount.toLocaleString()} words` });
+                item.createSpan({ text: tr(' · {wordcount} words', { wordcount: milestone.wordcount.toLocaleString() }) });
             }
         }
     }
@@ -2919,7 +2919,7 @@ export class StatsView extends ItemView {
                 ? scene.filePath.slice(sceneRoot.length + 1)
                 : scene.filePath;
             const slash = relative.lastIndexOf('/');
-            const folder = slash >= 0 ? relative.slice(0, slash) : 'Scenes';
+            const folder = slash >= 0 ? relative.slice(0, slash) : tr('Scenes');
             const value = folders.get(folder) ?? { words: 0, documents: 0 };
             value.words += scene.wordcount ?? 0;
             value.documents++;
@@ -2927,7 +2927,7 @@ export class StatsView extends ItemView {
         }
         const entries = Array.from(folders.entries()).sort((a, b) => b[1].words - a[1].words);
         if (entries.length === 0) {
-            parent.createEl('p', { cls: 'stats-empty', text: 'No scene folders to summarize.' });
+            parent.createEl('p', { cls: 'stats-empty', text: tr('No scene folders to summarize.') });
             return;
         }
         const maxWords = Math.max(...entries.map(([, value]) => value.words), 1);
@@ -2937,7 +2937,7 @@ export class StatsView extends ItemView {
                 this.renderNamedBar(
                     wrap,
                     folder,
-                    `${value.words.toLocaleString()} words · ${value.documents} documents`,
+                    tr('{words} words · {documents} documents', { words: value.words.toLocaleString(), documents: value.documents }),
                     value.words / maxWords * 100,
                 );
             }
@@ -2948,17 +2948,17 @@ export class StatsView extends ItemView {
             row.createSpan({ cls: 'stats-folder-label', text: folder });
             const bar = row.createDiv('stats-bar stats-bar-wide');
             applyStaticStyleClasses(bar.createDiv('stats-bar-fill'), [], { width: `${value.words / maxWords * 100}%` });
-            row.createSpan({ text: `${value.words.toLocaleString()} words · ${value.documents} documents` });
+            row.createSpan({ text: tr('{words} words · {documents} documents', { words: value.words.toLocaleString(), documents: value.documents }) });
         }
     }
 
     private renderProjectInfo(parent: HTMLElement): void {
         const project = this.sceneManager.activeProject;
         const rows: Array<[string, string]> = [
-            ['Project', project?.title || 'Untitled'],
-            ['Statuses', getStatusOrder().join(', ')],
-            ['Custom metadata fields', String(this.plugin.fieldTemplates.getAll().length)],
-            ['StoryLine version', this.plugin.manifest.version],
+            [tr('Project'), project?.title || tr('Untitled')],
+            [tr('Statuses'), getStatusOrder().join(', ')],
+            [tr('Custom metadata fields'), String(this.plugin.fieldTemplates.getAll().length)],
+            [tr('StoryLine version'), this.plugin.manifest.version],
         ];
         const list = parent.createEl('dl', {
             cls: this.isRedesigned
@@ -2985,12 +2985,12 @@ export class StatsView extends ItemView {
         return this.sceneManager.queryService.getStatistics(excludeArcAnchor, scenes);
     }
 
-    private getSceneCountLabel(): 'Words' | 'Characters' {
-        return this.plugin.settings.countUnit === 'chars' ? 'Characters' : 'Words';
+    private getSceneCountLabel(): string {
+        return this.plugin.settings.countUnit === 'chars' ? trCapitalized('characters') : trCapitalized('words');
     }
 
-    private getSceneCountNoun(): 'word' | 'character' {
-        return this.plugin.settings.countUnit === 'chars' ? 'character' : 'word';
+    private getSceneCountNoun(): string {
+        return this.plugin.settings.countUnit === 'chars' ? tr('character') : tr('word');
     }
 
     private getSceneCount(scene: Scene): number {

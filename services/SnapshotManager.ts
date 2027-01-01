@@ -14,6 +14,7 @@
 
 import { App, TFile, TFolder, normalizePath, Notice, type DataAdapter } from 'obsidian';
 import { tokenizeWords, DEFAULT_STORYLINE_LOCALE, type StoryLineLocale } from '../utils/locale';
+import { tr } from '../i18n';
 
 export interface SceneSnapshot {
     /** Vault-relative path of the snapshot file */
@@ -47,7 +48,7 @@ export class SnapshotManager {
         const safeLabel = typeof label === 'string' ? label : String(label ?? 'Snapshot');
         const file = this.app.vault.getAbstractFileByPath(safePath);
         if (!(file instanceof TFile)) {
-            throw new Error(`Scene file not found: ${safePath}`);
+            throw new Error(tr('Scene file not found: {safePath}', { safePath }));
         }
 
         // Migrate any legacy snapshots from the (vault-invisible) `.snapshots`
@@ -72,7 +73,7 @@ export class SnapshotManager {
         const wordcount = this.countWords(content);
         await this.app.vault.create(snapshotPath, content);
 
-        new Notice(`Snapshot "${safeLabel}" saved`);
+        new Notice(tr('Snapshot "{safeLabel}" saved', { safeLabel }));
 
         return {
             filePath: snapshotPath,
@@ -158,7 +159,7 @@ export class SnapshotManager {
      */
     async readSnapshotContent(snapshotPath: string): Promise<string> {
         const file = this.app.vault.getAbstractFileByPath(snapshotPath);
-        if (!(file instanceof TFile)) throw new Error(`Snapshot not found: ${snapshotPath}`);
+        if (!(file instanceof TFile)) throw new Error(tr('Snapshot not found: {snapshotPath}', { snapshotPath }));
 
         const content = await this.app.vault.read(file);
         // Strip the legacy StoryLine header comment if present.
@@ -170,11 +171,11 @@ export class SnapshotManager {
      */
     async restoreSnapshot(snapshotPath: string, sceneFilePath: string): Promise<void> {
         const sceneFile = this.app.vault.getAbstractFileByPath(sceneFilePath);
-        if (!(sceneFile instanceof TFile)) throw new Error(`Scene not found: ${sceneFilePath}`);
+        if (!(sceneFile instanceof TFile)) throw new Error(tr('Scene not found: {sceneFilePath}', { sceneFilePath }));
 
         const snapshotContent = await this.readSnapshotContent(snapshotPath);
         await this.app.vault.modify(sceneFile, snapshotContent);
-        new Notice('Snapshot restored');
+        new Notice(tr('Snapshot restored'));
     }
 
     /**

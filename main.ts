@@ -75,6 +75,7 @@ import { createManualIndentExtension, insertInlineSpacer, refreshManualIndentVie
 import { normalizeIndentWidth } from './utils/manualIndent';
 import { runAsyncCallback } from './utils/asyncCallback';
 import { applyStaticStyleClasses } from './utils/staticStyles';
+import { setUiLanguage, tr } from './i18n';
 
 function getEventTargetElement(event: Event): Element | null {
     const target = event.target as Node | null;
@@ -143,6 +144,8 @@ export default class SceneCardsPlugin extends Plugin {
 
     async onload(): Promise<void> {
         await this.loadSettings();
+        // Before commands and views register, because they read their names now.
+        setUiLanguage(this.settings.interfaceLanguage);
         this.automaticQuoteReplacement = this.settings.automaticQuoteReplacement !== false;
         registerCustomStatuses(this.settings.customStatuses || []);
         registerBuiltinStatusColors(this.settings.statusColors || {});
@@ -431,7 +434,7 @@ export default class SceneCardsPlugin extends Plugin {
         `);
 
         // Ribbon icon — open project chooser (load/create) so users can switch projects
-        this.addRibbonIcon('storyline-logo', 'StoryLine projects', () => {
+        this.addRibbonIcon('storyline-logo', tr('StoryLine projects'), () => {
             const modal = new ProjectSelectModal(this.app, this);
             modal.open();
         });
@@ -439,17 +442,17 @@ export default class SceneCardsPlugin extends Plugin {
         // Commands
         this.addCommand({
             id: 'open-board-view',
-            name: 'Open board view',            callback: () => this.activateView(BOARD_VIEW_TYPE),
+            name: tr('Open board view'),            callback: () => this.activateView(BOARD_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'open-timeline-view',
-            name: 'Open timeline view',            callback: () => this.activateView(TIMELINE_VIEW_TYPE),
+            name: tr('Open timeline view'),            callback: () => this.activateView(TIMELINE_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'manage-story-structure',
-            name: 'Manage story structure',
+            name: tr('Manage story structure'),
             callback: async () => {
                 await this.activateView(TIMELINE_VIEW_TYPE);
                 const leaf = this.app.workspace.getLeavesOfType(TIMELINE_VIEW_TYPE)[0];
@@ -459,55 +462,55 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'open-plotgrid-view',
-            name: 'Open plotgrid view',            callback: () => this.activateView(PLOTGRID_VIEW_TYPE),
+            name: tr('Open plotgrid view'),            callback: () => this.activateView(PLOTGRID_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'open-plotlines-view',
-            name: 'Open plotlines view',
+            name: tr('Open plotlines view'),
             callback: () => this.activateView(STORYLINE_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'open-character-view',
-            name: 'Open character view',            callback: () => this.activateView(CHARACTER_VIEW_TYPE),
+            name: tr('Open character view'),            callback: () => this.activateView(CHARACTER_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'open-stats-view',
-            name: 'Open statistics dashboard',            callback: () => this.activateView(STATS_VIEW_TYPE),
+            name: tr('Open statistics dashboard'),            callback: () => this.activateView(STATS_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'open-location-view',
-            name: 'Open location view',            callback: () => this.activateView(LOCATION_VIEW_TYPE),
+            name: tr('Open location view'),            callback: () => this.activateView(LOCATION_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'open-codex-view',
-            name: 'Open Codex',            callback: () => this.activateView(CODEX_VIEW_TYPE),
+            name: tr('Open Codex'),            callback: () => this.activateView(CODEX_VIEW_TYPE),
         });
 
         this.addCommand({
             id: 'create-new-scene',
-            name: 'Create new scene',            callback: () => this.openQuickAdd(),
+            name: tr('Create new scene'),            callback: () => this.openQuickAdd(),
         });
 
         this.addCommand({
             id: 'synchronize-scene-filenames',
-            name: 'Synchronize scene filenames from metadata',
+            name: tr('Synchronize scene filenames from metadata'),
             checkCallback: (checking: boolean) => {
                 if (!this.sceneManager.activeProject) return false;
                 if (!checking) {
                     const changes = this.sceneManager.getSceneFilenameSyncPreview();
                     if (changes.length === 0) {
-                        new Notice('Scene filenames are already synchronized.');
+                        new Notice(tr('Scene filenames are already synchronized.'));
                         return true;
                     }
                     new SceneFilenameSyncModal(this.app, changes, async () => {
                         const count = await this.sceneManager.synchronizeSceneFileNames();
                         this.refreshOpenViews();
-                        new Notice(`Synchronized ${count} scene filename${count === 1 ? '' : 's'}.`);
+                        new Notice(tr('Synchronized {count} scene filename{s}.', { count, s: count === 1 ? '' : 's' }));
                     }).open();
                 }
                 return true;
@@ -516,23 +519,23 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'create-new-project',
-            name: 'Create new project',
+            name: tr('Create new project'),
             callback: () => this.openNewProjectModal(),
         });
 
         this.addCommand({
             id: 'switch-project',
-            name: 'Open or switch project',
+            name: tr('Open or switch project'),
             callback: () => {
                 const projects = this.sceneManager.getProjects();
                 if (projects.length <= 1) {
-                    new Notice(projects.length === 0 ? 'No projects found.' : 'Only one project exists.');
+                    new Notice(projects.length === 0 ? tr('No projects found.') : tr('Only one project exists.'));
                     return;
                 }
                 const modal = new ProjectSwitcherModal(this.app, projects,  (project) => runAsyncCallback(async () => {
                     await this.sceneManager.setActiveProject(project);
                     this.refreshOpenViews();
-                    new Notice(`Switched to "${project.title}"`);
+                    new Notice(tr('Switched to "{title}"', { title: project.title }));
                 }));
                 modal.open();
             },
@@ -540,19 +543,19 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'fork-project',
-            name: 'Fork current project',
+            name: tr('Fork current project'),
             callback: () => this.openForkProjectModal(),
         });
 
         this.addCommand({
             id: 'delete-project',
-            name: 'Delete current project',
+            name: tr('Delete current project'),
             callback: () => this.openDeleteProjectModal(),
         });
 
         this.addCommand({
             id: 'undo',
-            name: 'Undo last scene change',
+            name: tr('Undo last scene change'),
             callback: async () => {
                 await this.sceneManager.undoManager.undo();
             },
@@ -560,7 +563,7 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'redo',
-            name: 'Redo last scene change',
+            name: tr('Redo last scene change'),
             callback: async () => {
                 await this.sceneManager.undoManager.redo();
             },
@@ -610,20 +613,20 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'export-project',
-            name: 'Export project',            callback: () => {
+            name: tr('Export project'),            callback: () => {
                 new ExportModal(this).open();
             },
         });
 
         this.addCommand({
             id: 'export-codex',
-            name: 'Export Codex',
+            name: tr('Export Codex'),
             callback: () => new CodexExportModal(this).open(),
         });
 
         this.addCommand({
             id: 'indent-first-line',
-            name: 'Indent first line',
+            name: tr('Indent first line'),
             editorCallback: (_editor, markdownView) => {
                 const cm = (markdownView as unknown as { editor?: { cm?: EditorView } }).editor?.cm;
                 if (cm) setParagraphIndent(cm, 'indent');
@@ -631,7 +634,7 @@ export default class SceneCardsPlugin extends Plugin {
         });
         this.addCommand({
             id: 'no-first-line-indent',
-            name: 'No first-line indent',
+            name: tr('No first-line indent'),
             editorCallback: (_editor, markdownView) => {
                 const cm = (markdownView as unknown as { editor?: { cm?: EditorView } }).editor?.cm;
                 if (cm) setParagraphIndent(cm, 'no-indent');
@@ -639,7 +642,7 @@ export default class SceneCardsPlugin extends Plugin {
         });
         this.addCommand({
             id: 'insert-inline-spacer',
-            name: 'Insert inline spacer',
+            name: tr('Insert inline spacer'),
             editorCallback: (_editor, markdownView) => {
                 const cm = (markdownView as unknown as { editor?: { cm?: EditorView } }).editor?.cm;
                 if (cm) insertInlineSpacer(cm);
@@ -648,31 +651,31 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'open-help',
-            name: 'Open help',
+            name: tr('Open help'),
             callback: () => this.openHelp(),
         });
 
         this.addCommand({
             id: 'open-navigator',
-            name: 'Open navigator',
+            name: tr('Open navigator'),
             callback: () => this.openNavigator(),
         });
 
         this.addCommand({
             id: 'open-scene-inspector',
-            name: 'Open scene details sidebar',
+            name: tr('Open scene details sidebar'),
             callback: () => this.openSceneInspector(),
         });
 
         this.addCommand({
             id: 'open-scene-notes',
-            name: 'Open scene notes sidebar',
+            name: tr('Open scene notes sidebar'),
             callback: () => this.openNotesView(),
         });
 
         this.addCommand({
             id: 'open-scene-notes-file',
-            name: 'Open scene notes as file',
+            name: tr('Open scene notes as file'),
             checkCallback: (checking: boolean) => {
                 const scene = this.sceneManager.getScene(this.app.workspace.getActiveFile()?.path ?? '');
                 if (!scene) return false;
@@ -685,41 +688,41 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'open-scene-synopsis',
-            name: 'Open scene synopsis sidebar',
+            name: tr('Open scene synopsis sidebar'),
             callback: () => this.openSynopsisView(),
         });
 
         this.addCommand({
             id: 'open-scene-details-view',
-            name: 'Open scene details in own pane',
+            name: tr('Open scene details in own pane'),
             callback: () => this.openSceneDetailsLeaf(),
         });
 
         this.addCommand({
             id: 'open-research',
-            name: 'Open research sidebar',
+            name: tr('Open research sidebar'),
             callback: () => this.openResearch(),
         });
 
         this.addCommand({
             id: 'create-series',
-            name: 'Create new series from current project',
+            name: tr('Create new series from current project'),
             callback: () => this.openCreateSeriesModal(),
         });
 
         this.addCommand({
             id: 'add-to-series',
-            name: 'Add current project to existing series',
+            name: tr('Add current project to existing series'),
             callback: () => this.openAddToSeriesModal(),
         });
 
         this.addCommand({
             id: 'remove-from-series',
-            name: 'Remove current project from series',
+            name: tr('Remove current project from series'),
             callback: async () => {
                 const project = this.sceneManager.activeProject;
                 if (!project?.seriesId && !project?.seriesUuid) {
-                    new Notice('This project is not part of a series.');
+                    new Notice(tr('This project is not part of a series.'));
                     return;
                 }
                 try {
@@ -733,16 +736,16 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'rename-project',
-            name: 'Rename current project',
+            name: tr('Rename current project'),
             callback: () => this.openRenameProjectModal(),
         });
 
         this.addCommand({
             id: 'manage-view-snapshots',
-            name: 'Manage view snapshots',
+            name: tr('Manage view snapshots'),
             callback: () => {
                 if (!this.sceneManager.activeProject) {
-                    new Notice('No active project.');
+                    new Notice(tr('No active project.'));
                     return;
                 }
                 openManageSnapshotsModal(this.app, this.viewSnapshotService);
@@ -751,22 +754,22 @@ export default class SceneCardsPlugin extends Plugin {
 
         this.addCommand({
             id: 'import-scrivener',
-            name: 'Import Scrivener project',
+            name: tr('Import Scrivener project'),
             callback: async () => {
                 const { ScrivenerImporter, pickScrivenerDestination } = await import('./services/ScrivenerImporter');
                 if (!ScrivenerImporter.isAvailable()) {
-                    new Notice('Scrivener import is only available on desktop.');
+                    new Notice(tr('Scrivener import is only available on desktop.'));
                     return;
                 }
                 let remote: { dialog: { showOpenDialog: (opts: unknown) => Promise<{ canceled: boolean; filePaths?: string[] }> } } | undefined;
                 const win = window as unknown as { require?: (m: string) => unknown };
                 try { remote = win.require?.('@electron/remote') as typeof remote; }
                 catch { try { remote = (win.require?.('electron') as { remote: typeof remote })?.remote; } catch { /* */ } }
-                if (!remote) { new Notice('File dialog not available.'); return; }
+                if (!remote) { new Notice(tr('File dialog not available.')); return; }
 
                 const result = await remote.dialog.showOpenDialog({
-                    title: 'Select Scrivener Project folder (.scriv)',
-                    message: 'Select the .scriv project folder. A second dialog will ask for an import destination inside the active vault.',
+                    title: tr('Select Scrivener Project folder (.scriv)'),
+                    message: tr('Select the .scriv project folder. A second dialog will ask for an import destination inside the active vault.'),
                     properties: ['openDirectory'],
                     filters: [
                         { name: 'Scrivener Project', extensions: ['scriv'] },
@@ -775,25 +778,25 @@ export default class SceneCardsPlugin extends Plugin {
                 if (result.canceled || !result.filePaths?.length) return;
                 const scrivPath = result.filePaths[0];
                 if (!scrivPath.toLowerCase().endsWith('.scriv')) {
-                    new Notice('Please select a .scriv folder.'); return;
+                    new Notice(tr('Please select a .scriv folder.')); return;
                 }
                 let destination: string | null;
                 try {
                     destination = await pickScrivenerDestination(this.app);
                 } catch (err: unknown) {
-                    new Notice('Import cancelled: ' + (err instanceof Error ? err.message : String(err)));
+                    new Notice(tr('Import cancelled: {part}', { part: err instanceof Error ? err.message : String(err) }));
                     return;
                 }
                 if (!destination) return;
-                new Notice('Importing Scrivener project…');
+                new Notice(tr('Importing Scrivener project…'));
                 try {
                     const importer = new ScrivenerImporter(this.app, this);
                     const r = await importer.import(scrivPath, destination);
                     const parts = [`${r.scenesImported} scenes`, `${r.charactersImported} characters`, `${r.locationsImported} locations`];
                     if (r.filesImported > 0) parts.push(`${r.filesImported} files`);
-                    new Notice(`Imported "${r.projectTitle}": ${parts.join(', ')}`, 8000);
+                    new Notice(tr('Imported "{projectTitle}": {parts}', { projectTitle: r.projectTitle, parts: parts.join(', ') }), 8000);
                 } catch (err: unknown) {
-                    new Notice('Import failed: ' + (err instanceof Error ? err.message : String(err)));
+                    new Notice(tr('Import failed: {part}', { part: err instanceof Error ? err.message : String(err) }));
                 }
             },
         });
@@ -801,7 +804,7 @@ export default class SceneCardsPlugin extends Plugin {
         // Issue #83 \u2014 turn an arbitrary markdown note into a scene.
         this.addCommand({
             id: 'convert-note-to-scene',
-            name: 'Convert note to scene',
+            name: tr('Convert note to scene'),
             checkCallback: (checking: boolean) => {
                 const file = this.app.workspace.getActiveFile();
                 if (!file || file.extension !== 'md') return false;
@@ -823,7 +826,7 @@ export default class SceneCardsPlugin extends Plugin {
                 const existing = this.sceneManager.getScene(file.path);
                 if (existing && existing.type === 'scene' && !existing.corkboardNote) return;
                 menu.addItem(item => {
-                    item.setTitle('Convert to scene')
+                    item.setTitle(tr('Convert to scene'))
                         .setIcon('clapperboard')
                         .onClick(async () => {
                             const newPath = await this.sceneManager.convertFileToScene(file.path);
@@ -918,7 +921,7 @@ export default class SceneCardsPlugin extends Plugin {
         // and navigates to the appropriate detail panel.
         this.addCommand({
             id: 'show-entity-details',
-            name: 'Show entity details',
+            name: tr('Show entity details'),
             checkCallback: (checking) => {
                 const file = this.app.workspace.getActiveFile();
                 if (!file) return false;
@@ -933,7 +936,7 @@ export default class SceneCardsPlugin extends Plugin {
                 if (!(file instanceof TFile)) return;
                 if (!this.resolveEntityType(file.path)) return;
                 menu.addItem((item) => {
-                    item.setTitle('Show in StoryLine')
+                    item.setTitle(tr('Show in StoryLine'))
                         .setIcon('book-open')
                         .onClick(() => this.showEntityDetails(file.path));
                 });
@@ -946,7 +949,7 @@ export default class SceneCardsPlugin extends Plugin {
                 if (!file) return;
                 if (!this.resolveEntityType(file.path)) return;
                 menu.addItem((item) => {
-                    item.setTitle('Show in StoryLine')
+                    item.setTitle(tr('Show in StoryLine'))
                         .setIcon('book-open')
                         .onClick(() => this.showEntityDetails(file.path));
                 });
@@ -986,15 +989,15 @@ export default class SceneCardsPlugin extends Plugin {
                 };
                 const openFootnoteComposer = (inline: boolean): void => {
                     const modal = new Modal(this.app);
-                    modal.titleEl.setText(inline ? 'Insert inline footnote' : 'Insert footnote');
+                    modal.titleEl.setText(inline ? tr('Insert inline footnote') : tr('Insert footnote'));
                     const field = modal.contentEl.createDiv('sl-comment-edit-field');
-                    field.createEl('label', { text: 'Footnote text' });
+                    field.createEl('label', { text: tr('Footnote text') });
                     const input = field.createEl('textarea', { attr: { rows: '4' } });
-                    input.setAttr('placeholder', 'Write a footnote');
+                    input.setAttr('placeholder', tr('Write a footnote'));
                     const actions = modal.contentEl.createDiv('sl-comment-composer-actions');
-                    const cancel = actions.createEl('button', { text: 'Cancel' });
+                    const cancel = actions.createEl('button', { text: tr('Cancel') });
                     cancel.addEventListener('click', () => modal.close());
-                    const insert = actions.createEl('button', { cls: 'mod-cta', text: 'Insert' });
+                    const insert = actions.createEl('button', { cls: 'mod-cta', text: tr('Insert') });
                     insert.addEventListener('click', () => {
                         const footnoteText = input.value.trim();
                         if (!footnoteText) {
@@ -1035,25 +1038,25 @@ export default class SceneCardsPlugin extends Plugin {
                     input.focus();
                 };
                 menu.addItem((item) => {
-                    item.setTitle('Insert comment')
+                    item.setTitle(tr('Insert comment'))
                         .setIcon('message-square')
                         .setSection('insert')
                         .onClick(() => openCommentComposer());
                 });
                 menu.addItem((item) => {
-                    item.setTitle('Insert Markdown comment')
+                    item.setTitle(tr('Insert Markdown comment'))
                         .setIcon('message-square')
                         .setSection('insert')
                         .onClick(() => openCommentComposer('markdown'));
                 });
                 menu.addItem((item) => {
-                    item.setTitle('Insert footnote')
+                    item.setTitle(tr('Insert footnote'))
                         .setIcon('list-ordered')
                         .setSection('insert')
                         .onClick(() => openFootnoteComposer(false));
                 });
                 menu.addItem((item) => {
-                    item.setTitle('Insert inline footnote')
+                    item.setTitle(tr('Insert inline footnote'))
                         .setIcon('superscript')
                         .setSection('insert')
                         .onClick(() => openFootnoteComposer(true));
@@ -1116,7 +1119,7 @@ export default class SceneCardsPlugin extends Plugin {
                 const viewType = (view as unknown as { getViewType?: () => string })?.getViewType?.();
                 if (viewType !== MANUSCRIPT_VIEW_TYPE) return;
                 menu.addItem((item) => {
-                    item.setTitle('Find & replace in manuscript')
+                    item.setTitle(tr('Find & replace in manuscript'))
                         .setIcon('search')
                         .onClick(() => {
                             const leaves = this.app.workspace.getLeavesOfType(MANUSCRIPT_VIEW_TYPE);
@@ -1907,7 +1910,7 @@ export default class SceneCardsPlugin extends Plugin {
             }
         }
         if (touched > 0) {
-            new Notice(`StoryLine: synced custom-field YAML in ${touched} file${touched === 1 ? '' : 's'}.`);
+            new Notice(tr('StoryLine: synced custom-field YAML in {touched} file{s}.', { touched, s: touched === 1 ? '' : 's' }));
         }
     }
 
@@ -2354,7 +2357,7 @@ export default class SceneCardsPlugin extends Plugin {
             await adapter.write(filePath, contents);
             return true;
         } catch (e) {
-            new Notice('StoryLine: failed to save PlotGrid to vault: ' + String(e));
+            new Notice(tr('StoryLine: failed to save PlotGrid to vault: {e}', { e: String(e) }));
             return false;
         }
     }
@@ -3631,8 +3634,7 @@ export default class SceneCardsPlugin extends Plugin {
             // ("StoryLine: Create new project") once everything has loaded.
             if (Platform.isMobile) {
                 new Notice(
-                    'StoryLine: no projects found yet. If sync is still running, give it a moment. ' +
-                    'Otherwise use the command palette → "StoryLine: Create new project".',
+                    tr('StoryLine: no projects found yet. If sync is still running, give it a moment. Otherwise use the command palette → "StoryLine: Create new project".'),
                     8000,
                 );
                 return;
@@ -3656,7 +3658,7 @@ export default class SceneCardsPlugin extends Plugin {
         const existingSeries = await this.seriesManager.discoverSeries();
         return new Promise<StoryLineProject | null>((resolve) => {
             const modal = new Modal(this.app);
-            modal.titleEl.setText('New StoryLine project');
+            modal.titleEl.setText(tr('New StoryLine project'));
             let title = '';
             let customFolder = '';
             let createAsSeries = false;
@@ -3669,17 +3671,17 @@ export default class SceneCardsPlugin extends Plugin {
 
             // Series toggle at the top
             const seriesNameSetting = new Setting(modal.contentEl)
-                .setName('Series name')
-                .setDesc('Characters, locations, and Codex entries will be shared across all books in this series.')
+                .setName(tr('Series name'))
+                .setDesc(tr('Characters, locations, and Codex entries will be shared across all books in this series.'))
                 .addText((text: TextComponent) => {
-                    text.setPlaceholder('My trilogy');
+                    text.setPlaceholder(tr('My trilogy'));
                     text.onChange((v: string) => (seriesName = v));
                 });
             applyStaticStyleClasses(seriesNameSetting.settingEl, [{ property: "display", className: "sl-generated-style-display-none" }]);
 
             new Setting(modal.contentEl)
-                .setName('Create as series')
-                .setDesc('Wrap this book in a series folder with a shared Codex.')
+                .setName(tr('Create as series'))
+                .setDesc(tr('Wrap this book in a series folder with a shared Codex.'))
                 .addToggle((toggle: ToggleComponent) => {
                     createAsSeriesToggle = toggle;
                     toggle.setValue(false);
@@ -3695,10 +3697,10 @@ export default class SceneCardsPlugin extends Plugin {
                 });
 
             new Setting(modal.contentEl)
-                .setName('Add to existing series')
+                .setName(tr('Add to existing series'))
                 .setDesc(existingSeries.length > 0
-                    ? 'Create this book inside a series and share its Codex.'
-                    : 'Create a series first to add another book.')
+                    ? tr('Create this book inside a series and share its Codex.')
+                    : tr('Create a series first to add another book.'))
                 .addToggle((toggle: ToggleComponent) => {
                     addExistingSeriesToggle = toggle;
                     toggle.setValue(false);
@@ -3715,7 +3717,7 @@ export default class SceneCardsPlugin extends Plugin {
                 });
 
             existingSeriesSelect = new Setting(modal.contentEl)
-                .setName('Series')
+                .setName(tr('Series'))
                 .addDropdown((dropdown) => {
                     for (const series of existingSeries) {
                         dropdown.addOption(series.folder, series.meta.name);
@@ -3727,16 +3729,16 @@ export default class SceneCardsPlugin extends Plugin {
 
             // Book title
             new Setting(modal.contentEl)
-                .setName('Book title')
-                .setDesc('The title of this book. Each book gets its own scenes folder.')
+                .setName(tr('Book title'))
+                .setDesc(tr('The title of this book. Each book gets its own scenes folder.'))
                 .addText((text: TextComponent) => {
-                    text.setPlaceholder('My novel');
+                    text.setPlaceholder(tr('My novel'));
                     text.onChange((v: string) => (title = v));
                 });
 
             new Setting(modal.contentEl)
-                .setName('Location')
-                .setDesc(`Leave empty to use default (${this.settings.storyLineRoot}). Or enter a vault folder path like "Writing/Novels".`)
+                .setName(tr('Location'))
+                .setDesc(tr('Leave empty to use default ({storyLineRoot}). Or enter a vault folder path like "Writing/Novels".', { storyLineRoot: this.settings.storyLineRoot }))
                 .addText((text: TextComponent) => {
                     text.setPlaceholder(this.settings.storyLineRoot);
                     text.onChange((v: string) => (customFolder = v.trim()));
@@ -3744,14 +3746,14 @@ export default class SceneCardsPlugin extends Plugin {
 
             new Setting(modal.contentEl)
                 .addButton((btn: ButtonComponent) => {
-                    btn.setButtonText('Create').setCta().onClick(async () => {
+                    btn.setButtonText(tr('Create')).setCta().onClick(async () => {
                         if (!title.trim()) return;
                         if (createAsSeries && !seriesName.trim()) {
-                            new Notice('Please enter a series name.');
+                            new Notice(tr('Please enter a series name.'));
                             return;
                         }
                         if (addToExistingSeries && !selectedSeriesFolder) {
-                            new Notice('Please select a series.');
+                            new Notice(tr('Please select a series.'));
                             return;
                         }
                         const safeTitle = title.trim().replace(/[\\/:*?"<>|]/g, '-');
@@ -3759,14 +3761,13 @@ export default class SceneCardsPlugin extends Plugin {
                         if (addToExistingSeries) {
                             const seriesFolderName = selectedSeriesFolder.split('/').pop() ?? '';
                             if (safeTitle.toLowerCase() === seriesFolderName.toLowerCase()) {
-                                new Notice('The book title must differ from the series folder name.');
+                                new Notice(tr('The book title must differ from the series folder name.'));
                                 return;
                             }
                         }
                         if (createAsSeries && safeTitle.toLowerCase() === safeSeriesName.toLowerCase()) {
                             new Notice(
-                                `Series name "${seriesName.trim()}" must differ from the book title. ` +
-                                `Please choose a different series name.`
+                                tr('Series name "{seriesName}" must differ from the book title. Please choose a different series name.', { seriesName: seriesName.trim() })
                             );
                             return;
                         }
@@ -3801,7 +3802,7 @@ export default class SceneCardsPlugin extends Plugin {
                     });
                 })
                 .addButton((btn: ButtonComponent) => {
-                    btn.setButtonText('Cancel').onClick(() => {
+                    btn.setButtonText(tr('Cancel')).onClick(() => {
                         modal.close();
                         resolve(null);
                     });
@@ -3817,16 +3818,16 @@ export default class SceneCardsPlugin extends Plugin {
     private openForkProjectModal(): void {
         const activeProject = this.sceneManager.activeProject;
         if (!activeProject) {
-            new Notice('No active project to fork');
+            new Notice(tr('No active project to fork'));
             return;
         }
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Fork "${activeProject.title}"`);
+        modal.titleEl.setText(tr('Fork "{title}"', { title: activeProject.title }));
         let newTitle = `${activeProject.title} - Variant`;
 
         new Setting(modal.contentEl)
-            .setName('New project name')
-            .setDesc('All scenes from the current project will be copied.')
+            .setName(tr('New project name'))
+            .setDesc(tr('All scenes from the current project will be copied.'))
             .addText((text: TextComponent) => {
                 text.setValue(newTitle);
                 text.onChange((v: string) => (newTitle = v));
@@ -3834,7 +3835,7 @@ export default class SceneCardsPlugin extends Plugin {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Fork').setCta().onClick(async () => {
+                btn.setButtonText(tr('Fork')).setCta().onClick(async () => {
                     if (!newTitle.trim()) return;
                     const forked = await this.sceneManager.forkProject(activeProject, newTitle.trim());
                     await this.sceneManager.setActiveProject(forked);
@@ -3858,28 +3859,28 @@ export default class SceneCardsPlugin extends Plugin {
     private openDeleteProjectModal(): void {
         const activeProject = this.sceneManager.activeProject;
         if (!activeProject) {
-            new Notice('No active project to delete');
+            new Notice(tr('No active project to delete'));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Delete "${activeProject.title}"`);
+        modal.titleEl.setText(tr('Delete "{title}"', { title: activeProject.title }));
 
         // Warning banner
         const warningEl = modal.contentEl.createDiv({ cls: 'sl-delete-warning' });
         warningEl.createEl('p', {
-            text: '⚠️ This will permanently delete the project folder and everything inside it:',
+            text: tr('⚠️ This will permanently delete the project folder and everything inside it:'),
         });
         const list = warningEl.createEl('ul');
-        list.createEl('li', { text: 'All scenes' });
-        list.createEl('li', { text: 'All characters, locations and Codex entries' });
-        list.createEl('li', { text: 'All notes, research and archive items' });
-        list.createEl('li', { text: 'Project settings and view data' });
+        list.createEl('li', { text: tr('All scenes') });
+        list.createEl('li', { text: tr('All characters, locations and Codex entries') });
+        list.createEl('li', { text: tr('All notes, research and archive items') });
+        list.createEl('li', { text: tr('Project settings and view data') });
         if (activeProject.seriesId || activeProject.seriesUuid) {
-            list.createEl('li', { text: 'The book will also be removed from its series.' });
+            list.createEl('li', { text: tr('The book will also be removed from its series.') });
         }
         warningEl.createEl('p', {
-            text: 'This action cannot be undone. The folder will be moved to your system trash (or Obsidian\u2019s .trash folder, depending on your settings).',
+            text: tr('This action cannot be undone. The folder will be moved to your system trash (or Obsidian’s .trash folder, depending on your settings).'),
             cls: 'sl-delete-warning-strong',
         });
 
@@ -3887,8 +3888,8 @@ export default class SceneCardsPlugin extends Plugin {
         const expected = activeProject.title;
         let typed = '';
         new Setting(modal.contentEl)
-            .setName('Confirm by typing the project title')
-            .setDesc(`Type "${expected}" to enable the Delete button.`)
+            .setName(tr('Confirm by typing the project title'))
+            .setDesc(tr('Type "{expected}" to enable the Delete button.', { expected }))
             .addText((text: TextComponent) => {
                 text.setPlaceholder(expected);
                 text.onChange((v: string) => {
@@ -3901,10 +3902,10 @@ export default class SceneCardsPlugin extends Plugin {
         let deleteBtn: ButtonComponent;
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Cancel').onClick(() => modal.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => modal.close());
             })
             .addButton((btn: ButtonComponent) => {
-                deleteBtn = btn.setButtonText('Delete permanently').setClass('mod-warning').setDisabled(true);
+                deleteBtn = btn.setButtonText(tr('Delete permanently')).setClass('mod-warning').setDisabled(true);
                 btn.onClick(async () => {
                     if (typed.trim() !== expected) return;
                     modal.close();
@@ -3914,7 +3915,7 @@ export default class SceneCardsPlugin extends Plugin {
                             this.refreshOpenViews();
                         }
                     } catch (e: unknown) {
-                        new Notice('Failed to delete project: ' + (e instanceof Error ? e.message : String(e)), 10000);
+                        new Notice(tr('Failed to delete project: {part}', { part: e instanceof Error ? e.message : String(e) }), 10000);
                     }
                 });
             });
@@ -3928,32 +3929,32 @@ export default class SceneCardsPlugin extends Plugin {
     private openCreateSeriesModal(): void {
         const project = this.sceneManager.activeProject;
         if (!project) {
-            new Notice('No active project');
+            new Notice(tr('No active project'));
             return;
         }
         if (project.seriesId || project.seriesUuid) {
-            new Notice('This project is already part of a series.');
+            new Notice(tr('This project is already part of a series.'));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Create new series');
+        modal.titleEl.setText(tr('Create new series'));
         let seriesName = '';
 
         new Setting(modal.contentEl)
-            .setName('Series name')
-            .setDesc(`"${project.title}" will become the first book in this series. Its codex will be shared.`)
+            .setName(tr('Series name'))
+            .setDesc(tr('"{title}" will become the first book in this series. Its codex will be shared.', { title: project.title }))
             .addText((text: TextComponent) => {
-                text.setPlaceholder('My trilogy');
+                text.setPlaceholder(tr('My trilogy'));
                 text.onChange((v: string) => (seriesName = v));
                 window.setTimeout(() => text.inputEl.focus(), 50);
             });
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Create series').setCta().onClick(async () => {
+                btn.setButtonText(tr('Create series')).setCta().onClick(async () => {
                     if (!seriesName.trim()) {
-                        new Notice('Please enter a series name.');
+                        new Notice(tr('Please enter a series name.'));
                         return;
                     }
                     modal.close();
@@ -3972,37 +3973,37 @@ export default class SceneCardsPlugin extends Plugin {
     private async openAddToSeriesModal(): Promise<void> {
         const project = this.sceneManager.activeProject;
         if (!project) {
-            new Notice('No active project');
+            new Notice(tr('No active project'));
             return;
         }
         if (project.seriesId || project.seriesUuid) {
-            new Notice('This project is already part of a series.');
+            new Notice(tr('This project is already part of a series.'));
             return;
         }
 
         const seriesList = await this.seriesManager.discoverSeries();
         if (seriesList.length === 0) {
-            new Notice('No series found. Create one first using "create new series from current project".');
+            new Notice(tr('No series found. Create one first using "create new series from current project".'));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Add to existing series');
+        modal.titleEl.setText(tr('Add to existing series'));
         let selectedFolder = seriesList[0].folder;
 
         new Setting(modal.contentEl)
-            .setName('Series')
-            .setDesc(`"${project.title}" will be added to the selected series. Its codex will be merged into the shared series codex.`)
+            .setName(tr('Series'))
+            .setDesc(tr('"{title}" will be added to the selected series. Its codex will be merged into the shared series codex.', { title: project.title }))
             .addDropdown((dropdown: DropdownComponent) => {
                 for (const s of seriesList) {
-                    dropdown.addOption(s.folder, `${s.meta.name} (${s.meta.bookOrder.length} books)`);
+                    dropdown.addOption(s.folder, tr('{name} ({count} books)', { name: s.meta.name, count: s.meta.bookOrder.length }));
                 }
                 dropdown.onChange((v: string) => (selectedFolder = v));
             });
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Add to series').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add to series')).setCta().onClick(async () => {
                     modal.close();
                     try {
                         await this.seriesManager.addProjectToSeries(selectedFolder);
@@ -4019,17 +4020,17 @@ export default class SceneCardsPlugin extends Plugin {
     private openRenameProjectModal(): void {
         const project = this.sceneManager.activeProject;
         if (!project) {
-            new Notice('No active project to rename.');
+            new Notice(tr('No active project to rename.'));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Rename project');
+        modal.titleEl.setText(tr('Rename project'));
         let newTitle = project.title;
 
         new Setting(modal.contentEl)
-            .setName('New title')
-            .setDesc('The project file and folder will be renamed. All links are updated automatically.')
+            .setName(tr('New title'))
+            .setDesc(tr('The project file and folder will be renamed. All links are updated automatically.'))
             .addText((text: TextComponent) => {
                 text.setValue(project.title);
                 text.onChange((v: string) => (newTitle = v));
@@ -4038,7 +4039,7 @@ export default class SceneCardsPlugin extends Plugin {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Rename').setCta().onClick(async () => {
+                btn.setButtonText(tr('Rename')).setCta().onClick(async () => {
                     if (!newTitle.trim() || newTitle.trim() === project.title) {
                         modal.close();
                         return;
@@ -4046,7 +4047,7 @@ export default class SceneCardsPlugin extends Plugin {
                     try {
                         this.seriesManager.checkLinkSettings();
                         await this.sceneManager.renameProject(project, newTitle.trim());
-                        new Notice(`Project renamed to "${newTitle.trim()}"`);
+                        new Notice(tr('Project renamed to "{newTitle}"', { newTitle: newTitle.trim() }));
                         modal.close();
                         this.refreshOpenViews();
                     } catch (e: unknown) {
@@ -4075,7 +4076,7 @@ class ProjectSwitcherModal extends FuzzySuggestModal<StoryLineProject> {
         super(app);
         this.projects = projects;
         this.onChoose = onChoose;
-        this.setPlaceholder('Switch to project…');
+        this.setPlaceholder(tr('Switch to project…'));
     }
 
     getItems(): StoryLineProject[] {
@@ -4099,13 +4100,13 @@ class ProjectSelectModal extends Modal {
     constructor(app: App, plugin: SceneCardsPlugin) {
         super(app);
         this.plugin = plugin;
-        this.titleEl.setText('Open StoryLine project');
+        this.titleEl.setText(tr('Open StoryLine project'));
     }
     onOpen() {
         const { contentEl } = this;
         contentEl.empty();
         const info = contentEl.createDiv({ cls: 'project-select-info' });
-        info.createEl('p', { text: 'Select a project to load, or create a new one.' });
+        info.createEl('p', { text: tr('Select a project to load, or create a new one.') });
 
         const list = contentEl.createDiv({ cls: 'project-list' });
 
@@ -4114,14 +4115,14 @@ class ProjectSelectModal extends Modal {
         select.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
         const actions = contentEl.createDiv({ cls: 'project-actions' });
-        const openBtn = actions.createEl('button', { text: 'Open', cls: 'mod-cta' });
+        const openBtn = actions.createEl('button', { text: tr('Open'), cls: 'mod-cta' });
         openBtn.setAttr('type', 'button');
         openBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const val = select.value;
             const projects = this.plugin.sceneManager.getProjects();
             const selected = projects.find((p: StoryLineProject) => p.filePath === val);
             if (!selected) {
-                new Notice('No project selected');
+                new Notice(tr('No project selected'));
                 return;
             }
             try {
@@ -4131,11 +4132,11 @@ class ProjectSelectModal extends Modal {
                 try { await this.plugin.activateView(BOARD_VIEW_TYPE); } catch { /* non-critical */ }
                 this.close();
             } catch (err) {
-                new Notice('Failed to open project: ' + String(err));
+                new Notice(tr('Failed to open project: {err}', { err: String(err) }));
             }
         }));
 
-        const createBtn = actions.createEl('button', { text: 'Create new project', cls: 'mod-cta' });
+        const createBtn = actions.createEl('button', { text: tr('Create new project'), cls: 'mod-cta' });
         createBtn.setAttr('type', 'button');
         createBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             // open project creation modal and refresh list if a new project was created
@@ -4159,15 +4160,15 @@ class ProjectSelectModal extends Modal {
                 }
                 if (projects.length > 0) select.value = projects[0].filePath;
             } catch (err) {
-                new Notice('Failed to refresh projects: ' + String(err));
+                new Notice(tr('Failed to refresh projects: {err}', { err: String(err) }));
             }
         }));
 
-        const cancel = actions.createEl('button', { text: 'Cancel', cls: 'mod-quiet' });
+        const cancel = actions.createEl('button', { text: tr('Cancel'), cls: 'mod-quiet' });
         cancel.setAttr('type', 'button');
         cancel.addEventListener('click', () => this.close());
 
-        const seriesBtn = actions.createEl('button', { text: 'Manage series…' });
+        const seriesBtn = actions.createEl('button', { text: tr('Manage series…') });
         seriesBtn.setAttr('type', 'button');
         seriesBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const seriesModal = new SeriesManagementModal(this.app, this.plugin);
@@ -4175,16 +4176,16 @@ class ProjectSelectModal extends Modal {
         }));
 
         // "Browse" button — manually pick a .md file as a StoryLine project
-        const browseBtn = actions.createEl('button', { text: 'Browse for project…' });
+        const browseBtn = actions.createEl('button', { text: tr('Browse for project…') });
         browseBtn.setAttr('type', 'button');
         browseBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             // Build a list of all .md files in the vault for the user to pick from
             const browseModal = new Modal(this.app);
-            browseModal.titleEl.setText('Select a StoryLine project file');
+            browseModal.titleEl.setText(tr('Select a StoryLine project file'));
             const container = browseModal.contentEl.createDiv({ cls: 'project-browse-list' });
             const fileList = container.createDiv();
             applyStaticStyleClasses(fileList, [{ property: "max-height", className: "sl-generated-style-max-height-300px" }, { property: "overflow-y", className: "sl-generated-style-overflow-y-auto" }]);
-            fileList.createDiv({ text: 'Scanning…' });
+            fileList.createDiv({ text: tr('Scanning…') });
 
             // Scan StoryLine root and one level deep, filtering to only
             // files with type: storyline frontmatter (actual project files).
@@ -4229,7 +4230,7 @@ class ProjectSelectModal extends Modal {
             // Render the project list
             fileList.empty();
             if (projectFiles.length === 0) {
-                fileList.createDiv({ text: 'No StoryLine projects found.' });
+                fileList.createDiv({ text: tr('No StoryLine projects found.') });
             }
             for (const pf of projectFiles) {
                 const row = fileList.createDiv({ cls: 'project-browse-row' });
@@ -4263,10 +4264,10 @@ class ProjectSelectModal extends Modal {
                             browseModal.close();
                             this.close();
                         } else {
-                            new Notice('Could not parse file as a StoryLine project');
+                            new Notice(tr('Could not parse file as a StoryLine project'));
                         }
                     } catch (err) {
-                        new Notice('Failed to open project: ' + String(err));
+                        new Notice(tr('Failed to open project: {err}', { err: String(err) }));
                     }
                 }));
             }
@@ -4280,7 +4281,7 @@ class ProjectSelectModal extends Modal {
                 await this.plugin.sceneManager.scanProjects();
                 const projects = this.plugin.sceneManager.getProjects();
                 if (projects.length === 0) {
-                    select.createEl('option', { text: 'No projects found' }).setAttribute('disabled', 'true');
+                    select.createEl('option', { text: tr('No projects found') }).setAttribute('disabled', 'true');
                 }
                 for (const p of projects) {
                     const rootPath = this.plugin.settings.storyLineRoot;
@@ -4297,7 +4298,7 @@ class ProjectSelectModal extends Modal {
                         : projects[0].filePath;
                 }
             } catch {
-                select.createEl('option', { text: 'Error loading projects' }).setAttribute('disabled', 'true');
+                select.createEl('option', { text: tr('Error loading projects') }).setAttribute('disabled', 'true');
             }
         })();
     }
@@ -4312,7 +4313,7 @@ class SeriesManagementModal extends Modal {
     constructor(app: App, plugin: SceneCardsPlugin) {
         super(app);
         this.plugin = plugin;
-        this.titleEl.setText('Manage series');
+        this.titleEl.setText(tr('Manage series'));
     }
 
     onOpen() {
@@ -4328,7 +4329,7 @@ class SeriesManagementModal extends Modal {
 
         if (seriesList.length === 0) {
             contentEl.createEl('p', {
-                text: 'No series found. Create a series from the new project modal or use the command palette.',
+                text: tr('No series found. Create a series from the new project modal or use the command palette.'),
                 cls: 'sl-series-empty',
             });
             return;
@@ -4344,7 +4345,7 @@ class SeriesManagementModal extends Modal {
                 text: folder.split('/').pop() ?? folder,
             });
 
-            const renameBtn = header.createEl('button', { cls: 'clickable-icon sl-series-action', attr: { 'aria-label': 'Rename series' } });
+            const renameBtn = header.createEl('button', { cls: 'clickable-icon sl-series-action', attr: { 'aria-label': tr('Rename series') } });
             setIcon(renameBtn, 'pencil');
             renameBtn.addEventListener('click', () => runAsyncCallback(() => this.renameSeries(folder, meta)));
 
@@ -4366,38 +4367,38 @@ class SeriesManagementModal extends Modal {
                 const bookActions = row.createDiv({ cls: 'sl-series-book-actions' });
 
                 // Rename book
-                const renameBookBtn = bookActions.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': 'Rename book' } });
+                const renameBookBtn = bookActions.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': tr('Rename book') } });
                 setIcon(renameBookBtn, 'pencil');
                 renameBookBtn.addEventListener('click', () => runAsyncCallback(() => this.renameBook(folder, meta, bookName)));
 
                 // Move up
                 if (i > 0) {
-                    const upBtn = bookActions.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': 'Move up' } });
+                    const upBtn = bookActions.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': tr('Move up') } });
                     setIcon(upBtn, 'chevron-up');
                     upBtn.addEventListener('click', () => runAsyncCallback(() => this.reorderBook(folder, meta, i, i - 1)));
                 }
 
                 // Move down
                 if (i < meta.bookOrder.length - 1) {
-                    const downBtn = bookActions.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': 'Move down' } });
+                    const downBtn = bookActions.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': tr('Move down') } });
                     setIcon(downBtn, 'chevron-down');
                     downBtn.addEventListener('click', () => runAsyncCallback(() => this.reorderBook(folder, meta, i, i + 1)));
                 }
 
                 // Remove from series
-                const removeBtn = bookActions.createEl('button', { cls: 'clickable-icon sl-series-remove', attr: { 'aria-label': 'Remove from series' } });
+                const removeBtn = bookActions.createEl('button', { cls: 'clickable-icon sl-series-remove', attr: { 'aria-label': tr('Remove from series') } });
                 setIcon(removeBtn, 'x');
                 removeBtn.addEventListener('click', () => runAsyncCallback(() => this.removeBook(folder, meta, bookName)));
 
                 // Delete book permanently
-                const deleteBookBtn = bookActions.createEl('button', { cls: 'clickable-icon sl-series-delete', attr: { 'aria-label': 'Delete book permanently' } });
+                const deleteBookBtn = bookActions.createEl('button', { cls: 'clickable-icon sl-series-delete', attr: { 'aria-label': tr('Delete book permanently') } });
                 setIcon(deleteBookBtn, 'trash');
                 deleteBookBtn.addEventListener('click', () => runAsyncCallback(() => this.deleteBook(folder, meta, bookName)));
             }
 
             // ── Add book button ──
             const addRow = card.createDiv({ cls: 'sl-series-add-row' });
-            const addBtn = addRow.createEl('button', { text: 'Add book to this series', cls: 'sl-series-add-btn' });
+            const addBtn = addRow.createEl('button', { text: tr('Add book to this series'), cls: 'sl-series-add-btn' });
             setIcon(addBtn.createSpan({ prepend: true }), 'plus');
             addBtn.addEventListener('click', () => runAsyncCallback(() => this.addBookToSeries(folder, meta)));
         }
@@ -4405,12 +4406,12 @@ class SeriesManagementModal extends Modal {
 
     private async renameSeries(folder: string, meta: SeriesMetadata) {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Rename series');
+        modal.titleEl.setText(tr('Rename series'));
         let newName = meta.name;
 
         new Setting(modal.contentEl)
-            .setName('Series name')
-            .setDesc('Updates the series display name in series.json only. The folder identity stays unchanged.')
+            .setName(tr('Series name'))
+            .setDesc(tr('Updates the series display name in series.json only. The folder identity stays unchanged.'))
             .addText((text: TextComponent) => {
                 text.setValue(meta.name);
                 text.onChange((v: string) => (newName = v));
@@ -4419,7 +4420,7 @@ class SeriesManagementModal extends Modal {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Rename').setCta().onClick(async () => {
+                btn.setButtonText(tr('Rename')).setCta().onClick(async () => {
                     if (!newName.trim() || newName.trim() === meta.name) {
                         modal.close();
                         return;
@@ -4427,7 +4428,7 @@ class SeriesManagementModal extends Modal {
                     try {
                         await this.plugin.seriesManager.renameSeriesName(folder, newName.trim());
 
-                        new Notice(`Series renamed to "${newName.trim()}"`);
+                        new Notice(tr('Series renamed to "{newName}"', { newName: newName.trim() }));
                         modal.close();
                         this.plugin.refreshOpenViews();
                         this.render();
@@ -4457,20 +4458,20 @@ class SeriesManagementModal extends Modal {
         });
 
         if (!bookProject) {
-            new Notice(`Could not find project "${bookName}" — it may have been moved or deleted.`);
+            new Notice(tr('Could not find project "{bookName}" — it may have been moved or deleted.', { bookName }));
             return;
         }
 
         // Confirm
         const confirm = await new Promise<boolean>((resolve) => {
             const m = new Modal(this.app);
-            m.titleEl.setText('Remove from series');
+            m.titleEl.setText(tr('Remove from series'));
             m.contentEl.createEl('p', {
-                text: `Remove "${bookName}" from "${meta.name}"? The shared codex will be copied into the book's local folder.`,
+                text: tr('Remove "{bookName}" from "{name}"? The shared codex will be copied into the book\'s local folder.', { bookName, name: meta.name }),
             });
             new Setting(m.contentEl)
-                .addButton((btn: ButtonComponent) => btn.setButtonText('Remove').setClass('mod-warning').onClick(() => { m.close(); resolve(true); }))
-                .addButton((btn: ButtonComponent) => btn.setButtonText('Cancel').onClick(() => { m.close(); resolve(false); }));
+                .addButton((btn: ButtonComponent) => btn.setButtonText(tr('Remove')).setClass('mod-warning').onClick(() => { m.close(); resolve(true); }))
+                .addButton((btn: ButtonComponent) => btn.setButtonText(tr('Cancel')).onClick(() => { m.close(); resolve(false); }));
             m.open();
         });
         if (!confirm) return;
@@ -4506,24 +4507,24 @@ class SeriesManagementModal extends Modal {
         });
 
         if (!bookProject) {
-            new Notice(`Could not find project "${bookName}" — it may have been moved or deleted.`);
+            new Notice(tr('Could not find project "{bookName}" — it may have been moved or deleted.', { bookName }));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Delete "${bookName}"`);
+        modal.titleEl.setText(tr('Delete "{bookName}"', { bookName }));
 
         const warningEl = modal.contentEl.createDiv({ cls: 'sl-delete-warning' });
         warningEl.createEl('p', {
-            text: `\u26a0\ufe0f This will permanently delete "${bookName}" and everything inside it:`,
+            text: tr('⚠️ This will permanently delete "{bookName}" and everything inside it:', { bookName }),
         });
         const list = warningEl.createEl('ul');
-        list.createEl('li', { text: 'All scenes' });
-        list.createEl('li', { text: 'All characters, locations and Codex entries' });
-        list.createEl('li', { text: 'All notes, research and archive items' });
-        list.createEl('li', { text: 'The book will be removed from the series "' + meta.name + '".' });
+        list.createEl('li', { text: tr('All scenes') });
+        list.createEl('li', { text: tr('All characters, locations and Codex entries') });
+        list.createEl('li', { text: tr('All notes, research and archive items') });
+        list.createEl('li', { text: tr('The book will be removed from the series "{name}".', { name: meta.name }) });
         warningEl.createEl('p', {
-            text: 'This action cannot be undone. The folder will be moved to your system trash (or Obsidian\u2019s .trash folder, depending on your settings).',
+            text: tr('This action cannot be undone. The folder will be moved to your system trash (or Obsidian’s .trash folder, depending on your settings).'),
             cls: 'sl-delete-warning-strong',
         });
 
@@ -4531,8 +4532,8 @@ class SeriesManagementModal extends Modal {
         let typed = '';
         let deleteBtn: ButtonComponent;
         new Setting(modal.contentEl)
-            .setName('Confirm by typing the book title')
-            .setDesc(`Type "${expected}" to enable the Delete button.`)
+            .setName(tr('Confirm by typing the book title'))
+            .setDesc(tr('Type "{expected}" to enable the Delete button.', { expected }))
             .addText((text: TextComponent) => {
                 text.setPlaceholder(expected);
                 text.onChange((v: string) => {
@@ -4544,10 +4545,10 @@ class SeriesManagementModal extends Modal {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Cancel').onClick(() => modal.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => modal.close());
             })
             .addButton((btn: ButtonComponent) => {
-                deleteBtn = btn.setButtonText('Delete permanently').setClass('mod-warning').setDisabled(true);
+                deleteBtn = btn.setButtonText(tr('Delete permanently')).setClass('mod-warning').setDisabled(true);
                 btn.onClick(async () => {
                     if (typed.trim() !== expected) return;
                     modal.close();
@@ -4558,7 +4559,7 @@ class SeriesManagementModal extends Modal {
                             this.render();
                         }
                     } catch (e: unknown) {
-                        new Notice('Failed to delete book: ' + (e instanceof Error ? e.message : String(e)), 10000);
+                        new Notice(tr('Failed to delete book: {part}', { part: e instanceof Error ? e.message : String(e) }), 10000);
                     }
                 });
             });
@@ -4574,17 +4575,17 @@ class SeriesManagementModal extends Modal {
         });
 
         if (!bookProject) {
-            new Notice(`Could not find project "${bookName}".`);
+            new Notice(tr('Could not find project "{bookName}".', { bookName }));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Rename book');
+        modal.titleEl.setText(tr('Rename book'));
         let newTitle = bookProject.title;
 
         new Setting(modal.contentEl)
-            .setName('New title')
-            .setDesc('Updates the book display title only. The folder and file identity stay unchanged.')
+            .setName(tr('New title'))
+            .setDesc(tr('Updates the book display title only. The folder and file identity stay unchanged.'))
             .addText((text: TextComponent) => {
                 text.setValue(bookProject.title);
                 text.onChange((v: string) => (newTitle = v));
@@ -4593,14 +4594,14 @@ class SeriesManagementModal extends Modal {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Rename').setCta().onClick(async () => {
+                btn.setButtonText(tr('Rename')).setCta().onClick(async () => {
                     if (!newTitle.trim() || newTitle.trim() === bookProject.title) {
                         modal.close();
                         return;
                     }
                     try {
                         await this.plugin.sceneManager.renameProject(bookProject, newTitle.trim());
-                        new Notice(`Book renamed to "${newTitle.trim()}"`);
+                        new Notice(tr('Book renamed to "{newTitle}"', { newTitle: newTitle.trim() }));
                         modal.close();
                         this.plugin.refreshOpenViews();
                         this.render();
@@ -4618,17 +4619,17 @@ class SeriesManagementModal extends Modal {
         const projects = this.plugin.sceneManager.getProjects().filter(p => !p.seriesId && !p.seriesUuid);
 
         if (projects.length === 0) {
-            new Notice('No standalone projects found to add. Create a new project first.');
+            new Notice(tr('No standalone projects found to add. Create a new project first.'));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Add book to "${meta.name}"`);
+        modal.titleEl.setText(tr('Add book to "{name}"', { name: meta.name }));
         let selectedPath = projects[0].filePath;
 
         new Setting(modal.contentEl)
-            .setName('Project')
-            .setDesc('Select a standalone project to add to this series.')
+            .setName(tr('Project'))
+            .setDesc(tr('Select a standalone project to add to this series.'))
             .addDropdown((dropdown: DropdownComponent) => {
                 for (const p of projects) {
                     dropdown.addOption(p.filePath, p.title);
@@ -4638,7 +4639,7 @@ class SeriesManagementModal extends Modal {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Add to series').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add to series')).setCta().onClick(async () => {
                     const bookProject = projects.find(p => p.filePath === selectedPath);
                     if (!bookProject) return;
                     modal.close();

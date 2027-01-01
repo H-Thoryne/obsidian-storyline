@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion, no-useless-escape -- Obsidian's API surface and several untyped third-party libraries force dynamic dispatch; floating promises are intentional in DOM/event handlers; matching enable at end of file */
 import { StoryLineProject } from '../models/StoryLineProject';
 import { SceneManager } from './SceneManager';
-import { compareActChapter, getActDisplayLabel, getChapterDisplayLabel } from '../utils/actChapter';
+import { compareActChapter, getActKeyLabel, getChapterHeading } from '../utils/actChapter';
 import { CharacterManager } from './CharacterManager';
 import { LocationManager } from './LocationManager';
 import { SLMarkdownToDocxConverter, SLDocxSettings, SLObsidianFontSettings } from './DocxConverter';
 import { SLPdfSettings } from './PdfConverter';
 import { App, Component, MarkdownRenderer, Notice, TFile } from 'obsidian';
-import { Scene, resolveStatusCfg } from '../models/Scene';
+import { Scene, getStatusExportLabel } from '../models/Scene';
 import { getRoleDisplay, relationDisplayLabel } from '../models/Character';
 import { StoryLocation } from '../models/Location';
 import { normalizeIndentWidth } from '../utils/manualIndent';
@@ -15,6 +15,7 @@ import { renderManualIndentPreview } from './ManualIndentExtension';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { filterScenesByVolume } from '../utils/volumeScope';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 export type ExportFormat = 'md' | 'json' | 'html' | 'csv' | 'docx' | 'pdf';
 export type ExportScope = 'manuscript' | 'outline';
@@ -123,13 +124,13 @@ export class ExportService {
     async export(format: ExportFormat, scope: ExportScope): Promise<string | void> {
         const project = this.sceneManager.activeProject;
         if (!project) {
-            new Notice('No active project');
+            new Notice(tr('No active project'));
             return;
         }
 
         const scenes = this.getSortedScenes();
         if (scenes.length === 0) {
-            new Notice('No scenes to export');
+            new Notice(tr('No scenes to export'));
             return;
         }
 
@@ -225,7 +226,7 @@ export class ExportService {
 
         const filename = `${project.title} - ${this.getExportLabel(scope)} (${this.timestamp()}).md`;
         const filePath = await this.writeExportFile(project, filename, lines.join('\n'));
-        new Notice(`Exported to ${filename}`);
+        new Notice(tr('Exported to {filename}', { filename }));
         return filePath;
     }
 
@@ -241,7 +242,7 @@ export class ExportService {
             if (scene.act !== undefined && scene.act !== currentAct) {
                 currentAct = scene.act;
                 const actLabel = this.sceneManager.getActLabel(Number(currentAct));
-                const actDisplay = getActDisplayLabel(currentAct);
+                const actDisplay = getActKeyLabel(currentAct);
                 lines.push(actLabel ? `## ${actDisplay}: ${actLabel}` : `## ${actDisplay}`);
                 lines.push('');
                 currentChapter = undefined; // reset chapter on act change
@@ -251,7 +252,7 @@ export class ExportService {
             if (scene.chapter !== undefined && scene.chapter !== currentChapter) {
                 currentChapter = scene.chapter;
                 const chapLabel = this.sceneManager.getChapterLabel(Number(currentChapter));
-                lines.push(`### ${getChapterDisplayLabel(currentChapter, chapLabel)}`);
+                lines.push(`### ${getChapterHeading(currentChapter, chapLabel)}`);
                 lines.push('');
             }
 
@@ -297,7 +298,7 @@ export class ExportService {
         lines.push(`**Scenes:** ${scenes.length}  `);
         lines.push(`**Total words:** ${totalWords.toLocaleString()}  `);
         const statusLine = Object.entries(statusCounts)
-            .map(([s, c]) => `${resolveStatusCfg(s).label}: ${c}`)
+            .map(([s, c]) => `${getStatusExportLabel(s)}: ${c}`)
             .join(' | ');
         lines.push(`**Status:** ${statusLine}`);
         lines.push('');
@@ -312,7 +313,7 @@ export class ExportService {
             const act = scene.act ?? '';
             const ch = scene.chapter ?? '';
             const chrono = scene.chronologicalOrder ?? '';
-            const status = resolveStatusCfg(scene.status || 'idea').label;
+            const status = getStatusExportLabel(scene.status || 'idea');
             const pov = scene.pov || '';
             const location = (scene.location || '').replace(/\|/g, '/');
             const words = scene.wordcount ?? '';
@@ -521,7 +522,7 @@ export class ExportService {
 
         const filename = `${project.title} - ${this.getExportLabel(scope)} (${this.timestamp()}).json`;
         const filePath = await this.writeExportFile(project, filename, JSON.stringify(data, null, 2));
-        new Notice(`Exported to ${filename}`);
+        new Notice(tr('Exported to {filename}', { filename }));
         return filePath;
     }
 
@@ -545,7 +546,7 @@ export class ExportService {
         const printWindow = window.open(blobUrl, '_blank');
         if (!printWindow) {
             URL.revokeObjectURL(blobUrl);
-            new Notice(`Saved as ${filename} — open it in a browser to print as PDF`);
+            new Notice(tr('Saved as {filename} — open it in a browser to print as PDF', { filename }));
             return filePath;
         }
 
@@ -557,7 +558,7 @@ export class ExportService {
             }
         }, 800);
 
-        new Notice(`Exported to ${filename}`);
+        new Notice(tr('Exported to {filename}', { filename }));
         return filePath;
     }
 
@@ -637,7 +638,7 @@ ${body}
             if (scene.act !== undefined && scene.act !== currentAct) {
                 currentAct = scene.act;
                 const actLabel = this.sceneManager.getActLabel(Number(currentAct));
-                const actDisplay = getActDisplayLabel(currentAct);
+                const actDisplay = getActKeyLabel(currentAct);
                 const actText = actLabel ? `${actDisplay}: ${actLabel}` : actDisplay;
                 parts.push(`<h2>${this.escHtml(actText)}</h2>`);
                 currentChapter = undefined;
@@ -646,7 +647,7 @@ ${body}
             if (scene.chapter !== undefined && scene.chapter !== currentChapter) {
                 currentChapter = scene.chapter;
                 const chapLabel = this.sceneManager.getChapterLabel(Number(currentChapter));
-                const chapText = getChapterDisplayLabel(currentChapter, chapLabel);
+                const chapText = getChapterHeading(currentChapter, chapLabel);
                 parts.push(`<h3>${this.escHtml(chapText)}</h3>`);
             }
 
@@ -878,7 +879,7 @@ ${body}
             parts.push(`<td>${this.escHtml(scene.title || 'Untitled')}</td>`);
             parts.push(`<td>${scene.act ?? ''}</td>`);
             parts.push(`<td>${scene.chapter ?? ''}</td>`);
-            parts.push(`<td>${this.escHtml(resolveStatusCfg(scene.status || 'idea').label)}</td>`);
+            parts.push(`<td>${this.escHtml(getStatusExportLabel(scene.status || 'idea'))}</td>`);
             parts.push(`<td>${this.escHtml(scene.pov || '')}</td>`);
             parts.push(`<td>${this.escHtml(scene.location || '')}</td>`);
             parts.push(`<td>${scene.wordcount ?? ''}</td>`);
@@ -919,7 +920,7 @@ ${body}
                     scene.title || 'Untitled',
                     String(scene.act ?? ''),
                     String(scene.chapter ?? ''),
-                    resolveStatusCfg(scene.status || 'idea').label,
+                    getStatusExportLabel(scene.status || 'idea'),
                     scene.pov || '',
                     scene.location || '',
                     (scene.characters || []).join('; '),
@@ -993,7 +994,7 @@ ${body}
         // sep=, hint for Excel locale delimiter detection
         const csvWithBom = 'sep=,\r\n' + csv;
         const filePath = await this.writeCsvExportFile(project, filename, csvWithBom);
-        new Notice(`CSV exported → ${filePath}`);
+        new Notice(tr('CSV exported → {filePath}', { filePath }));
         return filePath;
     }
 
@@ -1291,7 +1292,7 @@ ${body}
             }
         };
 
-        new Notice('Exporting to word...');
+        new Notice(tr('Exporting to word...'));
 
         const blob = await converter.convert(
             markdown,
@@ -1314,7 +1315,7 @@ ${body}
         const filePath = `${exportFolder}/${filename}`;
         await this.app.vault.adapter.writeBinary(filePath, arrayBuffer);
 
-        new Notice(`Exported to ${filename}`, 5000);
+        new Notice(tr('Exported to {filename}', { filename }), 5000);
         return filePath;
     }
 
@@ -1441,7 +1442,7 @@ ${body}
             headerFontSize: 24,
         };
 
-        new Notice('Exporting to PDF...');
+        new Notice(tr('Exporting to PDF...'));
 
         // Uses Electron's <webview>.printToPDF() — Chrome's rendering engine
         // handles all Unicode/fonts natively. Only available on desktop.
@@ -1449,7 +1450,7 @@ ${body}
         const pdfBytes = await this.tryElectronPrintToPdf(html, settings);
 
         if (!pdfBytes) {
-            new Notice('PDF export requires the Obsidian desktop app.', 6000);
+            new Notice(tr('PDF export requires the Obsidian desktop app.'), 6000);
             return '';
         }
 
@@ -1466,7 +1467,7 @@ ${body}
         const filePath = `${exportFolder}/${filename}`;
         await this.app.vault.adapter.writeBinary(filePath, pdfBytes);
 
-        new Notice(`Exported to ${filename}`, 5000);
+        new Notice(tr('Exported to {filename}', { filename }), 5000);
         return filePath;
     }
 

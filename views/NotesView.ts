@@ -7,6 +7,7 @@ import { ManuscriptView } from './ManuscriptView';
 import { MANUSCRIPT_VIEW_TYPE, NOTES_VIEW_TYPE } from '../constants';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Standalone Notes sidebar view (#116).
@@ -37,7 +38,7 @@ export class NotesView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'Scene notes';
+        return tr('Scene notes');
     }
 
     getIcon(): string {
@@ -52,10 +53,10 @@ export class NotesView extends ItemView {
         const container = viewContent.createDiv('sl-notes-view');
 
         const header = container.createDiv('sl-notes-editor-header');
-        header.createDiv({ cls: 'sl-notes-editor-title', text: 'Scene notes' });
+        header.createDiv({ cls: 'sl-notes-editor-title', text: tr('Scene notes') });
         const openBtn = header.createEl('button', {
             cls: 'clickable-icon sl-notes-open-btn',
-            attr: { title: 'Open notes file in separate tab', 'aria-label': 'Open notes file' },
+            attr: { title: tr('Open notes file in separate tab'), 'aria-label': tr('Open notes file') },
         });
         setIcon(openBtn, 'file-text');
         openBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -72,7 +73,7 @@ export class NotesView extends ItemView {
 
         // Empty state
         this.emptyEl = container.createDiv('sl-scene-inspector-empty');
-        this.emptyEl.createEl('p', { text: 'Open a scene file to edit its notes here.' });
+        this.emptyEl.createEl('p', { text: tr('Open a scene file to edit its notes here.') });
 
         // Follow active markdown / manuscript leaves.
         this.registerEvent(
@@ -150,10 +151,10 @@ export class NotesView extends ItemView {
         if (!this.editorHost) return;
         this.editorHost.empty();
         const placeholder = this.editorHost.createDiv('sl-notes-placeholder');
-        placeholder.createEl('p', { text: 'No notes file yet.' });
+        placeholder.createEl('p', { text: tr('No notes file yet.') });
         const addBtn = placeholder.createEl('button', {
             cls: 'sl-notes-create-btn',
-            text: 'Click to add notes…',
+            text: tr('Click to add notes…'),
         });
         addBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const path = await this.sceneManager.getOrCreateSceneNotesFile(scene);

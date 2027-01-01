@@ -1,4 +1,5 @@
 import { App, Modal, Setting } from 'obsidian';
+import { tr } from '../i18n';
 
 export interface SceneFilenameSyncChange {
     currentPath: string;
@@ -17,9 +18,9 @@ export class SceneFilenameSyncModal extends Modal {
     onOpen(): void {
         const { contentEl } = this;
         contentEl.empty();
-        this.titleEl.setText('Synchronize scene filenames');
+        this.titleEl.setText(tr('Synchronize scene filenames'));
         contentEl.createEl('p', {
-            text: `${this.changes.length} scene filename${this.changes.length === 1 ? '' : 's'} will be updated from current metadata. Scene content and frontmatter will not be changed.`,
+            text: tr('{count} scene filename{s} will be updated from current metadata. Scene content and frontmatter will not be changed.', { count: this.changes.length, s: this.changes.length === 1 ? '' : 's' }),
         });
 
         const list = contentEl.createEl('ul', { cls: 'storyline-filename-sync-list' });
@@ -31,15 +32,15 @@ export class SceneFilenameSyncModal extends Modal {
         }
         if (this.changes.length > 100) {
             contentEl.createEl('p', {
-                text: `Showing the first 100 changes of ${this.changes.length}.`,
+                text: tr('Showing the first 100 changes of {count}.', { count: this.changes.length }),
                 cls: 'mod-muted',
             });
         }
 
         new Setting(contentEl)
-            .addButton(btn => btn.setButtonText('Cancel').onClick(() => this.close()))
+            .addButton(btn => btn.setButtonText(tr('Cancel')).onClick(() => this.close()))
             .addButton(btn => btn
-                .setButtonText('Synchronize filenames')
+                .setButtonText(tr('Synchronize filenames'))
                 .setCta()
                 .onClick(async () => {
                     this.close();

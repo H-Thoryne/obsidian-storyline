@@ -6,6 +6,7 @@ import { InfoPanelComponent } from '../components/InfoPanel';
 import { ManuscriptView } from './ManuscriptView';
 import { MANUSCRIPT_VIEW_TYPE, SYNOPSIS_VIEW_TYPE } from '../constants';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Standalone Synopsis view — mirrors the focused scene's `synopsis`
@@ -31,7 +32,7 @@ export class SynopsisView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'Scene synopsis';
+        return tr('Scene synopsis');
     }
 
     getIcon(): string {
@@ -49,7 +50,7 @@ export class SynopsisView extends ItemView {
         this.synopsisPanel = new InfoPanelComponent(panelEl, this.plugin, this.sceneManager, 'synopsis');
 
         this.emptyEl = container.createDiv('sl-scene-inspector-empty');
-        this.emptyEl.createEl('p', { text: 'Open a scene file to edit its synopsis here.' });
+        this.emptyEl.createEl('p', { text: tr('Open a scene file to edit its synopsis here.') });
 
         this.registerEvent(
             this.app.workspace.on('active-leaf-change', (leaf) => {

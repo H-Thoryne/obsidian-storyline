@@ -18,6 +18,7 @@ import type { SceneStatus } from '../models/Scene';
 import { makeCustomCodexCategory } from '../models/Codex';
 import type { SeriesMetadata } from '../models/StoryLineProject';
 import { App, Modal, Notice, Setting, normalizePath, stringifyYaml } from 'obsidian';
+import { tr } from '../i18n';
 
 // ────────────────────────────────────────────────────
 //  Minimal typed façades for Node fs / path
@@ -67,23 +68,23 @@ export async function pickScrivenerDestination(app: App): Promise<string | null>
         }
     }
     if (!remote || !nodePath) {
-        throw new Error('Could not access the folder dialog. Desktop only.');
+        throw new Error(tr('Could not access the folder dialog. Desktop only.'));
     }
 
     const vaultRoot = (app.vault.adapter as unknown as { getBasePath?: () => string }).getBasePath?.();
-    if (!vaultRoot) throw new Error('Could not determine the active vault folder.');
+    if (!vaultRoot) throw new Error(tr('Could not determine the active vault folder.'));
 
-    new Notice('Now choose an existing destination folder inside the active vault.');
+    new Notice(tr('Now choose an existing destination folder inside the active vault.'));
     const result = await remote.dialog.showOpenDialog({
-        title: 'Choose StoryLine import destination folder',
-        message: 'Choose an existing folder inside the active vault (not the vault root).',
+        title: tr('Choose StoryLine import destination folder'),
+        message: tr('Choose an existing folder inside the active vault (not the vault root).'),
         properties: ['openDirectory'],
     });
     if (result.canceled || !result.filePaths?.length) return null;
 
     const relative = normalizePath(nodePath.relative(vaultRoot, result.filePaths[0]));
     if (!relative || relative === '.' || relative === '..' || relative.startsWith('../')) {
-        throw new Error('Choose a folder inside the active vault (not the vault root).');
+        throw new Error(tr('Choose a folder inside the active vault (not the vault root).'));
     }
     return relative;
 }
@@ -200,25 +201,25 @@ class FolderClassificationModal extends Modal {
         contentEl.empty();
         contentEl.addClass('storyline-folder-classification-modal');
 
-        contentEl.createEl('h3', { text: 'Classify Scrivener folders' });
+        contentEl.createEl('h3', { text: tr('Classify Scrivener folders') });
         contentEl.createEl('p', {
-            text: 'These folders were found in the Scrivener project but don\u2019t match a standard category. Choose how each should be imported:',
+            text: tr('These folders were found in the Scrivener project but don’t match a standard category. Choose how each should be imported:'),
             cls: 'setting-item-description',
         });
 
         const options: Record<string, string> = {
-            codex: 'Codex category',
-            notes: 'Notes',
-            research: 'Research',
-            manuscript: 'Scenes (manuscript)',
-            skip: 'Skip (don\u2019t import)',
+            codex: tr('Codex category'),
+            notes: tr('Notes'),
+            research: tr('Research'),
+            manuscript: tr('Scenes (manuscript)'),
+            skip: tr('Skip (don’t import)'),
         };
 
         for (const folder of this.folders) {
             const childCount = this.countLeafItems(folder);
             new Setting(contentEl)
                 .setName(folder.title)
-                .setDesc(`${childCount} item${childCount !== 1 ? 's' : ''}`)
+                .setDesc(tr('{childCount} item{s}', { childCount, s: childCount !== 1 ? 's' : '' }))
                 .addDropdown(dd => {
                     for (const [value, label] of Object.entries(options)) {
                         dd.addOption(value, label);
@@ -232,14 +233,14 @@ class FolderClassificationModal extends Modal {
 
         const btnRow = contentEl.createDiv({ cls: 'story-line-button-row' });
 
-        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => {
             this.resolved = true;
             this.onResult(null);
             this.close();
         });
 
-        const importBtn = btnRow.createEl('button', { text: 'Continue import', cls: 'mod-cta' });
+        const importBtn = btnRow.createEl('button', { text: tr('Continue import'), cls: 'mod-cta' });
         importBtn.addEventListener('click', () => {
             this.resolved = true;
             this.onResult(this.choices);
@@ -889,7 +890,7 @@ export class ScrivenerImporter {
         destinationRoot = this.plugin.settings.storyLineRoot,
     ): Promise<ImportResult> {
         if (!fs || !nodePath) {
-            throw new Error('Scrivener import is only available on desktop.');
+            throw new Error(tr('Scrivener import is only available on desktop.'));
         }
 
         const warnings: string[] = [];
@@ -898,15 +899,14 @@ export class ScrivenerImporter {
         const entries = fs.readdirSync(scrivPath);
         if (entries.some((f: string) => f === 'binder.scrivproj')) {
             throw new Error(
-                'This is a Scrivener 1.x (Mac) project which uses an unsupported format. '
-                + 'Please open it in Scrivener 3 and let it convert, then try importing again.',
+                tr('This is a Scrivener 1.x (Mac) project which uses an unsupported format. Please open it in Scrivener 3 and let it convert, then try importing again.'),
             );
         }
 
         // ── 1. Locate and read project.scrivx ──
         const scrivxFile = entries.find((f: string) => f.endsWith('.scrivx'));
         if (!scrivxFile) {
-            throw new Error('No .scrivx file found in the selected folder.');
+            throw new Error(tr('No .scrivx file found in the selected folder.'));
         }
         const scrivxPath = nodePath.join(scrivPath, scrivxFile);
         let scrivxContent = fs.readFileSync(scrivxPath, 'utf-8');
@@ -918,8 +918,7 @@ export class ScrivenerImporter {
                 scrivxContent = fs.readFileSync(mobPath, 'utf-8');
             } else {
                 throw new Error(
-                    'This appears to be a Scrivener iOS mobile stub with no binder data. '
-                    + 'Open it in Scrivener desktop first to sync the full project, then try again.',
+                    tr('This appears to be a Scrivener iOS mobile stub with no binder data. Open it in Scrivener desktop first to sync the full project, then try again.'),
                 );
             }
         }
@@ -937,7 +936,7 @@ export class ScrivenerImporter {
             const choices = await openFolderClassificationModal(this.app, unknownFolders);
             if (!choices) {
                 // User cancelled
-                throw new Error('Import cancelled.');
+                throw new Error(tr('Import cancelled.'));
             }
             this.applyFolderClassifications(binder, choices);
         }
@@ -992,8 +991,7 @@ export class ScrivenerImporter {
             const preview = missingContent.slice(0, 5).join(', ');
             const suffix = missingContent.length > 5 ? `, and ${missingContent.length - 5} more` : '';
             throw new Error(
-                `Import stopped: ${missingContent.length} item(s) have no content file: ${preview}${suffix}. `
-                + 'Sync or remove those items in Scrivener, then try again.',
+                tr('Import stopped: {count} item(s) have no content file: {preview}{suffix}. Sync or remove those items in Scrivener, then try again.', { count: missingContent.length, preview, suffix }),
             );
         }
 
@@ -1106,7 +1104,7 @@ export class ScrivenerImporter {
                 notesFolder: firstProject!.notesFolder,
             };
 
-            new Notice(`Creating series "${projectTitle}" with ${bookFolders.length} books…`, 3000);
+            new Notice(tr('Creating series "{projectTitle}" with {count} books…', { projectTitle, count: bookFolders.length }), 3000);
         } else {
             // ── 3b. Single-book project ──
             const project = await this.plugin.sceneManager.createProject(safeName, '', destinationRoot);
@@ -1141,7 +1139,7 @@ export class ScrivenerImporter {
 
             processed++;
             if (processed % 10 === 0) {
-                new Notice(`Importing… ${processed}/${total}`, 2000);
+                new Notice(tr('Importing… {processed}/{total}', { processed, total }), 2000);
             }
             // Allow UI to breathe
             if (processed % 5 === 0) {

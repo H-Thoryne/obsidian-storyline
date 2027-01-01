@@ -5,6 +5,7 @@ import { SeriesMetadata, deriveProjectFoldersFromFilePath } from '../models/Stor
 import type { StoryLineProject } from '../models/StoryLineProject';
 import { DEFAULT_STORYLINE_LOCALE, normalizeStoryLineLocale } from '../utils/locale';
 import { MetadataParser } from './MetadataParser';
+import { tr } from '../i18n';
 
 export interface SeriesBookSummary {
     project: StoryLineProject;
@@ -225,7 +226,7 @@ export class SeriesManager {
         if (!options.skipLinkSettings) this.checkLinkSettings();
 
         const project = this.plugin.sceneManager.activeProject;
-        if (!project) throw new Error('No active project');
+        if (!project) throw new Error(tr('No active project'));
 
         const safeName = seriesName.replace(/[\\/:*?"<>|]/g, '-');
         const seriesFolder = normalizePath(`${parentFolder}/${safeName}`);
@@ -241,8 +242,7 @@ export class SeriesManager {
         // subfolder triggers an infinite recursive move.
         if (safeName.toLowerCase() === bookBaseName.toLowerCase()) {
             throw new Error(
-                `Series name "${seriesName}" matches the current book's folder name. ` +
-                `Please choose a different series name (e.g. "${seriesName} Series").`
+                tr('Series name "{seriesName}" matches the current book\'s folder name. Please choose a different series name (e.g. "{seriesName} Series").', { seriesName })
             );
         }
 
@@ -314,7 +314,7 @@ export class SeriesManager {
             await this.plugin.sceneManager.saveProjectFrontmatter(updatedProject);
         }
 
-        new Notice(`Series "${seriesName}" created`);
+        new Notice(tr('Series "{seriesName}" created', { seriesName }));
         return seriesFolder;
     }
 
@@ -336,10 +336,10 @@ export class SeriesManager {
         if (!options.skipLinkSettings) this.checkLinkSettings();
 
         const project = this.plugin.sceneManager.activeProject;
-        if (!project) throw new Error('No active project');
+        if (!project) throw new Error(tr('No active project'));
 
         const meta = await this.loadSeriesMetadata(seriesFolder);
-        if (!meta) throw new Error('Invalid series folder — no series.json found');
+        if (!meta) throw new Error(tr('Invalid series folder — no series.json found'));
 
         const adapter = this.app.vault.adapter;
         const bookFolders = deriveProjectFoldersFromFilePath(project.filePath);
@@ -350,8 +350,7 @@ export class SeriesManager {
         // the book folder \u2014 would attempt to move the book into itself.
         if (seriesFolderName.toLowerCase() === bookBaseName.toLowerCase()) {
             throw new Error(
-                `Series folder "${seriesFolderName}" has the same name as the book folder. ` +
-                `Rename the book or the series before adding.`
+                tr('Series folder "{seriesFolderName}" has the same name as the book folder. Rename the book or the series before adding.', { seriesFolderName })
             );
         }
 
@@ -401,7 +400,7 @@ export class SeriesManager {
             await this.plugin.sceneManager.saveProjectFrontmatter(updatedProject);
         }
 
-        new Notice(`Project added to series "${meta.name}"`);
+        new Notice(tr('Project added to series "{name}"', { name: meta.name }));
     }
 
     // ── Remove from series ─────────────────────────────
@@ -412,13 +411,13 @@ export class SeriesManager {
      */
     async removeProjectFromSeries(): Promise<void> {
         const project = this.plugin.sceneManager.activeProject;
-        if (!project?.seriesId && !project?.seriesUuid) throw new Error('Project is not in a series');
+        if (!project?.seriesId && !project?.seriesUuid) throw new Error(tr('Project is not in a series'));
 
         const seriesFolder = this.plugin.sceneManager.getSeriesFolder();
-        if (!seriesFolder) throw new Error('Cannot determine series folder');
+        if (!seriesFolder) throw new Error(tr('Cannot determine series folder'));
 
         const meta = await this.loadSeriesMetadata(seriesFolder);
-        if (!meta) throw new Error('Invalid series metadata');
+        if (!meta) throw new Error(tr('Invalid series metadata'));
 
         const bookFolders = deriveProjectFoldersFromFilePath(project.filePath);
         const bookBaseName = bookFolders.baseFolder.split('/').pop() ?? '';
@@ -455,13 +454,13 @@ export class SeriesManager {
             await this.plugin.sceneManager.saveProjectFrontmatter(updatedProject);
         }
 
-        new Notice(`Project removed from series "${meta.name}"`);
+        new Notice(tr('Project removed from series "{name}"', { name: meta.name }));
     }
 
     /** Rename only the display name in series.json; folder identity is unchanged. */
     async renameSeriesName(seriesFolder: string, newName: string): Promise<void> {
         const meta = await this.loadSeriesMetadata(seriesFolder);
-        if (!meta) throw new Error('Invalid series folder — no series.json found');
+        if (!meta) throw new Error(tr('Invalid series folder — no series.json found'));
         meta.name = newName.trim();
         await this.saveSeriesMetadata(seriesFolder, meta);
     }
@@ -519,16 +518,14 @@ export class SeriesManager {
         const alwaysUpdate = vaultConfig.alwaysUpdateLinks === true;
         if (!alwaysUpdate) {
             throw new Error(
-                'Series migration requires "Automatically update internal links" to be ON.\n\n' +
-                'Go to Settings → Files & Links and enable it, then try again.'
+                tr('Series migration requires "Automatically update internal links" to be ON.\n\nGo to Settings → Files & Links and enable it, then try again.')
             );
         }
 
         const newLinkFormat = vaultConfig.newLinkFormat;
         if (newLinkFormat && newLinkFormat !== 'shortest') {
             new Notice(
-                'Tip: Setting "New link format" to "Shortest path when possible" ' +
-                'is recommended before migrating to a series.',
+                tr('Tip: Setting "New link format" to "Shortest path when possible" is recommended before migrating to a series.'),
                 8000
             );
         }
@@ -601,8 +598,7 @@ export class SeriesManager {
         if (normSource === normDest) return;
         if (normDest.startsWith(`${normSource}/`)) {
             throw new Error(
-                `Cannot move "${normSource}" into its own subfolder "${normDest}". ` +
-                `Choose a different destination name.`
+                tr('Cannot move "{normSource}" into its own subfolder "{normDest}". Choose a different destination name.', { normSource, normDest })
             );
         }
 

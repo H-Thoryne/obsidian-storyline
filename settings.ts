@@ -11,6 +11,7 @@ import * as obsidian from 'obsidian';
 import { QUOTE_STYLE_OPTIONS, SUPPORTED_STORYLINE_LOCALES, normalizeStoryLineLocale, type QuoteStyle } from './utils/locale';
 import { runAsyncCallback } from './utils/asyncCallback';
 import { applyStaticStyleClasses } from './utils/staticStyles';
+import { setUiLanguage, tr, UI_LANGUAGE_OPTIONS, UiLanguageSetting, trCapitalized } from './i18n';
 
 export interface CodexVisualGroup {
     id: string;
@@ -519,7 +520,7 @@ export function resolveStickyNoteColors(settings: {
         const final = (settings.stickyNoteHue === 0 && settings.stickyNoteSaturation === 0 && settings.stickyNoteLightness === 0)
             ? overridden
             : adjustHSL(overridden, settings.stickyNoteHue, settings.stickyNoteSaturation, settings.stickyNoteLightness);
-        return { label: STICKY_NOTE_COLOR_NAMES[i], color: final };
+        return { label: tr(STICKY_NOTE_COLOR_NAMES[i]), color: final };
     });
 }
 
@@ -641,6 +642,8 @@ export interface SceneCardsSettings {
     characterSortBy: 'name' | 'modified' | 'created' | 'role' | 'manual';
     /** Hide field-completion indicators on character overview cards. */
     hideCharacterCompletionBar: boolean;
+    /** Interface language; 'auto' follows Obsidian. */
+    interfaceLanguage: UiLanguageSetting;
     autoOpenNavigator: boolean;
     /** Open selected scene details in the right sidebar instead of the current view's inspector. */
     showSceneDetailsInSidebar: boolean;
@@ -1039,6 +1042,7 @@ export const DEFAULT_SETTINGS: SceneCardsSettings = {
     researchActiveType: null,
     characterSortBy: 'name',
     hideCharacterCompletionBar: true,
+    interfaceLanguage: 'auto',
     autoOpenNavigator: true,
     showSceneDetailsInSidebar: true,
     showNotesInKanban: false,
@@ -1189,8 +1193,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
     }> {
         return [
             {
-                name: 'StoryLine settings',
-                desc: 'Display, writing, project, export, and advanced settings.',
+                name: tr('StoryLine settings'),
+                desc: tr('Display, writing, project, export, and advanced settings.'),
                 render: (setting) => {
                     setting.settingEl.addClass('story-line-declarative-settings-host');
                     setting.settingEl.empty();
@@ -1210,15 +1214,33 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const createSettingsSection = (title: string, open = false): HTMLElement => {
             const details = containerEl.createEl('details', { cls: 'story-line-settings-section' });
             details.open = open;
-            details.createEl('summary', { text: title });
+            details.dataset.section = title;
+            details.createEl('summary', { text: tr(title) });
             return details.createDiv('story-line-settings-section-body');
         };
 
         const generalBody = createSettingsSection('General');
 
         new Setting(generalBody)
-            .setName('Root folder')
-            .setDesc('Root folder for all StoryLine projects in your vault')
+            .setName(tr('Interface language'))
+            .setDesc(tr('Language of the StoryLine interface. Your notes and exported files are not translated. Command names update after you restart Obsidian.'))
+            .addDropdown(dropdown => {
+                dropdown.addOption('auto', tr('Same as Obsidian'));
+                for (const option of UI_LANGUAGE_OPTIONS) dropdown.addOption(option.value, option.label);
+                dropdown.setValue(this.plugin.settings.interfaceLanguage).onChange(async (value) => {
+                    this.plugin.settings.interfaceLanguage = value as UiLanguageSetting;
+                    setUiLanguage(value);
+                    await this.plugin.saveSettings();
+                    await this.plugin.refreshOpenViews();
+                    this.refreshSettingsView();
+                    const general = this.containerEl.querySelector<HTMLDetailsElement>('.story-line-settings-section[data-section="General"]');
+                    if (general) general.open = true;
+                });
+            });
+
+        new Setting(generalBody)
+            .setName(tr('Root folder'))
+            .setDesc(tr('Root folder for all StoryLine projects in your vault'))
             .addText(text => text
                 .setPlaceholder('StoryLine')
                 .setValue(this.plugin.settings.storyLineRoot)
@@ -1228,8 +1250,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                         }));
 
         new Setting(generalBody)
-            .setName('Auto-open navigator')
-            .setDesc('Automatically open the StoryLine navigator sidebar when a project loads')
+            .setName(tr('Auto-open navigator'))
+            .setDesc(tr('Automatically open the StoryLine navigator sidebar when a project loads'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.autoOpenNavigator ?? true)
                 .onChange(async (value) => {
@@ -1238,8 +1260,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                         }));
 
         new Setting(generalBody)
-            .setName('Show scene details in right sidebar')
-            .setDesc('When enabled, selecting a scene opens its details in the right sidebar. Turn this off to use the inspector inside the current view.')
+            .setName(tr('Show scene details in right sidebar'))
+            .setDesc(tr('When enabled, selecting a scene opens its details in the right sidebar. Turn this off to use the inspector inside the current view.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showSceneDetailsInSidebar ?? true)
                 .onChange(async (value) => {
@@ -1248,8 +1270,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(generalBody)
-            .setName('Hide character completion bars')
-            .setDesc('Hide the field-completion indicator on character overview cards.')
+            .setName(tr('Hide character completion bars'))
+            .setDesc(tr('Hide the field-completion indicator on character overview cards.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.hideCharacterCompletionBar ?? true)
                 .onChange(async (value) => {
@@ -1258,8 +1280,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(generalBody)
-            .setName('Open entities in StoryLine view from file explorer')
-            .setDesc('Clicking a character, location or Codex file in the file explorer opens its matching StoryLine view. Ctrl/Cmd-click, middle-click and modified clicks still open the raw file.')
+            .setName(tr('Open entities in StoryLine view from file explorer'))
+            .setDesc(tr('Clicking a character, location or Codex file in the file explorer opens its matching StoryLine view. Ctrl/Cmd-click, middle-click and modified clicks still open the raw file.'))
             .addToggle(toggle => toggle
                 .setValue(!!this.plugin.settings.openEntitiesInStoryLineView)
                 .onChange(async (value) => {
@@ -1269,8 +1291,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         const frontmatterSettings: Setting[] = [];
         frontmatterSettings.push(new Setting(generalBody)
-            .setName('Hide frontmatter in scene files')
-            .setDesc('Hide the properties/frontmatter block in direct StoryLine scene editors. Your global Obsidian "properties in document" setting is left untouched.')
+            .setName(tr('Hide frontmatter in scene files'))
+            .setDesc(tr('Hide the properties/frontmatter block in direct StoryLine scene editors. Your global Obsidian "properties in document" setting is left untouched.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.hideFrontmatter)
                 .onChange(async (value) => {
@@ -1281,8 +1303,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 })));
 
         frontmatterSettings.push(new Setting(generalBody)
-            .setName('Hide frontmatter in manuscript view')
-            .setDesc('Hide the properties/frontmatter block in scene editors embedded in manuscript view. This does not change the scene file or Obsidian\'s global properties setting.')
+            .setName(tr('Hide frontmatter in manuscript view'))
+            .setDesc(tr('Hide the properties/frontmatter block in scene editors embedded in manuscript view. This does not change the scene file or Obsidian\'s global properties setting.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.hideFrontmatterInManuscript)
                 .onChange(async (value) => {
@@ -1296,8 +1318,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         }
 
         new Setting(generalBody)
-            .setName('Hide "StoryLine" title above view tabs')
-            .setDesc('Saves ~30–45px of vertical space at the top of every StoryLine view. The view-switcher tabs and project name still appear; only the duplicated "StoryLine" header is removed.')
+            .setName(tr('Hide "StoryLine" title above view tabs'))
+            .setDesc(tr('Saves ~30–45px of vertical space at the top of every StoryLine view. The view-switcher tabs and project name still appear; only the duplicated "StoryLine" header is removed.'))
             .addToggle(toggle => toggle
                 .setValue(!!this.plugin.settings.hideToolbarTitle)
                 .onChange(async (value) => {
@@ -1307,8 +1329,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(generalBody)
-            .setName('Collapse view-tab labels when toolbar is narrow')
-            .setDesc('When the StoryLine toolbar is too narrow to fit every view-tab label, show only the icon (corkboard, timeline, etc.). Disable to always show both icon and text — the labels will wrap or be clipped if the toolbar is small.')
+            .setName(tr('Collapse view-tab labels when toolbar is narrow'))
+            .setDesc(tr('When the StoryLine toolbar is too narrow to fit every view-tab label, show only the icon (corkboard, timeline, etc.). Disable to always show both icon and text — the labels will wrap or be clipped if the toolbar is small.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.autoHideViewLabels !== false)
                 .onChange(async (value) => {
@@ -1318,12 +1340,12 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(generalBody)
-            .setName('Default section state')
-            .setDesc('Choose whether character, location, Codex, and stats sections start expanded, collapsed, or remember their last state.')
+            .setName(tr('Default section state'))
+            .setDesc(tr('Choose whether character, location, Codex, and stats sections start expanded, collapsed, or remember their last state.'))
             .addDropdown(dropdown => {
-                dropdown.addOption('expanded', 'Expanded');
-                dropdown.addOption('collapsed', 'Collapsed');
-                dropdown.addOption('remember', 'Remember last state');
+                dropdown.addOption('expanded', tr('Expanded'));
+                dropdown.addOption('collapsed', tr('Collapsed'));
+                dropdown.addOption('remember', tr('Remember last state'));
                 dropdown.setValue(this.plugin.settings.sectionDefaultState ?? 'expanded');
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.sectionDefaultState = value as SectionDefaultState;
@@ -1334,8 +1356,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const sceneBody = createSettingsSection('Writing', true);
 
         new Setting(sceneBody)
-            .setName('Default status')
-            .setDesc('Status for newly created scenes')
+            .setName(tr('Default status'))
+            .setDesc(tr('Status for newly created scenes'))
             .addDropdown(dropdown => {
                 const statuses = getStatusOrder();
                 const cfg = getStatusConfig();
@@ -1350,8 +1372,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(sceneBody)
-            .setName('Auto-generate sequence')
-            .setDesc('Automatically assign sequence numbers to new scenes')
+            .setName(tr('Auto-generate sequence'))
+            .setDesc(tr('Automatically assign sequence numbers to new scenes'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.autoGenerateSequence)
                 .onChange((value) => runAsyncCallback(async () => {
@@ -1360,8 +1382,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 })));
 
         new Setting(sceneBody)
-            .setName('Target word count')
-            .setDesc('Default target word count per scene')
+            .setName(tr('Target word count'))
+            .setDesc(tr('Default target word count per scene'))
             .addText(text => text
                 .setPlaceholder('800')
                 .setValue(String(this.plugin.settings.defaultTargetWordCount))
@@ -1371,7 +1393,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         // ── Built-in Status Colors ──
-        new Setting(sceneBody).setName('Built-in status colors').setHeading();
+        new Setting(sceneBody).setName(tr('Built-in status colors')).setHeading();
         const statusColorInputs = new Map<BuiltinSceneStatus, HTMLInputElement>();
         for (const status of BUILTIN_STATUS_ORDER as BuiltinSceneStatus[]) {
             const config = getStatusConfig()[status];
@@ -1392,8 +1414,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             }));
         }
         new Setting(sceneBody)
-            .setName('Reset built-in status colors')
-            .addButton(button => button.setButtonText('Reset').onClick(async () => {
+            .setName(tr('Reset built-in status colors'))
+            .addButton(button => button.setButtonText(tr('Reset')).onClick(async () => {
                 this.plugin.settings.statusColors = {};
                 registerBuiltinStatusColors({});
                 for (const [status, picker] of statusColorInputs) {
@@ -1404,10 +1426,10 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             }));
 
         // ── Custom Statuses ──
-        new Setting(sceneBody).setName('Custom statuses').setHeading();
+        new Setting(sceneBody).setName(tr('Custom statuses')).setHeading();
         sceneBody.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Add custom scene statuses after the built-in six (idea — final). Useful for editorial workflows like "sent to team", "waiting", "published", etc.'
+            text: tr('Add custom scene statuses after the built-in six (idea — final). Useful for editorial workflows like "sent to team", "waiting", "published", etc.')
         });
 
         const customStatusList = sceneBody.createDiv('sl-custom-status-list');
@@ -1415,7 +1437,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             customStatusList.empty();
             const defs = this.plugin.settings.customStatuses || [];
             if (defs.length === 0) {
-                customStatusList.createEl('p', { cls: 'setting-item-description', text: 'No custom statuses defined.' });
+                customStatusList.createEl('p', { cls: 'setting-item-description', text: tr('No custom statuses defined.') });
             }
             for (let i = 0; i < defs.length; i++) {
                 const def = defs[i];
@@ -1432,7 +1454,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
                 const labelInput = row.createEl('input', { type: 'text', value: def.label });
-                labelInput.placeholder = 'Label';
+                labelInput.placeholder = tr('Label');
                 applyStaticStyleClasses(labelInput, [{ property: "flex", className: "sl-generated-style-flex-1" }]);
                 labelInput.addEventListener('change',  () => runAsyncCallback(async () => {
                     def.label = labelInput.value.trim() || def.id;
@@ -1444,7 +1466,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 applyStaticStyleClasses(writtenLabel, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "gap", className: "sl-generated-style-gap-4px" }, { property: "font-size", className: "sl-generated-style-font-size-12px" }, { property: "white-space", className: "sl-generated-style-white-space-nowrap" }]);
                 const writtenCheckbox = writtenLabel.createEl('input', { type: 'checkbox' });
                 writtenCheckbox.checked = def.countsAsWritten === true;
-                writtenLabel.createSpan({ text: 'Counts as written' });
+                writtenLabel.createSpan({ text: tr('Counts as written') });
                 writtenCheckbox.addEventListener('change',  () => runAsyncCallback(async () => {
                     def.countsAsWritten = writtenCheckbox.checked;
                     registerCustomStatuses(this.plugin.settings.customStatuses);
@@ -1464,14 +1486,14 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         renderCustomStatusList();
 
         new Setting(sceneBody)
-            .setName('Add custom status')
-            .setDesc('Enter a name for the new status (e.g. "sent to team")')
+            .setName(tr('Add custom status'))
+            .setDesc(tr('Enter a name for the new status (e.g. "sent to team")'))
             .addText(text => {
-                text.setPlaceholder('Status name…');
+                text.setPlaceholder(tr('Status name…'));
                 (text.inputEl as unknown as Record<string, unknown>)._ref = text;
             })
             .addButton(btn => {
-                btn.setButtonText('Add').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add')).setCta().onClick(async () => {
                     const input = btn.buttonEl.parentElement?.parentElement?.querySelector('input[type="text"]') as HTMLInputElement;
                     const name = input?.value?.trim();
                     if (!name) return;
@@ -1479,7 +1501,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                     if (!id) return;
                     const existing = getStatusOrder();
                     if (existing.includes(id)) {
-                        new (obsidian as unknown as { Notice: new (msg: string) => void }).Notice(`Status "${id}" already exists.`);
+                        new (obsidian as unknown as { Notice: new (msg: string) => void }).Notice(tr('Status "{id}" already exists.', { id }));
                         return;
                     }
                     if (!this.plugin.settings.customStatuses) this.plugin.settings.customStatuses = [];
@@ -1500,18 +1522,18 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const displayBody = createSettingsSection('Display & navigation');
 
         new Setting(displayBody)
-            .setName('Default view')
-            .setDesc('Which view to open by default')
+            .setName(tr('Default view'))
+            .setDesc(tr('Which view to open by default'))
             .addDropdown(dropdown => {
-                dropdown.addOption('board', 'Board');
-                dropdown.addOption('manuscript', 'Manuscript');
-                dropdown.addOption('plotgrid', 'Plotgrid');
-                dropdown.addOption('timeline', 'Timeline');
-                dropdown.addOption('storyline', 'Plotlines');
-                dropdown.addOption('codex', 'Codex');
-                dropdown.addOption('character', 'Characters');
-                dropdown.addOption('location', 'Locations');
-                dropdown.addOption('stats', 'Statistics');
+                dropdown.addOption('board', tr('Board'));
+                dropdown.addOption('manuscript', tr('Manuscript'));
+                dropdown.addOption('plotgrid', tr('Plotgrid'));
+                dropdown.addOption('timeline', tr('Timeline'));
+                dropdown.addOption('storyline', tr('Plotlines'));
+                dropdown.addOption('codex', tr('Codex'));
+                dropdown.addOption('character', tr('Characters'));
+                dropdown.addOption('location', tr('Locations'));
+                dropdown.addOption('stats', tr('Statistics'));
                 dropdown.setValue(this.plugin.settings.defaultView);
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.defaultView = value as ViewType;
@@ -1520,11 +1542,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(displayBody)
-            .setName('Default board mode')
-            .setDesc('Which sub-view opens first inside board')
+            .setName(tr('Default board mode'))
+            .setDesc(tr('Which sub-view opens first inside board'))
             .addDropdown(dropdown => {
-                dropdown.addOption('corkboard', 'Corkboard');
-                dropdown.addOption('kanban', 'Kanban');
+                dropdown.addOption('corkboard', tr('Corkboard'));
+                dropdown.addOption('kanban', tr('Kanban'));
                 dropdown.setValue(this.plugin.settings.defaultBoardMode || 'corkboard');
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.defaultBoardMode = value as 'corkboard' | 'kanban';
@@ -1534,14 +1556,14 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(displayBody)
-            .setName('Color coding')
-            .setDesc('How to color-code scene cards')
+            .setName(tr('Color coding'))
+            .setDesc(tr('How to color-code scene cards'))
             .addDropdown(dropdown => {
-                dropdown.addOption('status', 'By status');
-                dropdown.addOption('pov', 'By pov character');
-                dropdown.addOption('emotion', 'By emotion');
-                dropdown.addOption('act', 'By act');
-                dropdown.addOption('tag', 'By tag / plotline');
+                dropdown.addOption('status', tr('By status'));
+                dropdown.addOption('pov', tr('By pov character'));
+                dropdown.addOption('emotion', tr('By emotion'));
+                dropdown.addOption('act', tr('By act'));
+                dropdown.addOption('tag', tr('By tag / plotline'));
                 dropdown.setValue(this.plugin.settings.colorCoding);
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.colorCoding = value as ColorCodingMode;
@@ -1550,8 +1572,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(displayBody)
-            .setName('Show notes in kanban')
-            .setDesc('When enabled, corkboard notes are also visible in kanban columns')
+            .setName(tr('Show notes in kanban'))
+            .setDesc(tr('When enabled, corkboard notes are also visible in kanban columns'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showNotesInKanban ?? false)
                 .onChange(async (value) => {
@@ -1561,8 +1583,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Virtualize kanban columns')
-            .setDesc('Render only visible cards in large columns. Turn this off to render every card if dragging causes unexpected scrolling.')
+            .setName(tr('Virtualize kanban columns'))
+            .setDesc(tr('Render only visible cards in large columns. Turn this off to render every card if dragging causes unexpected scrolling.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.virtualizeKanbanColumns !== false)
                 .onChange(async (value) => {
@@ -1572,8 +1594,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Show scenes in corkboard')
-            .setDesc('When enabled, scene cards are visible on the corkboard alongside notes')
+            .setName(tr('Show scenes in corkboard'))
+            .setDesc(tr('When enabled, scene cards are visible on the corkboard alongside notes'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showScenesInCorkboard ?? true)
                 .onChange(async (value) => {
@@ -1583,8 +1605,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Show word counts')
-            .setDesc('Display word counts on scene cards')
+            .setName(tr('Show word counts'))
+            .setDesc(tr('Display word counts on scene cards'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showWordCounts)
                 .onChange(async (value) => {
@@ -1593,8 +1615,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Exclude arc points from word count')
-            .setDesc('When enabled, scenes marked as arc points are excluded from aggregate word counts in stats and the manuscript footer')
+            .setName(tr('Exclude arc points from word count'))
+            .setDesc(tr('When enabled, scenes marked as arc points are excluded from aggregate word counts in stats and the manuscript footer'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.excludeArcAnchorFromWordcount ?? true)
                 .onChange(async (value) => {
@@ -1604,8 +1626,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Exclude arc points from plot warnings')
-            .setDesc('When enabled, arc point scenes are omitted from statistics plot warnings. This does not affect word counts or exports.')
+            .setName(tr('Exclude arc points from plot warnings'))
+            .setDesc(tr('When enabled, arc point scenes are omitted from statistics plot warnings. This does not affect word counts or exports.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.excludeArcPointsFromWarnings ?? true)
                 .onChange(async (value) => {
@@ -1615,8 +1637,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Show scene number on cards')
-            .setDesc('Display the sequence number badge in the card header')
+            .setName(tr('Show scene number on cards'))
+            .setDesc(tr('Display the sequence number badge in the card header'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showSceneNumberOnCards ?? true)
                 .onChange(async (value) => {
@@ -1626,8 +1648,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Compact card view')
-            .setDesc('Show less detail on scene cards')
+            .setName(tr('Compact card view'))
+            .setDesc(tr('Show less detail on scene cards'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.compactCardView)
                 .onChange(async (value) => {
@@ -1636,13 +1658,13 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Scene card preview text')
-            .setDesc('Show a short preview beneath each scene card title')
+            .setName(tr('Scene card preview text'))
+            .setDesc(tr('Show a short preview beneath each scene card title'))
             .addDropdown(dd => dd
-                .addOption('none', 'None')
-                .addOption('synopsis', 'Synopsis')
-                .addOption('body', 'First lines of draft')
-                .addOption('conflict', 'Conflict')
+                .addOption('none', tr('None'))
+                .addOption('synopsis', tr('Synopsis'))
+                .addOption('body', tr('First lines of draft'))
+                .addOption('conflict', tr('Conflict'))
                 .setValue(this.plugin.settings.cardPreviewSource || 'none')
                 .onChange(async (value) => {
                     this.plugin.settings.cardPreviewSource = value as 'none' | 'synopsis' | 'body' | 'conflict';
@@ -1651,8 +1673,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(displayBody)
-            .setName('Formatting toolbar')
-            .setDesc('Show a formatting toolbar in scene editors when the editing toolbar plugin is not installed')
+            .setName(tr('Formatting toolbar'))
+            .setDesc(tr('Show a formatting toolbar in scene editors when the editing toolbar plugin is not installed'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showFormattingToolbar)
                 .onChange(async (value) => {
@@ -1661,7 +1683,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         const imageDetails = displayBody.createEl('details', { cls: 'story-line-color-section' });
-        imageDetails.createEl('summary', { text: 'Image & frame sizes' });
+        imageDetails.createEl('summary', { text: tr('Image & frame sizes') });
         const imageBody = imageDetails.createDiv();
         applyStaticStyleClasses(imageBody, [{ property: "padding", className: "sl-generated-style-padding-8px-0" }]);
 
@@ -1693,8 +1715,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         numberSetting(
             imageBody,
-            'Character card portrait size',
-            'Size in px for the circular portrait on character cards (default 64).',
+            tr('Character card portrait size'),
+            tr('Size in px for the circular portrait on character cards (default 64).'),
             this.plugin.settings.characterCardPortraitSize,
             32,
             200,
@@ -1704,8 +1726,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         numberSetting(
             imageBody,
-            'Character detail portrait size',
-            'Size in px for the large character portrait in detail view (default 96).',
+            tr('Character detail portrait size'),
+            tr('Size in px for the large character portrait in detail view (default 96).'),
             this.plugin.settings.characterDetailPortraitSize,
             48,
             320,
@@ -1715,8 +1737,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         numberSetting(
             imageBody,
-            'Location tree thumbnail size',
-            'Size in px for location/world thumbnails in the tree (default 20).',
+            tr('Location tree thumbnail size'),
+            tr('Size in px for location/world thumbnails in the tree (default 20).'),
             this.plugin.settings.locationTreeThumbSize,
             12,
             80,
@@ -1726,8 +1748,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         numberSetting(
             imageBody,
-            'Location detail image width',
-            'Width in px for location detail image frame (default 120).',
+            tr('Location detail image width'),
+            tr('Width in px for location detail image frame (default 120).'),
             this.plugin.settings.locationDetailPortraitWidth,
             64,
             480,
@@ -1737,8 +1759,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         numberSetting(
             imageBody,
-            'Location detail image height',
-            'Height in px for location detail image frame (default 80).',
+            tr('Location detail image height'),
+            tr('Height in px for location detail image frame (default 80).'),
             this.plugin.settings.locationDetailPortraitHeight,
             48,
             360,
@@ -1747,10 +1769,10 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         );
 
         new Setting(imageBody)
-            .setName('Reset image sizes')
-            .setDesc('Restore all image/frame sizes to default values.')
+            .setName(tr('Reset image sizes'))
+            .setDesc(tr('Restore all image/frame sizes to default values.'))
             .addButton(btn => btn
-                .setButtonText('Reset to defaults')
+                .setButtonText(tr('Reset to defaults'))
                 .onClick(async () => {
                     this.plugin.settings.characterCardPortraitSize = DEFAULT_SETTINGS.characterCardPortraitSize;
                     this.plugin.settings.characterDetailPortraitSize = DEFAULT_SETTINGS.characterDetailPortraitSize;
@@ -1765,7 +1787,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         const locTypesDesc = locationsBody.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Add your own location types (e.g. Planet, star system, galaxy, dimension) — they appear in the type dropdown alongside the built-in options.',
+            text: tr('Add your own location types (e.g. Planet, star system, galaxy, dimension) — they appear in the type dropdown alongside the built-in options.'),
         });
         applyStaticStyleClasses(locTypesDesc, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-8px" }]);
 
@@ -1780,7 +1802,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                     .setName(t)
                     .addButton(btn => btn
                         .setIcon('trash')
-                        .setTooltip('Remove')
+                        .setTooltip(tr('Remove'))
                         .onClick(async () => {
                             const list = (this.plugin.settings.customLocationTypes ?? [])
                                 .filter(x => x !== t);
@@ -1794,12 +1816,12 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             let pending = '';
             new Setting(locationsBody)
                 .setClass('sl-custom-loc-type-row')
-                .setName('Add new type')
+                .setName(tr('Add new type'))
                 .addText(text => text
-                    .setPlaceholder('E.g. Planet')
+                    .setPlaceholder(tr('E.g. Planet'))
                     .onChange(v => (pending = v)))
                 .addButton(btn => btn
-                    .setButtonText('Add')
+                    .setButtonText(tr('Add'))
                     .setCta()
                     .onClick(async () => {
                         const trimmed = pending.trim();
@@ -1819,8 +1841,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const writingBody = sceneBody;
 
         new Setting(writingBody)
-            .setName('Daily word goal')
-            .setDesc('Target number of words per day (shown in stats view)')
+            .setName(tr('Daily word goal'))
+            .setDesc(tr('Target number of words per day (shown in stats view)'))
             .addText(text => text
                 .setPlaceholder('1000')
                 .setValue(String(this.plugin.settings.dailyWordGoal))
@@ -1830,8 +1852,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Daily character goal')
-            .setDesc('Optional target number of characters per day; leave blank to disable')
+            .setName(tr('Daily character goal'))
+            .setDesc(tr('Optional target number of characters per day; leave blank to disable'))
             .addText(text => {
                 text.inputEl.type = 'number';
                 text.inputEl.min = '1';
@@ -1845,8 +1867,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(writingBody)
-            .setName('Weekly word goal')
-            .setDesc('Target number of words per week (monday — today, shown in stats view)')
+            .setName(tr('Weekly word goal'))
+            .setDesc(tr('Target number of words per week (monday — today, shown in stats view)'))
             .addText(text => text
                 .setPlaceholder('7000')
                 .setValue(String(this.plugin.settings.weeklyWordGoal))
@@ -1856,8 +1878,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Weekly character goal')
-            .setDesc('Optional target number of characters per week; leave blank to disable')
+            .setName(tr('Weekly character goal'))
+            .setDesc(tr('Optional target number of characters per week; leave blank to disable'))
             .addText(text => {
                 text.inputEl.type = 'number';
                 text.inputEl.min = '1';
@@ -1871,8 +1893,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(writingBody)
-            .setName('Monthly word goal')
-            .setDesc('Target number of words for the current calendar month (shown in stats view)')
+            .setName(tr('Monthly word goal'))
+            .setDesc(tr('Target number of words for the current calendar month (shown in stats view)'))
             .addText(text => text
                 .setPlaceholder('30000')
                 .setValue(String(this.plugin.settings.monthlyWordGoal))
@@ -1882,8 +1904,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Monthly character goal')
-            .setDesc('Optional target number of characters per calendar month; leave blank to disable')
+            .setName(tr('Monthly character goal'))
+            .setDesc(tr('Optional target number of characters per calendar month; leave blank to disable'))
             .addText(text => {
                 text.inputEl.type = 'number';
                 text.inputEl.min = '1';
@@ -1897,8 +1919,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(writingBody)
-            .setName('Project word goal')
-            .setDesc('Target total words for the active project (shown in stats view)')
+            .setName(tr('Project word goal'))
+            .setDesc(tr('Target total words for the active project (shown in stats view)'))
             .addText(text => text
                 .setPlaceholder('80000')
                 .setValue(String(this.plugin.settings.projectWordGoal))
@@ -1908,8 +1930,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Project character goal')
-            .setDesc('Optional target total characters for the active project; leave blank to disable')
+            .setName(tr('Project character goal'))
+            .setDesc(tr('Optional target total characters for the active project; leave blank to disable'))
             .addText(text => {
                 text.inputEl.type = 'number';
                 text.inputEl.min = '1';
@@ -1924,8 +1946,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         const deadline = this.plugin.writingTracker.getProjectDeadline();
         new Setting(writingBody)
-            .setName('Project deadline')
-            .setDesc('Optional deadline for the active project')
+            .setName(tr('Project deadline'))
+            .setDesc(tr('Optional deadline for the active project'))
             .addText(text => {
                 text.inputEl.type = 'date';
                 text.setValue(deadline.deadline);
@@ -1937,8 +1959,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         new Setting(writingBody)
-            .setName('Include weekends before deadline')
-            .setDesc('Count saturdays and sundays as available writing days')
+            .setName(tr('Include weekends before deadline'))
+            .setDesc(tr('Count saturdays and sundays as available writing days'))
             .addToggle(toggle => toggle
                 .setValue(deadline.includeWeekends)
                 .onChange(async value => {
@@ -1948,8 +1970,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Sprint end sound')
-            .setDesc('Play a chime when the writing sprint timer reaches zero')
+            .setName(tr('Sprint end sound'))
+            .setDesc(tr('Play a chime when the writing sprint timer reaches zero'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.sprintEndSound)
                 .onChange(async (value) => {
@@ -1958,8 +1980,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Write scene references as wikilinks')
-            .setDesc('Issue #73 — when on, scene fields like pov, location, characters, setup_scenes and payoff_scenes are stored as Obsidian [[wikilinks]] so they auto-update on rename. Existing plain-text values keep working.')
+            .setName(tr('Write scene references as wikilinks'))
+            .setDesc(tr('Issue #73 — when on, scene fields like pov, location, characters, setup_scenes and payoff_scenes are stored as Obsidian [[wikilinks]] so they auto-update on rename. Existing plain-text values keep working.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.writeFieldsAsWikilinks !== false)
                 .onChange(async (value) => {
@@ -1968,8 +1990,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Sort suggestions by frequency')
-            .setDesc('When on, character and location suggestions in the scene inspector are sorted by how often they appear across scenes (most used first), then alphabetically. Off = alphabetical only. (Issue #238 feedback.)')
+            .setName(tr('Sort suggestions by frequency'))
+            .setDesc(tr('When on, character and location suggestions in the scene inspector are sorted by how often they appear across scenes (most used first), then alphabetically. Off = alphabetical only. (Issue #238 feedback.)'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.sortByFrequency === true)
                 .onChange(async (value) => {
@@ -1978,8 +2000,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Mirror custom fields to top-level YAML')
-            .setDesc('Issue #71 — when on, universal field values are also written as top-level YAML keys (using each template\'s "top-level key") so they show up in Obsidian properties, bases, and dataview. Reserved StoryLine keys are skipped automatically.')
+            .setName(tr('Mirror custom fields to top-level YAML'))
+            .setDesc(tr('Issue #71 — when on, universal field values are also written as top-level YAML keys (using each template\'s "top-level key") so they show up in Obsidian properties, bases, and dataview. Reserved StoryLine keys are skipped automatically.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.universalFieldsMirrorTopLevel !== false)
                 .onChange(async (value) => {
@@ -1998,11 +2020,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // ── Count unit (words vs characters) ──
         new Setting(writingBody)
-            .setName('Count unit for scene lengths')
-            .setDesc('Choose words or characters for scene lengths and stats goal/history displays. Character goals are separate and are never converted from word goals.')
+            .setName(tr('Count unit for scene lengths'))
+            .setDesc(tr('Choose words or characters for scene lengths and stats goal/history displays. Character goals are separate and are never converted from word goals.'))
             .addDropdown(dropdown => {
-                dropdown.addOption('words', 'Words');
-                dropdown.addOption('chars', 'Characters');
+                dropdown.addOption('words', tr('Words'));
+                dropdown.addOption('chars', trCapitalized('characters'));
                 dropdown.setValue(this.plugin.settings.countUnit === 'chars' ? 'chars' : 'words');
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.countUnit = value as 'words' | 'chars';
@@ -2011,14 +2033,14 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 });
             });
 
-        new Setting(writingBody).setName('Indents').setHeading();
+        new Setting(writingBody).setName(tr('Indents')).setHeading();
 
         const indentWidthPresets: Array<[string, string]> = [
-            ['1em', 'Small (1em)'],
-            ['1.5em', 'Medium (1.5em)'],
-            ['2em', 'Large (2em)'],
-            ['3em', 'Extra-large (3em)'],
-            ['0.5in', 'Half inch'],
+            ['1em', tr('Small (1em)')],
+            ['1.5em', tr('Medium (1.5em)')],
+            ['2em', tr('Large (2em)')],
+            ['3em', tr('Extra-large (3em)')],
+            ['0.5in', tr('Half inch')],
         ];
         const hasPresetWidth = (width: string): boolean => indentWidthPresets.some(([value]) => value === width);
         const widthToPixels = (width: string | undefined, fallback: number): string => {
@@ -2044,8 +2066,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         };
 
         new Setting(writingBody)
-            .setName('Use custom tab indentation')
-            .setDesc('Controls Tab and Shift+Tab only. When off, Obsidian handles those keys; existing StoryLine indent markers still render, and toolbar indent commands remain available.')
+            .setName(tr('Use custom tab indentation'))
+            .setDesc(tr('Controls Tab and Shift+Tab only. When off, Obsidian handles those keys; existing StoryLine indent markers still render, and toolbar indent commands remain available.'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.manualTabIndentEnabled !== false)
                 .onChange(async value => {
@@ -2054,10 +2076,10 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Tab indent per paragraph')
+            .setName(tr('Tab indent per paragraph'))
             .addDropdown(dropdown => {
                 for (const [value, label] of indentWidthPresets) dropdown.addOption(value, label);
-                dropdown.addOption('__custom__', 'Custom (px)');
+                dropdown.addOption('__custom__', tr('Custom (px)'));
                 dropdown.setValue(hasPresetWidth(initialTabIndent) ? initialTabIndent : '__custom__');
                 dropdown.onChange(async value => {
                     setSettingHidden(tabCustomSetting, value !== '__custom__');
@@ -2074,7 +2096,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         tabCustomSetting = new Setting(writingBody)
-            .setName('Tab indent (px)')
+            .setName(tr('Tab indent (px)'))
             .addText(text => {
                 text.inputEl.type = 'number';
                 text.inputEl.min = '0';
@@ -2098,7 +2120,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         setSettingHidden(tabCustomSetting, hasPresetWidth(initialTabIndent));
 
         new Setting(writingBody)
-            .setName('Match inline spacer width to paragraph indent')
+            .setName(tr('Match inline spacer width to paragraph indent'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.inlineWidthMatchesTabIndent !== false)
                 .onChange(async value => {
@@ -2116,11 +2138,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(writingBody)
-            .setName('Inline spacer width')
+            .setName(tr('Inline spacer width'))
             .addDropdown(dropdown => {
                 inlineWidthDropdown = dropdown;
                 for (const [value, label] of indentWidthPresets) dropdown.addOption(value, label);
-                dropdown.addOption('__custom__', 'Custom (px)');
+                dropdown.addOption('__custom__', tr('Custom (px)'));
                 dropdown.setValue(hasPresetWidth(initialInlineIndent) ? initialInlineIndent : '__custom__');
                 dropdown.setDisabled(this.plugin.settings.inlineWidthMatchesTabIndent !== false);
                 dropdown.onChange(async value => {
@@ -2133,7 +2155,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
 
         inlineCustomSetting = new Setting(writingBody)
-            .setName('Inline spacer width (px)')
+            .setName(tr('Inline spacer width (px)'))
             .addText(text => {
                 inlineCustomInput = text.inputEl;
                 text.inputEl.type = 'number';
@@ -2155,10 +2177,10 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // ── Multi-language support — default project language ──
         new Setting(writingBody)
-            .setName('Default project language')
-            .setDesc('BCP-47 tag used for word counting, reading time, dialogue %, stop-word filtering and PDF line wrapping. Choose Auto-detect to infer the script from manuscript text. Existing projects that still use the old default are updated too; otherwise set per-project by editing `language:` in the project frontmatter.')
+            .setName(tr('Default project language'))
+            .setDesc(tr('BCP-47 tag used for word counting, reading time, dialogue %, stop-word filtering and PDF line wrapping. Choose Auto-detect to infer the script from manuscript text. Existing projects that still use the old default are updated too; otherwise set per-project by editing `language:` in the project frontmatter.'))
             .addDropdown(dropdown => {
-                dropdown.addOption('auto', 'Auto-detect from text');
+                dropdown.addOption('auto', tr('Auto-detect from text'));
                 for (const { code, label } of SUPPORTED_STORYLINE_LOCALES) {
                     dropdown.addOption(code, `${label} (${code})`);
                 }
@@ -2197,11 +2219,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         quoteSettings
             .addSetting(setting => {
                 setting
-                    .setName('Quotation marks')
-                    .setDesc('Quote pair inserted when you type a plain double quote in the editor. Existing text and pasted text are unchanged.')
+                    .setName(tr('Quotation marks'))
+                    .setDesc(tr('Quote pair inserted when you type a plain double quote in the editor. Existing text and pasted text are unchanged.'))
                     .addDropdown(dropdown => {
                         for (const option of QUOTE_STYLE_OPTIONS) {
-                            dropdown.addOption(option.value, option.label);
+                            dropdown.addOption(option.value, tr(option.label));
                         }
                         dropdown.setValue(this.plugin.settings.quoteStyle ?? 'straight');
                         dropdown.onChange((value) => runAsyncCallback(async () => {
@@ -2213,8 +2235,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             })
             .addSetting(setting => {
                 setting
-                    .setName('Automatic quotation marks')
-                    .setDesc('Replace typed plain double quotes with the selected quotation mark style. Disable this if another plugin should handle quotation marks.')
+                    .setName(tr('Automatic quotation marks'))
+                    .setDesc(tr('Replace typed plain double quotes with the selected quotation mark style. Disable this if another plugin should handle quotation marks.'))
                     .addToggle(toggle => toggle
                         .setValue(this.plugin.isAutomaticQuoteReplacementEnabled())
                         .onChange((value) => {
@@ -2227,8 +2249,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // in a constant to keep it out of the sentence-case UI rule's AST checks.
         const defaultSceneFmPlaceholder = ['cssclasses:', '  - fountain', ''].join('\n');
         new Setting(writingBody)
-            .setName('Default scene frontmatter')
-            .setDesc('Issue #77 — raw YAML merged into the frontmatter of every newly-created scene. Useful for companion plugins (e.g. `cssclasses: [fountain]`). StoryLine\'s own keys (type, title, act, chapter, sequence, status…) always win on conflict.')
+            .setName(tr('Default scene frontmatter'))
+            .setDesc(tr('Issue #77 — raw YAML merged into the frontmatter of every newly-created scene. Useful for companion plugins (e.g. `cssclasses: [fountain]`). StoryLine\'s own keys (type, title, act, chapter, sequence, status…) always win on conflict.'))
             .addTextArea(ta => {
                 ta.setValue(this.plugin.settings.defaultSceneFrontmatter || '')
                     .onChange((value) => runAsyncCallback(async () => {
@@ -2242,12 +2264,12 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // ── Issue #238 feedback — Default PoV character ──
         const povSetting = new Setting(writingBody)
-            .setName('Default PoV character')
-            .setDesc('Auto-assign this character as the PoV of every newly-created scene. Useful for single-POV stories so you don\'t have to pick it each time. Leave blank to choose manually. (Issue #238 feedback.)')
+            .setName(tr('Default PoV character'))
+            .setDesc(tr('Auto-assign this character as the PoV of every newly-created scene. Useful for single-POV stories so you don\'t have to pick it each time. Leave blank to choose manually. (Issue #238 feedback.)'))
         const povSelect = povSetting.controlEl.createEl('select');
         applyStaticStyleClasses(povSelect, [{ property: "width", className: "sl-generated-style-width-200px" }]);
         const noneOpt = povSelect.createEl('option', { value: '' });
-        noneOpt.text = '— None (pick manually) —';
+        noneOpt.text = tr('— None (pick manually) —');
         const characters = this.plugin.characterManager?.getAllCharacters() ?? [];
         const sortedChars = [...characters].sort((a, b) => (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
         for (const c of sortedChars) {
@@ -2261,11 +2283,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         }));
 
         new Setting(displayBody)
-            .setName('Statistics view')
-            .setDesc('Use the redesigned statistics layout or keep the original renderer')
+            .setName(tr('Statistics view'))
+            .setDesc(tr('Use the redesigned statistics layout or keep the original renderer'))
             .addDropdown(dropdown => dropdown
-                .addOption('redesigned', 'Redesigned')
-                .addOption('original', 'Original')
+                .addOption('redesigned', tr('Redesigned'))
+                .addOption('original', tr('Original'))
                 .setValue(this.plugin.settings.statsViewMode)
                 .onChange(async value => {
                     this.plugin.settings.statsViewMode = value === 'original' ? 'original' : 'redesigned';
@@ -2274,17 +2296,17 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         const focusDetails = displayBody.createEl('details', { cls: 'story-line-color-section' });
-        focusDetails.createEl('summary', { text: 'Focus mode settings' });
+        focusDetails.createEl('summary', { text: tr('Focus mode settings') });
         const focusBody = focusDetails.createDiv();
         applyStaticStyleClasses(focusBody, [{ property: "padding", className: "sl-generated-style-padding-12px-16px" }]);
 
         const focusDesc = focusBody.createDiv({ cls: 'setting-item-description' });
         applyStaticStyleClasses(focusDesc, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-16px" }]);
-        focusDesc.setText('Control how the UI changes when focus mode is enabled in manuscript view.');
+        focusDesc.setText(tr('Control how the UI changes when focus mode is enabled in manuscript view.'));
 
         new Setting(focusBody)
-            .setName('Dim surrounding text')
-            .setDesc('Keep the current paragraph at full opacity in focus mode')
+            .setName(tr('Dim surrounding text'))
+            .setDesc(tr('Keep the current paragraph at full opacity in focus mode'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.focusDimText)
                 .onChange(async value => {
@@ -2339,24 +2361,24 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // ── Environment group ──
 
         createFocusSlider(
-            focusBody, 'Darken',
-            'Darken the entire Obsidian UI (higher = darker overlay)',
+            focusBody, tr('Darken'),
+            tr('Darken the entire Obsidian UI (higher = darker overlay)'),
             this.plugin.settings.focusDarkenAmount,
             0, 100, 5, '%',
             (v) => { this.plugin.settings.focusDarkenAmount = v; },
         );
 
         createFocusSlider(
-            focusBody, 'Blur',
-            'Blur everything outside the active text area (px)',
+            focusBody, tr('Blur'),
+            tr('Blur everything outside the active text area (px)'),
             this.plugin.settings.focusBlurAmount,
             0, 20, 1, 'px',
             (v) => { this.plugin.settings.focusBlurAmount = v; },
         );
 
         createFocusSlider(
-            focusBody, 'Text opacity',
-            'Opacity of paragraphs outside the current selection',
+            focusBody, tr('Text opacity'),
+            tr('Opacity of paragraphs outside the current selection'),
             this.plugin.settings.focusTextOpacity,
             10, 90, 5, '%',
             (v) => { this.plugin.settings.focusTextOpacity = v; },
@@ -2365,7 +2387,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // Reset
         const focusResetRow = focusBody.createDiv();
         applyStaticStyleClasses(focusResetRow, [{ property: "margin-top", className: "sl-generated-style-margin-top-8px" }]);
-        const focusResetBtn = focusResetRow.createEl('button', { text: 'Reset to defaults' });
+        const focusResetBtn = focusResetRow.createEl('button', { text: tr('Reset to defaults') });
         applyStaticStyleClasses(focusResetBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-10px" }]);
         focusResetBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             this.plugin.settings.focusDarkenAmount = 40;
@@ -2379,13 +2401,13 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // ── Timeline Drag-Scroll Settings (collapsible) ──
         const tlDetails = writingBody.createEl('details', { cls: 'story-line-timeline-scroll-section' });
-        tlDetails.createEl('summary', { text: 'Timeline drag-scroll' });
+        tlDetails.createEl('summary', { text: tr('Timeline drag-scroll') });
         const tlBody = tlDetails.createDiv();
         applyStaticStyleClasses(tlBody, [{ property: "padding", className: "sl-generated-style-padding-8px-0" }]);
 
         new Setting(tlBody)
-            .setName('Scroll speed')
-            .setDesc('Pixels scrolled per animation frame while dragging near the edge (1–30).')
+            .setName(tr('Scroll speed'))
+            .setDesc(tr('Pixels scrolled per animation frame while dragging near the edge (1–30).'))
             .addSlider(slider => slider
                 .setLimits(1, 30, 1)
                 .setValue(this.plugin.settings.timelineDragScrollSpeed)
@@ -2396,8 +2418,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             );
 
         new Setting(tlBody)
-            .setName('Scroll zone')
-            .setDesc('Pixel distance from the viewport edge where drag-scrolling activates (20–200).')
+            .setName(tr('Scroll zone'))
+            .setDesc(tr('Pixel distance from the viewport edge where drag-scrolling activates (20–200).'))
             .addSlider(slider => slider
                 .setLimits(20, 200, 10)
                 .setValue(this.plugin.settings.timelineDragScrollZone)
@@ -2411,7 +2433,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // --- Tag / Plotline Colors (collapsible) ---
         const colorDetails = colorsBody.createEl('details', { cls: 'story-line-color-section' });
-        colorDetails.createEl('summary', { text: 'Plotline color scheme' });
+        colorDetails.createEl('summary', { text: tr('Plotline color scheme') });
 
         const colorBody = colorDetails.createDiv();
         applyStaticStyleClasses(colorBody, [{ property: "padding", className: "sl-generated-style-padding-8px-0" }]);
@@ -2420,8 +2442,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const projName = this.plugin.sceneManager?.activeProject?.title;
         if (projName) {
             new Setting(colorBody)
-                .setName('Use project-specific colors')
-                .setDesc(`Save color settings into "${projName}" instead of using the global defaults.`)
+                .setName(tr('Use project-specific colors'))
+                .setDesc(tr('Save color settings into "{projName}" instead of using the global defaults.', { projName }))
                 .addToggle(toggle => toggle
                     .setValue(this.plugin.settings.useProjectColors)
                     .onChange(async (value) => {
@@ -2455,7 +2477,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         const SCHEME_GROUPS: { label: string; schemes: ColorScheme[] }[] = [
             { label: 'Catppuccin', schemes: ['latte', 'frappe', 'macchiato', 'mocha'] },
-            { label: 'Moods', schemes: ['spring', 'morning', 'summer', 'dusk', 'midnight', 'autumn', 'ocean', 'forest', 'sunset', 'arctic', 'vintage', 'neon'] },
+            { label: tr('Moods'), schemes: ['spring', 'morning', 'summer', 'dusk', 'midnight', 'autumn', 'ocean', 'forest', 'sunset', 'arctic', 'vintage', 'neon'] },
             { label: '', schemes: ['custom'] },
         ];
 
@@ -2474,8 +2496,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 applyStaticStyleClasses(schemeRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "gap", className: "sl-generated-style-gap-8px" }, { property: "flex-wrap", className: "sl-generated-style-flex-wrap-wrap" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-8px" }]);
 
                 for (const scheme of group.schemes) {
-                    const label = COLOR_SCHEME_LABELS[scheme];
-                    const hintText = COLOR_SCHEME_HINTS[scheme];
+                    const label = tr(COLOR_SCHEME_LABELS[scheme]);
+                    const hintText = tr(COLOR_SCHEME_HINTS[scheme]);
                     const palette = getSchemeColors(scheme);
 
                     const card = schemeRow.createDiv();
@@ -2530,16 +2552,16 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             cls: 'setting-item-description',
         });
         applyStaticStyleClasses(helpText, [{ property: "margin-top", className: "sl-generated-style-margin-top-8px" }]);
-        helpText.textContent = 'Colors are auto-assigned to plotline tags. To override a specific tag color, use the color picker in the plotlines view.';
+        helpText.textContent = tr('Colors are auto-assigned to plotline tags. To override a specific tag color, use the color picker in the plotlines view.');
 
         const colorViews = colorBody.createEl('details', { cls: 'story-line-color-section' });
-        colorViews.createEl('summary', { text: 'Transfer plotline colors to' });
+        colorViews.createEl('summary', { text: tr('Transfer plotline colors to') });
         const colorViewOptions: { key: PlotlineColorView; label: string }[] = [
-            { key: 'plotgrid', label: 'Plot Grid' },
-            { key: 'timeline', label: 'Timeline' },
-            { key: 'inspector', label: 'Inspector' },
-            { key: 'filters', label: 'Filters' },
-            { key: 'navigator', label: 'Story Navigator' },
+            { key: 'plotgrid', label: tr('Plot Grid') },
+            { key: 'timeline', label: tr('Timeline') },
+            { key: 'inspector', label: tr('Inspector') },
+            { key: 'filters', label: tr('Filters') },
+            { key: 'navigator', label: tr('Story Navigator') },
         ];
         for (const option of colorViewOptions) {
             new Setting(colorViews)
@@ -2557,7 +2579,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // ── Plotline HSL sliders ──
         const plotSliderLabel = colorBody.createDiv();
         applyStaticStyleClasses(plotSliderLabel, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }, { property: "text-transform", className: "sl-generated-style-text-transform-uppercase" }, { property: "letter-spacing", className: "sl-generated-style-letter-spacing-0-05em" }, { property: "margin-top", className: "sl-generated-style-margin-top-12px" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
-        plotSliderLabel.textContent = 'Global adjustments';
+        plotSliderLabel.textContent = tr('Global adjustments');
 
         // Preview swatch row
         const plotPreviewRow = colorBody.createDiv();
@@ -2617,13 +2639,13 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         };
 
         const ps = this.plugin.settings;
-        createPlotSlider('Hue shift', ps.plotlineHue, -30, 30, (v) => { ps.plotlineHue = v; });
-        createPlotSlider('Saturation', ps.plotlineSaturation, -50, 50, (v) => { ps.plotlineSaturation = v; });
-        createPlotSlider('Lightness', ps.plotlineLightness, -30, 30, (v) => { ps.plotlineLightness = v; });
+        createPlotSlider(tr('Hue shift'), ps.plotlineHue, -30, 30, (v) => { ps.plotlineHue = v; });
+        createPlotSlider(tr('Saturation'), ps.plotlineSaturation, -50, 50, (v) => { ps.plotlineSaturation = v; });
+        createPlotSlider(tr('Lightness'), ps.plotlineLightness, -30, 30, (v) => { ps.plotlineLightness = v; });
 
         const plotResetRow = colorBody.createDiv();
         applyStaticStyleClasses(plotResetRow, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
-        const plotResetBtn = plotResetRow.createEl('button', { text: 'Reset adjustments' });
+        const plotResetBtn = plotResetRow.createEl('button', { text: tr('Reset adjustments') });
         applyStaticStyleClasses(plotResetBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-10px" }]);
         plotResetBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             ps.plotlineHue = 0;
@@ -2641,9 +2663,9 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             applyStaticStyleClasses(overrideSection, [{ property: "margin-top", className: "sl-generated-style-margin-top-10px" }]);
             const overrideHeader = overrideSection.createDiv();
             applyStaticStyleClasses(overrideHeader, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "gap", className: "sl-generated-style-gap-8px" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
-            overrideHeader.createSpan({ text: 'Custom overrides', cls: 'setting-item-name' });
+            overrideHeader.createSpan({ text: tr('Custom overrides'), cls: 'setting-item-name' });
 
-            const clearBtn = overrideHeader.createEl('button', { text: 'Clear all' });
+            const clearBtn = overrideHeader.createEl('button', { text: tr('Clear all') });
             applyStaticStyleClasses(clearBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-8px" }]);
             clearBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 this.plugin.settings.tagColors = {};
@@ -2658,7 +2680,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 const chip = chipRow.createSpan();
                 applyStaticStyleClasses(chip, [{ property: "padding", className: "sl-generated-style-padding-2px-8px" }, { property: "border-radius", className: "sl-generated-style-border-radius-10px" }, { property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "cursor", className: "sl-generated-style-cursor-pointer" }], { background: color, color: contrastTextColor(color) });
                 chip.textContent = tag;
-                chip.setAttribute('title', `${tag}: ${color} — click to remove`);
+                chip.setAttribute('title', tr('{tag}: {color} — click to remove', { tag, color }));
                 chip.addEventListener('click',  () => runAsyncCallback(async () => {
                     delete this.plugin.settings.tagColors[tag];
                     await this.plugin.saveSettings();
@@ -2670,7 +2692,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // --- Sticky Note Colors (collapsible) ---
         const noteColorDetails = colorsBody.createEl('details', { cls: 'story-line-color-section' });
-        noteColorDetails.createEl('summary', { text: 'Sticky note colors' });
+        noteColorDetails.createEl('summary', { text: tr('Sticky note colors') });
         const noteColorBody = noteColorDetails.createDiv();
         applyStaticStyleClasses(noteColorBody, [{ property: "padding", className: "sl-generated-style-padding-8px-0" }]);
         this.renderStickyNoteSettings(noteColorBody);
@@ -2680,38 +2702,38 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const activeProject = this.plugin.sceneManager.activeProject;
 
         new Setting(projectBody)
-            .setName('Rename book')
-            .setDesc(activeProject ? `Current: "${activeProject.title}"` : 'No active project')
+            .setName(tr('Rename book'))
+            .setDesc(activeProject ? tr('Current: "{title}"', { title: activeProject.title }) : tr('No active project'))
             .addButton(btn => btn
-                .setButtonText('Rename…')
+                .setButtonText(tr('Rename…'))
                 .setDisabled(!activeProject)
                 .onClick(() => {
                     (this.plugin.app as unknown as { commands: { executeCommandById: (id: string) => void } }).commands.executeCommandById('storyline:rename-project');
                 }));
 
         new Setting(projectBody)
-            .setName('Create series from this book')
-            .setDesc(activeProject?.seriesId || activeProject?.seriesUuid ? 'This book already belongs to a series.' : 'Wrap the current book in a new series.')
+            .setName(tr('Create series from this book'))
+            .setDesc(activeProject?.seriesId || activeProject?.seriesUuid ? tr('This book already belongs to a series.') : tr('Wrap the current book in a new series.'))
             .addButton(btn => btn
-                .setButtonText('Create series???')
+                .setButtonText(tr('Create series???'))
                 .setDisabled(!activeProject || !!activeProject.seriesId || !!activeProject.seriesUuid)
                 .onClick(() => {
                     (this.plugin.app as unknown as { commands: { executeCommandById: (id: string) => void } }).commands.executeCommandById('storyline:create-series');
                 }));
 
         new Setting(projectBody)
-            .setName('Manage series')
-            .setDesc('View, rename, and reorder books in your series.')
+            .setName(tr('Manage series'))
+            .setDesc(tr('View, rename, and reorder books in your series.'))
             .addButton(btn => btn
-                .setButtonText('Manage series???')
+                .setButtonText(tr('Manage series???'))
                 .onClick(() => {
                     (this.plugin as unknown as { openSeriesManagementModal: () => void }).openSeriesManagementModal();
                 }));
 
         const templatesBody = createSettingsSection('Templates & fields');
-        new Setting(templatesBody).setName('Scene templates').setHeading();
+        new Setting(templatesBody).setName(tr('Scene templates')).setHeading();
         templatesBody.createEl('p', {
-            text: 'Custom templates pre-fill fields and body text when creating new scenes. Built-in templates are always available.',
+            text: tr('Custom templates pre-fill fields and body text when creating new scenes. Built-in templates are always available.'),
             cls: 'setting-item-description',
         });
 
@@ -2720,7 +2742,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         new Setting(templatesBody)
             .addButton(btn => btn
-                .setButtonText('Add template')
+                .setButtonText(tr('Add template'))
                 .setCta()
                 .onClick(() => {
                     const blank: SceneTemplate = { name: '', description: '', defaultFields: {}, bodyTemplate: '' };
@@ -2731,9 +2753,9 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                     })).open();
                 }));
 
-        new Setting(templatesBody).setName('Custom scene fields').setHeading();
+        new Setting(templatesBody).setName(tr('Custom scene fields')).setHeading();
         templatesBody.createEl('p', {
-            text: 'Define your own metadata fields that appear on every scene???s inspector. Useful for story grid functions, truby aspects, beat-sheet labels, genre conventions, and any other scene tagging your method requires. Dropdown and multi-select fields can also be used to filter and group scenes on the board.',
+            text: tr('Define your own metadata fields that appear on every scene???s inspector. Useful for story grid functions, truby aspects, beat-sheet labels, genre conventions, and any other scene tagging your method requires. Dropdown and multi-select fields can also be used to filter and group scenes on the board.'),
             cls: 'setting-item-description',
         });
 
@@ -2742,7 +2764,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         new Setting(templatesBody)
             .addButton(btn => btn
-                .setButtonText('Add scene field')
+                .setButtonText(tr('Add scene field'))
                 .setCta()
                 .onClick(() => {
                     if (!this.plugin.fieldTemplates) return;
@@ -2764,13 +2786,13 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const exportBody = createSettingsSection('Export & import');
 
         new Setting(exportBody)
-            .setName('Scene separator')
-            .setDesc('Separator used between scenes in manuscript exports (Markdown, word, PDF, and HTML).')
+            .setName(tr('Scene separator'))
+            .setDesc(tr('Separator used between scenes in manuscript exports (Markdown, word, PDF, and HTML).'))
             .addDropdown(dropdown => dropdown
                 .addOptions({
-                    'blank': 'Blank Line',
+                    'blank': tr('Blank Line'),
                     'asterisks': '* * *',
-                    'custom': 'Custom Separator',
+                    'custom': tr('Custom Separator'),
                 })
                 .setValue(this.plugin.settings.exportSceneSeparatorType ?? 'blank')
                 .onChange(async (value) => {
@@ -2781,8 +2803,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         if (this.plugin.settings.exportSceneSeparatorType === 'custom') {
             new Setting(exportBody)
-                .setName('Custom separator')
-                .setDesc('Enter any UTF-8 character or text to use as a scene separator.')
+                .setName(tr('Custom separator'))
+                .setDesc(tr('Enter any UTF-8 character or text to use as a scene separator.'))
                 .addText(text => text
                     .setPlaceholder('E.g. ~ ~ ~')
                     .setValue(this.plugin.settings.exportSceneSeparatorCustom ?? '')
@@ -2804,8 +2826,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const advancedBody = createSettingsSection('Advanced');
 
         new Setting(advancedBody)
-            .setName('Enable plot hole detection')
-            .setDesc('Show warnings for potential plot holes')
+            .setName(tr('Enable plot hole detection'))
+            .setDesc(tr('Show warnings for potential plot holes'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.enablePlotHoleDetection)
                 .onChange(async (value) => {
@@ -2814,8 +2836,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(advancedBody)
-            .setName('Show warnings')
-            .setDesc('Display warning notifications')
+            .setName(tr('Show warnings'))
+            .setDesc(tr('Display warning notifications'))
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.showWarnings)
                 .onChange(async (value) => {
@@ -2825,17 +2847,17 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // --- Extra source folders (collapsible, experimental) ---
         const extraDetails = advancedBody.createEl('details', { cls: 'story-line-color-section' });
-        extraDetails.createEl('summary', { text: 'Additional source folders (experimental)' });
+        extraDetails.createEl('summary', { text: tr('Additional source folders (experimental)') });
         const extraBody = extraDetails.createDiv();
         applyStaticStyleClasses(extraBody, [{ property: "padding", className: "sl-generated-style-padding-8px-0" }]);
 
         const extraWarn = extraBody.createDiv({ cls: 'setting-item-description' });
         applyStaticStyleClasses(extraWarn, [{ property: "color", className: "sl-generated-style-color-var-text-warning-orange" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
-        extraWarn.setText('⚠ Experimental — back up your files before linking external folders. Files in linked folders may be modified when you edit entities in StoryLine.');
+        extraWarn.setText(tr('⚠ Experimental — back up your files before linking external folders. Files in linked folders may be modified when you edit entities in StoryLine.'));
 
         const extraDesc = extraBody.createDiv({ cls: 'setting-item-description' });
         applyStaticStyleClasses(extraDesc, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
-        extraDesc.setText('Point StoryLine to any folder in your vault. All .md files inside will be scanned and automatically sorted by their frontmatter type: field.');
+        extraDesc.setText(tr('Point StoryLine to any folder in your vault. All .md files inside will be scanned and automatically sorted by their frontmatter type: field.'));
 
         // Render the current list of folders
         const listContainer = extraBody.createDiv();
@@ -2870,14 +2892,14 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         const addRow = extraBody.createDiv();
         applyStaticStyleClasses(addRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "gap", className: "sl-generated-style-gap-6px" }, { property: "margin-top", className: "sl-generated-style-margin-top-8px" }]);
 
-        const folderInput = addRow.createEl('input', { type: 'text', placeholder: 'Type or browse for a folder...' });
+        const folderInput = addRow.createEl('input', { type: 'text', placeholder: tr('Type or browse for a folder...') });
         applyStaticStyleClasses(folderInput, [{ property: "flex", className: "sl-generated-style-flex-1" }]);
         folderInput.addClass('sl-folder-suggest-input');
 
         // Attach folder autocomplete
         new FolderSuggest(this.app, folderInput);
 
-        const addBtn = addRow.createEl('button', { text: 'Add', cls: 'mod-cta' });
+        const addBtn = addRow.createEl('button', { text: tr('Add'), cls: 'mod-cta' });
         applyStaticStyleClasses(addBtn, [{ property: "flex-shrink", className: "sl-generated-style-flex-shrink-0" }]);
         addBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const raw = folderInput.value.trim();
@@ -2916,7 +2938,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         ];
         const sections = Array.from(containerEl.querySelectorAll<HTMLElement>('.story-line-settings-section'));
         for (const title of sectionOrder) {
-            const section = sections.find(item => item.querySelector('summary')?.textContent === title);
+            const section = sections.find(item => item.dataset.section === title);
             if (section) containerEl.appendChild(section);
         }
     }
@@ -2940,7 +2962,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         if (combinedTags.length === 0) {
             container.createEl('p', {
-                text: 'No tags found. Create scenes with tags to assign colors here.',
+                text: tr('No tags found. Create scenes with tags to assign colors here.'),
                 cls: 'setting-item-description',
             });
             return;
@@ -2948,7 +2970,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         if (!isCustom) {
             container.createEl('p', {
-                text: 'Colors are auto-assigned from the selected scheme. Use the color picker to override individual tags.',
+                text: tr('Colors are auto-assigned from the selected scheme. Use the color picker to override individual tags.'),
                 cls: 'setting-item-description',
             });
         }
@@ -2969,11 +2991,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             nameEl.createSpan({ text: tag });
 
             if (isOverridden) {
-                s.setDesc(`Custom: ${customColor}`);
+                s.setDesc(tr('Custom: {customColor}', { customColor }));
             } else if (!isCustom) {
-                s.setDesc(`Scheme: ${schemeColor}`);
+                s.setDesc(tr('Scheme: {schemeColor}', { schemeColor }));
             } else {
-                s.setDesc('No color assigned');
+                s.setDesc(tr('No color assigned'));
             }
 
             // Color picker for override
@@ -2981,7 +3003,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                 picker.setValue(customColor || effectiveColor);
                 picker.onChange(async (value) => {
                     this.plugin.settings.tagColors[tag] = value;
-                    s.setDesc(`Custom: ${value}`);
+                    s.setDesc(tr('Custom: {value}', { value }));
                     applyStaticStyleClasses(swatch, [], { background: value });
                     await this.plugin.saveSettings();
                     this.plugin.refreshOpenViews();
@@ -2991,7 +3013,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             // Reset button
             s.addExtraButton(btn => btn
                 .setIcon('x')
-                .setTooltip('Remove custom override')
+                .setTooltip(tr('Remove custom override'))
                 .onClick(async () => {
                     delete this.plugin.settings.tagColors[tag];
                     await this.plugin.saveSettings();
@@ -3059,7 +3081,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // ── Theme picker — card grid ──
         const themeLabel = container.createDiv();
         applyStaticStyleClasses(themeLabel, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }, { property: "text-transform", className: "sl-generated-style-text-transform-uppercase" }, { property: "letter-spacing", className: "sl-generated-style-letter-spacing-0-05em" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
-        themeLabel.textContent = 'Theme';
+        themeLabel.textContent = tr('Theme');
 
         const themeRow = container.createDiv();
         applyStaticStyleClasses(themeRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "gap", className: "sl-generated-style-gap-8px" }, { property: "flex-wrap", className: "sl-generated-style-flex-wrap-wrap" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
@@ -3078,11 +3100,11 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
             const nameEl = card.createDiv();
             applyStaticStyleClasses(nameEl, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-2px" }]);
-            nameEl.textContent = STICKY_NOTE_THEME_LABELS[tid];
+            nameEl.textContent = tr(STICKY_NOTE_THEME_LABELS[tid]);
 
             const hint = card.createDiv();
             applyStaticStyleClasses(hint, [{ property: "font-size", className: "sl-generated-style-font-size-9px" }, { property: "color", className: "sl-generated-style-color-var-text-faint" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-4px" }]);
-            hint.textContent = STICKY_NOTE_THEME_HINTS[tid];
+            hint.textContent = tr(STICKY_NOTE_THEME_HINTS[tid]);
 
             // Mini swatches
             const swatchRow = card.createDiv();
@@ -3109,7 +3131,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // ── Global HSL sliders ──
         const sliderLabel = container.createDiv();
         applyStaticStyleClasses(sliderLabel, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }, { property: "text-transform", className: "sl-generated-style-text-transform-uppercase" }, { property: "letter-spacing", className: "sl-generated-style-letter-spacing-0-05em" }, { property: "margin-top", className: "sl-generated-style-margin-top-8px" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
-        sliderLabel.textContent = 'Global adjustments';
+        sliderLabel.textContent = tr('Global adjustments');
 
         const createSlider = (
             label: string,
@@ -3153,20 +3175,20 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             });
         };
 
-        createSlider('Hue shift', settings.stickyNoteHue, -30, 30, (v) => { settings.stickyNoteHue = v; });
-        createSlider('Saturation', settings.stickyNoteSaturation, -50, 50, (v) => { settings.stickyNoteSaturation = v; });
-        createSlider('Lightness', settings.stickyNoteLightness, -30, 30, (v) => { settings.stickyNoteLightness = v; });
+        createSlider(tr('Hue shift'), settings.stickyNoteHue, -30, 30, (v) => { settings.stickyNoteHue = v; });
+        createSlider(tr('Saturation'), settings.stickyNoteSaturation, -50, 50, (v) => { settings.stickyNoteSaturation = v; });
+        createSlider(tr('Lightness'), settings.stickyNoteLightness, -30, 30, (v) => { settings.stickyNoteLightness = v; });
 
         // ── Issue #205 — custom font colours for sticky-note text ──
         // Two buckets (light/dark backgrounds) so a single global setting
         // stays readable across both bright pastels and dark note colours.
         const fontSectionLabel = container.createDiv();
         applyStaticStyleClasses(fontSectionLabel, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }, { property: "text-transform", className: "sl-generated-style-text-transform-uppercase" }, { property: "letter-spacing", className: "sl-generated-style-letter-spacing-0-05em" }, { property: "margin-top", className: "sl-generated-style-margin-top-8px" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
-        fontSectionLabel.textContent = 'Font color';
+        fontSectionLabel.textContent = tr('Font color');
 
         const fontHelp = container.createEl('p', { cls: 'setting-item-description' });
         applyStaticStyleClasses(fontHelp, [{ property: "margin-top", className: "sl-generated-style-margin-top-0" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-8px" }]);
-        fontHelp.textContent = 'Set a dark color for light note backgrounds and a light color for dark note backgrounds. Leave on "auto" to derive the text color from each note\'s background.';
+        fontHelp.textContent = tr('Set a dark color for light note backgrounds and a light color for dark note backgrounds. Leave on "auto" to derive the text color from each note\'s background.');
 
         const createFontRow = (
             label: string,
@@ -3184,31 +3206,31 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             applyStaticStyleClasses(picker, [{ property: "width", className: "sl-generated-style-width-32px" }, { property: "height", className: "sl-generated-style-height-20px" }, { property: "padding", className: "sl-generated-style-padding-0" }, { property: "border", className: "sl-generated-style-border-none" }, { property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
             const hint = row.createSpan();
             applyStaticStyleClasses(hint, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }]);
-            hint.textContent = value ? 'Custom' : 'Auto';
+            hint.textContent = value ? tr('Custom') : tr('Auto');
             picker.addEventListener('input',  () => runAsyncCallback(async () => {
                 onChange(picker.value.toUpperCase());
-                hint.textContent = 'Custom';
+                hint.textContent = tr('Custom');
                 await this.plugin.saveSettings();
                 this.plugin.refreshOpenViews();
             }));
-            const clearBtn = row.createEl('button', { text: 'Auto' });
+            const clearBtn = row.createEl('button', { text: tr('Auto') });
             applyStaticStyleClasses(clearBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-10px" }]);
             clearBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 onClear();
-                hint.textContent = 'Auto';
+                hint.textContent = tr('Auto');
                 await this.plugin.saveSettings();
                 this.plugin.refreshOpenViews();
             }));
         };
 
         createFontRow(
-            'On light notes',
+            tr('On light notes'),
             settings.stickyNoteFontColorLight,
             (v) => { settings.stickyNoteFontColorLight = v; },
             () => { settings.stickyNoteFontColorLight = ''; },
         );
         createFontRow(
-            'On dark notes',
+            tr('On dark notes'),
             settings.stickyNoteFontColorDark,
             (v) => { settings.stickyNoteFontColorDark = v; },
             () => { settings.stickyNoteFontColorDark = ''; },
@@ -3217,7 +3239,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // Reset sliders button
         const resetRow = container.createDiv();
         applyStaticStyleClasses(resetRow, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
-        const resetBtn = resetRow.createEl('button', { text: 'Reset adjustments' });
+        const resetBtn = resetRow.createEl('button', { text: tr('Reset adjustments') });
         applyStaticStyleClasses(resetBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-10px" }]);
         resetBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const oldPresets = presetsSnapshot;
@@ -3233,7 +3255,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         // ── Colour swatches with per-colour overrides ──
         const swatchLabel = container.createDiv();
         applyStaticStyleClasses(swatchLabel, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }, { property: "text-transform", className: "sl-generated-style-text-transform-uppercase" }, { property: "letter-spacing", className: "sl-generated-style-letter-spacing-0-05em" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
-        swatchLabel.textContent = 'Preview & individual overrides';
+        swatchLabel.textContent = tr('Preview & individual overrides');
 
         const swatchGrid = container.createDiv();
         applyStaticStyleClasses(swatchGrid, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "gap", className: "sl-generated-style-gap-6px" }, { property: "flex-wrap", className: "sl-generated-style-flex-wrap-wrap" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-8px" }]);
@@ -3254,7 +3276,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                     ? '2px solid var(--interactive-accent)'
                     : '1px solid var(--background-modifier-border)' });
                 applyStaticStyleClasses(dot, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
-                dot.title = `${label}: ${color}${isOverridden ? ' (custom)' : ''}\nClick to change`;
+                dot.title = tr('{label}: {color}{part}\nClick to change', { label, color, part: isOverridden ? tr(' (custom)') : '' });
 
                 // Hidden colour picker
                 const picker = cell.createEl('input', {
@@ -3299,13 +3321,13 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         const helpText = container.createEl('p', { cls: 'setting-item-description' });
         applyStaticStyleClasses(helpText, [{ property: "margin-top", className: "sl-generated-style-margin-top-4px" }]);
-        helpText.textContent = 'Click a swatch to override that colour. Right-click to reset it. Sliders tint all 14 colours at once.';
+        helpText.textContent = tr('Click a swatch to override that colour. Right-click to reset it. Sliders tint all 14 colours at once.');
 
         // Clear all overrides
         if (Object.keys(settings.stickyNoteOverrides).length > 0) {
             const clearRow = container.createDiv();
             applyStaticStyleClasses(clearRow, [{ property: "margin-top", className: "sl-generated-style-margin-top-4px" }]);
-            const clearBtn = clearRow.createEl('button', { text: 'Clear all colour overrides' });
+            const clearBtn = clearRow.createEl('button', { text: tr('Clear all colour overrides') });
             applyStaticStyleClasses(clearBtn, [{ property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "padding", className: "sl-generated-style-padding-2px-10px" }]);
             clearBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 const oldPresets = presetsSnapshot;
@@ -3323,17 +3345,17 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         container.empty();
         const templates = this.plugin.settings.sceneTemplates;
         if (templates.length === 0) {
-            container.createEl('p', { text: 'No custom templates yet. Built-in templates (blank, action scene, dialogue scene, flashback, opening chapter) are always available.', cls: 'setting-item-description' });
+            container.createEl('p', { text: tr('No custom templates yet. Built-in templates (blank, action scene, dialogue scene, flashback, opening chapter) are always available.'), cls: 'setting-item-description' });
             return;
         }
         for (let i = 0; i < templates.length; i++) {
             const tpl = templates[i];
             new Setting(container)
-                .setName(tpl.name || '(unnamed)')
+                .setName(tpl.name || tr('(unnamed)'))
                 .setDesc(tpl.description || '')
                 .addExtraButton(btn => btn
                     .setIcon('pencil')
-                    .setTooltip('Edit template')
+                    .setTooltip(tr('Edit template'))
                     .onClick(() => {
                         new TemplateEditorModal(this.app, { ...tpl },  (updated) => runAsyncCallback(async () => {
                             this.plugin.settings.sceneTemplates[i] = updated;
@@ -3343,7 +3365,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                     }))
                 .addExtraButton(btn => btn
                     .setIcon('trash')
-                    .setTooltip('Delete template')
+                    .setTooltip(tr('Delete template'))
                     .onClick(async () => {
                         this.plugin.settings.sceneTemplates.splice(i, 1);
                         await this.plugin.saveSettings();
@@ -3357,7 +3379,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         container.empty();
         if (!this.plugin.fieldTemplates) {
             container.createEl('p', {
-                text: 'Open a project first to manage scene custom fields (templates are stored per project).',
+                text: tr('Open a project first to manage scene custom fields (templates are stored per project).'),
                 cls: 'setting-item-description',
             });
             return;
@@ -3369,24 +3391,24 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         if (sceneTpls.length === 0) {
             container.createEl('p', {
-                text: 'No custom scene fields yet. Click "add scene field" to create one.',
+                text: tr('No custom scene fields yet. Click "add scene field" to create one.'),
                 cls: 'setting-item-description',
             });
             return;
         }
 
         for (const tpl of sceneTpls) {
-            const typeLabel = tpl.type === 'multi-select' ? 'Multi-select'
-                : tpl.type.charAt(0).toUpperCase() + tpl.type.slice(1);
+            const typeLabel = tpl.type === 'multi-select' ? tr('Multi-select')
+                : tr(tpl.type.charAt(0).toUpperCase() + tpl.type.slice(1));
             const optionsHint = (tpl.type === 'dropdown' || tpl.type === 'multi-select') && tpl.options.length > 0
-                ? ` — ${tpl.options.length} option${tpl.options.length === 1 ? '' : 's'}`
+                ? tr(' — {count} option{s}', { count: tpl.options.length, s: tpl.options.length === 1 ? '' : 's' })
                 : '';
             new Setting(container)
-                .setName(tpl.label || '(unnamed)')
+                .setName(tpl.label || tr('(unnamed)'))
                 .setDesc(`${typeLabel}${optionsHint}`)
                 .addExtraButton(btn => btn
                     .setIcon('pencil')
-                    .setTooltip('Edit field')
+                    .setTooltip(tr('Edit field'))
                     .onClick(() => {
                         const modal = new AddFieldModal(
                             this.app,
@@ -3406,7 +3428,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
                     }))
                 .addExtraButton(btn => btn
                     .setIcon('trash')
-                    .setTooltip('Delete field')
+                    .setTooltip(tr('Delete field'))
                     .onClick(async () => {
                         await this.plugin.fieldTemplates.remove(tpl.id);
                         this.renderSceneCustomFieldList(container);
@@ -3417,12 +3439,12 @@ export class SceneCardsSettingTab extends PluginSettingTab {
     /** Render collapsible DOCX export settings section */
     private renderDocxSettings(containerEl: HTMLElement): void {
         const details = containerEl.createEl('details', { cls: 'story-line-docx-settings' });
-        details.createEl('summary', { text: 'Docx export settings' });
+        details.createEl('summary', { text: tr('Docx export settings') });
 
         const body = details.createDiv();
 
         body.createEl('p', {
-            text: 'Configure word (.docx) export behavior. These settings apply when exporting via the export dialog.',
+            text: tr('Configure word (.docx) export behavior. These settings apply when exporting via the export dialog.'),
             cls: 'setting-item-description',
         });
 
@@ -3430,10 +3452,10 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Font family
         new Setting(body)
-            .setName('Default font family')
-            .setDesc('Font used in the exported document (e.g. Calibri, times new roman, arial).')
+            .setName(tr('Default font family'))
+            .setDesc(tr('Font used in the exported document (e.g. Calibri, times new roman, arial).'))
             .addText(text => text
-                .setPlaceholder('Calibri')
+                .setPlaceholder(tr('Calibri'))
                 .setValue(ds.defaultFontFamily)
                 .onChange(async (value) => {
                     this.plugin.settings.docxSettings.defaultFontFamily = value || 'Calibri';
@@ -3442,8 +3464,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Font size
         new Setting(body)
-            .setName('Default font size')
-            .setDesc('Base font size in half-points (e.g. 24 = 12pt, 28 = 14pt).')
+            .setName(tr('Default font size'))
+            .setDesc(tr('Base font size in half-points (e.g. 24 = 12pt, 28 = 14pt).'))
             .addText(text => text
                 .setPlaceholder('24')
                 .setValue(String(ds.defaultFontSize))
@@ -3457,8 +3479,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Include metadata (frontmatter)
         new Setting(body)
-            .setName('Include metadata')
-            .setDesc('When enabled, YAML frontmatter is included in the exported document. Disabled by default.')
+            .setName(tr('Include metadata'))
+            .setDesc(tr('When enabled, YAML frontmatter is included in the exported document. Disabled by default.'))
             .addToggle(toggle => toggle
                 .setValue(ds.includeMetadata)
                 .onChange(async (value) => {
@@ -3468,8 +3490,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Preserve formatting
         new Setting(body)
-            .setName('Preserve formatting')
-            .setDesc('Maintain original Markdown formatting in the output (bold, italic, code, etc.).')
+            .setName(tr('Preserve formatting'))
+            .setDesc(tr('Maintain original Markdown formatting in the output (bold, italic, code, etc.).'))
             .addToggle(toggle => toggle
                 .setValue(ds.preserveFormatting)
                 .onChange(async (value) => {
@@ -3479,8 +3501,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Enable preprocessing
         new Setting(body)
-            .setName('Enable preprocessing')
-            .setDesc('Preprocess Markdown before conversion (normalise line-breaks, clean up).')
+            .setName(tr('Enable preprocessing'))
+            .setDesc(tr('Preprocess Markdown before conversion (normalise line-breaks, clean up).'))
             .addToggle(toggle => toggle
                 .setValue(ds.enablePreprocessing)
                 .onChange(async (value) => {
@@ -3490,8 +3512,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Use Obsidian appearance
         new Setting(body)
-            .setName('Use Obsidian appearance')
-            .setDesc('Detect and apply the current Obsidian theme font settings to the document.')
+            .setName(tr('Use Obsidian appearance'))
+            .setDesc(tr('Detect and apply the current Obsidian theme font settings to the document.'))
             .addToggle(toggle => toggle
                 .setValue(ds.useObsidianAppearance)
                 .onChange(async (value) => {
@@ -3501,8 +3523,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Include filename as header
         new Setting(body)
-            .setName('Include filename as header')
-            .setDesc('Add the note filename as a heading at the top of the exported document.')
+            .setName(tr('Include filename as header'))
+            .setDesc(tr('Add the note filename as a heading at the top of the exported document.'))
             .addToggle(toggle => toggle
                 .setValue(ds.includeFilenameAsHeader)
                 .onChange(async (value) => {
@@ -3512,8 +3534,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Page size
         new Setting(body)
-            .setName('Page size')
-            .setDesc('Paper size for the exported document.')
+            .setName(tr('Page size'))
+            .setDesc(tr('Paper size for the exported document.'))
             .addDropdown(dropdown => dropdown
                 .addOptions({
                     'A4': 'A4',
@@ -3531,8 +3553,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Chunking threshold
         new Setting(body)
-            .setName('Chunking threshold')
-            .setDesc('Number of elements before chunked processing kicks in (for large documents). Default: 500.')
+            .setName(tr('Chunking threshold'))
+            .setDesc(tr('Number of elements before chunked processing kicks in (for large documents). Default: 500.'))
             .addText(text => text
                 .setPlaceholder('500')
                 .setValue(String(ds.chunkingThreshold))
@@ -3548,12 +3570,12 @@ export class SceneCardsSettingTab extends PluginSettingTab {
     /** Render collapsible PDF export settings section */
     private renderPdfSettings(containerEl: HTMLElement): void {
         const details = containerEl.createEl('details', { cls: 'story-line-pdf-settings' });
-        details.createEl('summary', { text: 'PDF export settings' });
+        details.createEl('summary', { text: tr('PDF export settings') });
 
         const body = details.createDiv();
 
         body.createEl('p', {
-            text: 'Configure PDF export behavior. Uses PDF-lib for cross-platform generation (works on mobile).',
+            text: tr('Configure PDF export behavior. Uses PDF-lib for cross-platform generation (works on mobile).'),
             cls: 'setting-item-description',
         });
 
@@ -3561,13 +3583,13 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Font family
         new Setting(body)
-            .setName('Font family')
-            .setDesc('Standard PDF font to use in the exported document.')
+            .setName(tr('Font family'))
+            .setDesc(tr('Standard PDF font to use in the exported document.'))
             .addDropdown(dropdown => dropdown
                 .addOptions({
-                    'Helvetica': 'Helvetica (sans-serif)',
-                    'TimesRoman': 'Times Roman (serif)',
-                    'Courier': 'Courier (monospace)',
+                    'Helvetica': tr('Helvetica (sans-serif)'),
+                    'TimesRoman': tr('Times Roman (serif)'),
+                    'Courier': tr('Courier (monospace)'),
                 })
                 .setValue(ps.fontFamily)
                 .onChange(async (value) => {
@@ -3577,8 +3599,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Font size
         new Setting(body)
-            .setName('Font size')
-            .setDesc('Base body font size in points (e.g. 11, 12).')
+            .setName(tr('Font size'))
+            .setDesc(tr('Base body font size in points (e.g. 11, 12).'))
             .addText(text => text
                 .setPlaceholder('11')
                 .setValue(String(ps.fontSize))
@@ -3592,8 +3614,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Page size
         new Setting(body)
-            .setName('Page size')
-            .setDesc('Paper size for the exported PDF.')
+            .setName(tr('Page size'))
+            .setDesc(tr('Paper size for the exported PDF.'))
             .addDropdown(dropdown => dropdown
                 .addOptions({
                     'A4': 'A4',
@@ -3610,8 +3632,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Line spacing
         new Setting(body)
-            .setName('Line spacing')
-            .setDesc('Line height multiplier (1.0 = single, 1.5, 2.0 = double).')
+            .setName(tr('Line spacing'))
+            .setDesc(tr('Line height multiplier (1.0 = single, 1.5, 2.0 = double).'))
             .addText(text => text
                 .setPlaceholder('1.4')
                 .setValue(String(ps.lineSpacing))
@@ -3625,8 +3647,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Margins
         new Setting(body)
-            .setName('Margins (pt)')
-            .setDesc('Top / bottom / left / right margins in points. 72Pt = 1 inch.')
+            .setName(tr('Margins (pt)'))
+            .setDesc(tr('Top / bottom / left / right margins in points. 72Pt = 1 inch.'))
             .addText(text => text
                 .setPlaceholder('72')
                 .setValue(String(ps.marginTop))
@@ -3643,8 +3665,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Include metadata (frontmatter)
         new Setting(body)
-            .setName('Include metadata')
-            .setDesc('When enabled, YAML frontmatter is included in the exported PDF. Disabled by default.')
+            .setName(tr('Include metadata'))
+            .setDesc(tr('When enabled, YAML frontmatter is included in the exported PDF. Disabled by default.'))
             .addToggle(toggle => toggle
                 .setValue(ps.includeMetadata)
                 .onChange(async (value) => {
@@ -3654,8 +3676,8 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         // Include page numbers
         new Setting(body)
-            .setName('Include page numbers')
-            .setDesc('Show centered page numbers at the bottom of each page.')
+            .setName(tr('Include page numbers'))
+            .setDesc(tr('Show centered page numbers at the bottom of each page.'))
             .addToggle(toggle => toggle
                 .setValue(ps.includePageNumbers)
                 .onChange(async (value) => {
@@ -3670,26 +3692,26 @@ export class SceneCardsSettingTab extends PluginSettingTab {
         if (!nodeFsAvailable) return;   // hide entirely on mobile
 
         const details = containerEl.createEl('details', { cls: 'story-line-import-settings' });
-        details.createEl('summary', { text: 'Import' });
+        details.createEl('summary', { text: tr('Import') });
 
         const body = details.createDiv();
 
         body.createEl('p', {
-            text: 'Import a Scrivener project (.scriv folder) as a new StoryLine project. Converts scenes, characters, locations, and research notes. Desktop only.',
+            text: tr('Import a Scrivener project (.scriv folder) as a new StoryLine project. Converts scenes, characters, locations, and research notes. Desktop only.'),
             cls: 'setting-item-description',
         });
 
         new Setting(body)
-            .setName('Import Scrivener project')
-            .setDesc('Select a .scriv folder to import.')
+            .setName(tr('Import Scrivener project'))
+            .setDesc(tr('Select a .scriv folder to import.'))
             .addButton(btn => btn
-                .setButtonText('Import .scriv')
+                .setButtonText(tr('Import .scriv'))
                 .setCta()
                 .onClick(async () => {
                     try {
                         await this.pickAndImportScrivener();
                     } catch (err: unknown) {
-                        new Notice('Import failed: ' + (err instanceof Error ? err.message : String(err)));
+                        new Notice(tr('Import failed: {part}', { part: err instanceof Error ? err.message : String(err) }));
                     }
                 }));
     }
@@ -3698,7 +3720,7 @@ export class SceneCardsSettingTab extends PluginSettingTab {
     private async pickAndImportScrivener(): Promise<void> {
         const { ScrivenerImporter, pickScrivenerDestination } = await import('./services/ScrivenerImporter');
         if (!ScrivenerImporter.isAvailable()) {
-            new Notice('Scrivener import is only available on desktop.');
+            new Notice(tr('Scrivener import is only available on desktop.'));
             return;
         }
 
@@ -3711,19 +3733,19 @@ export class SceneCardsSettingTab extends PluginSettingTab {
             try {
                 remote = (win.require?.('electron') as { remote: typeof remote })?.remote;
             } catch {
-                new Notice('Could not access the file dialog. Desktop only.');
+                new Notice(tr('Could not access the file dialog. Desktop only.'));
                 return;
             }
         }
 
         if (!remote) {
-            new Notice('Could not access the file dialog. Desktop only.');
+            new Notice(tr('Could not access the file dialog. Desktop only.'));
             return;
         }
 
         const result = await remote.dialog.showOpenDialog({
-            title: 'Select Scrivener Project folder (.scriv)',
-            message: 'Select the .scriv project folder. A second dialog will ask for an import destination inside the active vault.',
+            title: tr('Select Scrivener Project folder (.scriv)'),
+            message: tr('Select the .scriv project folder. A second dialog will ask for an import destination inside the active vault.'),
             properties: ['openDirectory'],
             filters: [
                 { name: 'Scrivener Project', extensions: ['scriv'] },
@@ -3734,41 +3756,41 @@ export class SceneCardsSettingTab extends PluginSettingTab {
 
         const scrivPath = result.filePaths[0];
         if (!scrivPath.toLowerCase().endsWith('.scriv')) {
-            new Notice('Please select a .scriv folder.');
+            new Notice(tr('Please select a .scriv folder.'));
             return;
         }
 
         const destination = await pickScrivenerDestination(this.app);
         if (!destination) return;
 
-        new Notice('Importing Scrivener project…');
+        new Notice(tr('Importing Scrivener project…'));
 
         const importer = new ScrivenerImporter(this.app, this.plugin);
         const importResult = await importer.import(scrivPath, destination);
 
         // Summary notice
         const lines = [
-            `✓ Project "${importResult.projectTitle}" imported`,
-            `  Scenes: ${importResult.scenesImported}`,
-            `  Characters: ${importResult.charactersImported}`,
-            `  Locations: ${importResult.locationsImported}`,
-            `  Research: ${importResult.researchImported}`,
-            `  Notes: ${importResult.notesImported}`,
+            tr('✓ Project "{projectTitle}" imported', { projectTitle: importResult.projectTitle }),
+            tr('  Scenes: {scenesImported}', { scenesImported: importResult.scenesImported }),
+            tr('  Characters: {charactersImported}', { charactersImported: importResult.charactersImported }),
+            tr('  Locations: {locationsImported}', { locationsImported: importResult.locationsImported }),
+            tr('  Research: {researchImported}', { researchImported: importResult.researchImported }),
+            tr('  Notes: {notesImported}', { notesImported: importResult.notesImported }),
         ];
         if (importResult.codexImported > 0) {
-            lines.push(`  Codex: ${importResult.codexImported} (${importResult.codexCategoriesCreated.join(', ')})`);
+            lines.push(tr('  Codex: {codexImported} ({codexCategoriesCreated})', { codexImported: importResult.codexImported, codexCategoriesCreated: importResult.codexCategoriesCreated.join(', ') }));
         }
         if (importResult.filesImported > 0) {
-            lines.push(`  Files (images/PDFs): ${importResult.filesImported}`);
+            lines.push(tr('  Files (images/PDFs): {filesImported}', { filesImported: importResult.filesImported }));
         }
         if (importResult.warnings.length) {
             const missingContent = importResult.warnings.filter(w => w.includes('No content file'));
             if (missingContent.length > 0) {
-                lines.push(`  ⚠ ${missingContent.length} item(s) had no content file`);
+                lines.push(tr('  ⚠ {count} item(s) had no content file', { count: missingContent.length }));
             }
             const otherWarnings = importResult.warnings.length - missingContent.length;
             if (otherWarnings > 0) {
-                lines.push(`  ⚠ ${otherWarnings} other warning(s)`);
+                lines.push(tr('  ⚠ {otherWarnings} other warning(s)', { otherWarnings }));
             }
             // Log full warnings to console for debugging
             console.warn('[StoryLine] Import warnings:', importResult.warnings);
@@ -3792,26 +3814,26 @@ class TemplateEditorModal extends Modal {
 
     onOpen(): void {
         const { contentEl } = this;
-        new Setting(contentEl).setName(this.template.name ? 'Edit Template' : 'New Template').setHeading();
+        new Setting(contentEl).setName(this.template.name ? tr('Edit Template') : tr('New Template')).setHeading();
 
         new Setting(contentEl)
-            .setName('Template name')
+            .setName(tr('Template name'))
             .addText(text => text
-                .setPlaceholder('E.g. Climax scene')
+                .setPlaceholder(tr('E.g. Climax scene'))
                 .setValue(this.template.name)
                 .onChange(v => this.template.name = v));
 
         new Setting(contentEl)
-            .setName('Description')
+            .setName(tr('Description'))
             .addText(text => text
-                .setPlaceholder('Short description…')
+                .setPlaceholder(tr('Short description…'))
                 .setValue(this.template.description || '')
                 .onChange(v => this.template.description = v || undefined));
 
         new Setting(contentEl)
-            .setName('Default status')
+            .setName(tr('Default status'))
             .addDropdown(dd => {
-                dd.addOption('', '(None)');
+                dd.addOption('', tr('(None)'));
                 const statuses = getStatusOrder();
                 const cfg = getStatusConfig();
                 statuses.forEach(s => {
@@ -3825,9 +3847,9 @@ class TemplateEditorModal extends Modal {
             });
 
         new Setting(contentEl)
-            .setName('Default emotion')
+            .setName(tr('Default emotion'))
             .addText(text => text
-                .setPlaceholder('E.g. Tense, hopeful')
+                .setPlaceholder(tr('E.g. Tense, hopeful'))
                 .setValue(this.template.defaultFields.emotion || '')
                 .onChange(v => {
                     if (v) this.template.defaultFields.emotion = v;
@@ -3835,10 +3857,10 @@ class TemplateEditorModal extends Modal {
                 }));
 
         new Setting(contentEl)
-            .setName('Default tags')
-            .setDesc('Comma-separated')
+            .setName(tr('Default tags'))
+            .setDesc(tr('Comma-separated'))
             .addText(text => text
-                .setPlaceholder('Flashback, dream')
+                .setPlaceholder(tr('Flashback, dream'))
                 .setValue((this.template.defaultFields.tags || []).join(', '))
                 .onChange(v => {
                     const tags = v.split(',').map(t => t.trim()).filter(Boolean);
@@ -3847,7 +3869,7 @@ class TemplateEditorModal extends Modal {
                 }));
 
         new Setting(contentEl)
-            .setName('Target word count')
+            .setName(tr('Target word count'))
             .addText(text => text
                 .setPlaceholder('E.g. 1200')
                 .setValue(this.template.defaultFields.target_wordcount ? String(this.template.defaultFields.target_wordcount) : '')
@@ -3857,8 +3879,8 @@ class TemplateEditorModal extends Modal {
                     else delete this.template.defaultFields.target_wordcount;
                 }));
 
-        contentEl.createEl('h4', { text: 'Body template' });
-        contentEl.createEl('p', { text: 'This text is inserted into the scene file body when using this template.', cls: 'setting-item-description' });
+        contentEl.createEl('h4', { text: tr('Body template') });
+        contentEl.createEl('p', { text: tr('This text is inserted into the scene file body when using this template.'), cls: 'setting-item-description' });
 
         const bodyArea = new TextAreaComponent(contentEl);
         bodyArea.setValue(this.template.bodyTemplate);
@@ -3867,13 +3889,13 @@ class TemplateEditorModal extends Modal {
         applyStaticStyleClasses(bodyArea.inputEl, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "font-family", className: "sl-generated-style-font-family-var-font-monospace" }]);
 
         const btnRow = contentEl.createDiv({ cls: 'story-line-button-row' });
-        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => this.close());
 
-        const saveBtn = btnRow.createEl('button', { text: 'Save', cls: 'mod-cta' });
+        const saveBtn = btnRow.createEl('button', { text: tr('Save'), cls: 'mod-cta' });
         saveBtn.addEventListener('click', () => {
             if (!this.template.name.trim()) {
-                this.template.name = 'Untitled Template';
+                this.template.name = tr('Untitled Template');
             }
             this.onSave(this.template);
             this.close();

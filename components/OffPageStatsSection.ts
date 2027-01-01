@@ -4,6 +4,7 @@ import type { ArcRecord } from '../services/ArcManager';
 import { normalizePlotlineName } from '../services/ArcManager';
 import type { PlotWarning } from '../services/Validator';
 import { resolveRealizingScene } from '../utils/arcRealization';
+import { tr } from '../i18n';
 
 export interface OffPageLineCoverage {
     line: string;
@@ -56,8 +57,7 @@ export function adjustOffPageWarnings(
     const lineNames = coverage.map(line => normalizePlotlineName(line.line));
     const kept = warnings.filter(w => {
         if (w.category !== 'Plotlines') return true;
-        const match = w.message.match(/^Plotline "([^"]+)"/);
-        return !match || !lineNames.includes(normalizePlotlineName(match[1]));
+        return w.plotline === undefined || !lineNames.includes(normalizePlotlineName(w.plotline));
     });
     for (const line of coverage) {
         if (!includeOpenStageWarnings || line.open.length === 0) continue;
@@ -66,7 +66,7 @@ export function adjustOffPageWarnings(
         kept.push({
             severity: 'info',
             category: 'Off page',
-            message: `Off page line "${line.line}": ${line.open.length} stage${line.open.length === 1 ? ' is' : 's are'} not yet told in a scene (${names.join(', ')}${more > 0 ? ` and ${more} more` : ''})`,
+            message: tr('Off page line "{line}": {count} stage{part} not yet told in a scene ({names}{part2})', { line: line.line, count: line.open.length, part: line.open.length === 1 ? ' is' : 's are', names: names.join(', '), part2: more > 0 ? tr(' and {more} more', { more }) : '' }),
             scenePaths: line.open.map(scene => scene.filePath),
         });
     }
@@ -80,7 +80,7 @@ export function renderOffPageCoverage(
 ): void {
     body.createEl('p', {
         cls: 'stats-hint',
-        text: 'Arc points on off-page plotlines and whether they are already told in a scene. Link a stage to its scene in the inspector.',
+        text: tr('Arc points on off-page plotlines and whether they are already told in a scene. Link a stage to its scene in the inspector.'),
     });
     for (const line of coverage) {
         const details = body.createEl('details', { cls: 'off-page-coverage-line' });
@@ -93,11 +93,11 @@ export function renderOffPageCoverage(
         bar.createSpan({ cls: 'off-page-coverage-fill' }).style.width = `${percent}%`;
         summary.createSpan({
             cls: 'off-page-coverage-count',
-            text: ` ${line.realized.length} / ${total} realized · ${line.scenes} scene${line.scenes === 1 ? '' : 's'}`,
+            text: tr(' {count} / {total} realized · {scenes} scene{s}', { count: line.realized.length, total, scenes: line.scenes, s: line.scenes === 1 ? '' : 's' }),
         });
 
         if (line.open.length > 0) {
-            details.createDiv({ cls: 'off-page-coverage-subhead', text: 'Not yet told' });
+            details.createDiv({ cls: 'off-page-coverage-subhead', text: tr('Not yet told') });
             const list = details.createEl('ul');
             for (const stage of line.open) {
                 const link = list.createEl('li').createEl('a', { text: stage.title || stage.filePath, href: '#' });
@@ -105,7 +105,7 @@ export function renderOffPageCoverage(
             }
         }
         if (line.realized.length > 0) {
-            details.createDiv({ cls: 'off-page-coverage-subhead', text: 'Told in' });
+            details.createDiv({ cls: 'off-page-coverage-subhead', text: tr('Told in') });
             const list = details.createEl('ul');
             for (const item of line.realized) {
                 const row = list.createEl('li');

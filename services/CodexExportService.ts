@@ -9,6 +9,7 @@ import { normalizeField, type CustomSection } from '../components/CustomSections
 import type { UniversalFieldTemplate } from './FieldTemplateService';
 import { MetadataParser } from './MetadataParser';
 import type SceneCardsPlugin from '../main';
+import { tr } from '../i18n';
 
 export interface CodexExportSelection {
     characters: boolean;
@@ -293,7 +294,7 @@ export class CodexExportService {
         if (!(await this.app.vault.adapter.exists(exportFolder))) await this.app.vault.createFolder(exportFolder);
         const target = await this.availableExportPath(exportFolder, `${safeComponent(project.title)}-codex.zip`);
         await this.app.vault.adapter.writeBinary(target, toArrayBuffer(archive));
-        new Notice(`Codex exported to ${target}`);
+        new Notice(tr('Codex exported to {target}', { target }));
         return target;
     }
 

@@ -4,6 +4,7 @@ import { hydrateUniversalFieldsFromTopLevel, mirrorUniversalFieldsToTopLevel, no
 import { App, TFile, normalizePath, parseYaml, stringifyYaml } from 'obsidian';
 import { coerceString } from '../utils/narrow';
 import { MetadataParser, toWikilink } from './MetadataParser';
+import { tr } from '../i18n';
 
 /**
  * Manages character .md files — loading, saving, creating, and deleting
@@ -181,7 +182,7 @@ export class CharacterManager {
 
         // Check if file already exists
         if (this.app.vault.getAbstractFileByPath(filePath)) {
-            throw new Error(`Character file already exists: ${filePath}`);
+            throw new Error(tr('Character file already exists: {filePath}', { filePath }));
         }
 
         const now = new Date().toISOString().split('T')[0];
@@ -214,7 +215,7 @@ export class CharacterManager {
         const normalizedFilePath = normalizePath(character.filePath);
         const file = this.app.vault.getAbstractFileByPath(normalizedFilePath);
         if (!(file instanceof TFile)) {
-            throw new Error(`Character file not found: ${normalizedFilePath}`);
+            throw new Error(tr('Character file not found: {normalizedFilePath}', { normalizedFilePath }));
         }
 
         const content = await this.app.vault.read(file);
@@ -330,7 +331,7 @@ export class CharacterManager {
         if (newPath === oldPath) return character;
 
         if (this.app.vault.getAbstractFileByPath(newPath)) {
-            throw new Error(`A character file already exists at: ${newPath}`);
+            throw new Error(tr('A character file already exists at: {newPath}', { newPath }));
         }
 
         const file = this.app.vault.getAbstractFileByPath(oldPath);

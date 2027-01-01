@@ -31,6 +31,7 @@ import {
 import type { UniversalFieldTemplate } from '../services/FieldTemplateService';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Codex View — central hub for all codex categories.
@@ -120,7 +121,7 @@ export class CodexView extends ItemView {
     getViewType(): string { return CODEX_VIEW_TYPE; }
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine — ${title}` : 'StoryLine';
+        return title ? tr('StoryLine — {title}', { title }) : 'StoryLine';
     }
     getIcon(): string { return 'book-open'; }
 
@@ -181,7 +182,7 @@ export class CodexView extends ItemView {
         await this.plugin.reloadEntities();
         const entry = this.codexManager.getEntry(filePath);
         if (!entry) {
-            new Notice('Codex entry not found in the active project.');
+            new Notice(tr('Codex entry not found in the active project.'));
             return;
         }
         this.activeCategory = entry.type;
@@ -233,14 +234,14 @@ export class CodexView extends ItemView {
             cls: 'codex-toolbar-icon-btn',
         });
         obsidian.setIcon(addCatBtn, 'settings');
-        attachTooltip(addCatBtn, 'Manage categories');
+        attachTooltip(addCatBtn, tr('Manage categories'));
         addCatBtn.addEventListener('click', () => this.openManageCategoriesModal());
 
         const groupBtn = controls.createEl('button', {
             cls: 'codex-toolbar-icon-btn',
         });
         obsidian.setIcon(groupBtn, 'folder-tree');
-        attachTooltip(groupBtn, 'Manage visual groups');
+        attachTooltip(groupBtn, tr('Manage visual groups'));
         groupBtn.addEventListener('click', () => this.openManageVisualGroupsModal());
 
         // Add entry button (icon-only)
@@ -248,7 +249,7 @@ export class CodexView extends ItemView {
             cls: 'codex-toolbar-icon-btn codex-toolbar-add-btn',
         });
         obsidian.setIcon(addBtn, 'plus');
-        attachTooltip(addBtn, 'New entry');
+        attachTooltip(addBtn, tr('New entry'));
         addBtn.addEventListener('click', () => this.promptNewEntry());
 
         // ── Content area ───────────────────────────────
@@ -272,12 +273,12 @@ export class CodexView extends ItemView {
         const tabs = container.createDiv('codex-category-tabs');
 
         // Built-in "Characters" pseudo-tab → switches to CharacterView
-        this.renderPseudoTab(tabs, 'Characters', 'users', () => {
+        this.renderPseudoTab(tabs, tr('Characters'), 'users', () => {
             this.switchToView(CHARACTER_VIEW_TYPE);
         });
 
         // Built-in "Locations" pseudo-tab → switches to LocationView
-        this.renderPseudoTab(tabs, 'Locations', 'map-pin', () => {
+        this.renderPseudoTab(tabs, tr('Locations'), 'map-pin', () => {
             this.switchToView(LOCATION_VIEW_TYPE);
         });
 
@@ -286,11 +287,11 @@ export class CodexView extends ItemView {
         for (const cat of cats) {
             const tab = tabs.createEl('button', {
                 cls: `codex-tab ${cat.id === this.activeCategory ? 'active' : ''}`,
-                attr: { 'aria-label': cat.label },
+                attr: { 'aria-label': tr(cat.label) },
             });
             const icon = tab.createSpan({ cls: 'codex-tab-icon' });
             obsidian.setIcon(icon, cat.icon);
-            tab.createSpan({ cls: 'codex-tab-label', text: cat.label });
+            tab.createSpan({ cls: 'codex-tab-label', text: tr(cat.label) });
 
             tab.addEventListener('click', () => {
                 this.activeCategory = cat.id;
@@ -303,7 +304,7 @@ export class CodexView extends ItemView {
         if (this.activeCategory) {
             const catDef = this.codexManager.getCategoryDef(this.activeCategory);
             if (catDef) {
-                container.createEl('h3', { text: catDef.label });
+                container.createEl('h3', { text: tr(catDef.label) });
             }
         }
 
@@ -311,7 +312,7 @@ export class CodexView extends ItemView {
         const searchRow = container.createDiv('codex-search-row');
         const searchInput = searchRow.createEl('input', {
             cls: 'codex-search-input',
-            attr: { type: 'text', placeholder: 'Search entries…' },
+            attr: { type: 'text', placeholder: tr('Search entries…') },
         });
         searchInput.value = this.searchText;
         searchInput.addEventListener('input', () => {
@@ -319,14 +320,14 @@ export class CodexView extends ItemView {
             this.renderList(listContainer);
         });
 
-        searchRow.createSpan({ cls: 'codex-sort-label', text: 'Sort by' });
+        searchRow.createSpan({ cls: 'codex-sort-label', text: tr('Sort by') });
         const sortSelect = searchRow.createEl('select', { cls: 'codex-sort-select' });
         const sortOptions: { value: string; label: string }[] = [
-            { value: 'name', label: 'Name' },
-            { value: 'modified', label: 'Last edited' },
-            { value: 'created', label: 'Date created' },
-            { value: 'type', label: 'Type' },
-            { value: 'manual', label: 'Manual' },
+            { value: 'name', label: tr('Name') },
+            { value: 'modified', label: tr('Last edited') },
+            { value: 'created', label: tr('Date created') },
+            { value: 'type', label: tr('Type') },
+            { value: 'manual', label: tr('Manual') },
         ];
         for (const opt of sortOptions) {
             const el = sortSelect.createEl('option', { text: opt.label, value: opt.value });
@@ -338,11 +339,11 @@ export class CodexView extends ItemView {
         });
 
         if (this.activeCategory) {
-            searchRow.createSpan({ cls: 'codex-sort-label', text: 'Group by' });
+            searchRow.createSpan({ cls: 'codex-sort-label', text: tr('Group by') });
             const groupSelect = searchRow.createEl('select', { cls: 'codex-sort-select' });
             const groupOptions: { value: string; label: string }[] = [
-                { value: 'none', label: 'None' },
-                { value: 'type', label: 'Type' },
+                { value: 'none', label: tr('None') },
+                { value: 'type', label: tr('Type') },
                 ...this.getVisualGroups().map(group => ({ value: `named:${group.id}`, label: group.name })),
             ];
             for (const opt of groupOptions) {
@@ -379,7 +380,7 @@ export class CodexView extends ItemView {
 
         // Hub mode: only show results when the user is actively searching
         if (isHub && !this.searchText) {
-            container.createEl('p', { cls: 'codex-empty-state', text: 'Select a category or search for entries.' });
+            container.createEl('p', { cls: 'codex-empty-state', text: tr('Select a category or search for entries.') });
             return;
         }
 
@@ -462,7 +463,7 @@ export class CodexView extends ItemView {
                         hubExtras.push({
                             name: ch.name,
                             icon: 'users',
-                            badge: 'Character',
+                            badge: tr('Character'),
                             onClick: () => this.switchToView(CHARACTER_VIEW_TYPE),
                         });
                     }
@@ -475,7 +476,7 @@ export class CodexView extends ItemView {
                         hubExtras.push({
                             name: loc.name,
                             icon: 'map-pin',
-                            badge: 'Location',
+                            badge: tr('Location'),
                             onClick: () => this.switchToView(LOCATION_VIEW_TYPE),
                         });
                     }
@@ -486,13 +487,13 @@ export class CodexView extends ItemView {
         const showVisualGroupPens = !isHub && this.groupingMode === 'named' && visualGroups.length > 0;
         if (entries.length === 0 && hubExtras.length === 0 && !showVisualGroupPens) {
             if (isHub) {
-                container.createEl('p', { cls: 'codex-empty-state', text: 'No matching entries.' });
+                container.createEl('p', { cls: 'codex-empty-state', text: tr('No matching entries.') });
             } else if (catDef) {
                 const empty = container.createDiv('codex-empty-state');
-                empty.createEl('p', { text: `No ${catDef.label.toLowerCase()} yet.` });
+                empty.createEl('p', { text: tr('No {label} yet.', { label: tr(catDef.label).toLowerCase() }) });
                 const createBtn = empty.createEl('button', {
                     cls: 'mod-cta',
-                    text: `Create first ${catDef.label.toLowerCase().replace(/s$/, '')}`,
+                    text: tr('Create first {label}', { label: tr(catDef.label.replace(/s$/, '')).toLowerCase() }),
                 });
                 createBtn.addEventListener('click', () => this.promptNewEntry());
             }
@@ -517,7 +518,7 @@ export class CodexView extends ItemView {
                 groupLists.set(group.id, section.createDiv('codex-visual-group-items'));
             }
             const ungroupedSection = list.createDiv('codex-visual-group');
-            ungroupedSection.createDiv({ cls: 'codex-entry-group-heading', text: 'Ungrouped' });
+            ungroupedSection.createDiv({ cls: 'codex-entry-group-heading', text: tr('Ungrouped') });
             this.attachVisualGroupDropTarget(ungroupedSection, undefined, visualGroups);
             const ungroupedList = ungroupedSection.createDiv('codex-visual-group-items');
 
@@ -538,7 +539,7 @@ export class CodexView extends ItemView {
                         const group = this.getTypeField(entry, entryCatDef) || 'Uncategorized';
                         if (group !== lastGroup) {
                             const section = list.createDiv('codex-visual-group');
-                            section.createDiv({ cls: 'codex-entry-group-heading', text: group });
+                            section.createDiv({ cls: 'codex-entry-group-heading', text: group === 'Uncategorized' ? tr(group) : group });
                             groupList = section.createDiv('codex-visual-group-items');
                             lastGroup = group;
                         }
@@ -690,7 +691,7 @@ export class CodexView extends ItemView {
         const backBtn = header.createSpan({ cls: 'codex-back-link' });
         const backIcon = backBtn.createSpan();
         obsidian.setIcon(backIcon, 'circle-arrow-left');
-        backBtn.createSpan({ text: ` All ${catDef.label}` });
+        backBtn.createSpan({ text: tr(' All {label}', { label: catDef.label }) });
         backBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.flushPendingSave();
             this.selectedEntry = null;
@@ -702,11 +703,11 @@ export class CodexView extends ItemView {
         // Open in editor
         const openBtn = headerRight.createEl('button', {
             cls: 'codex-detail-action-btn',
-            attr: { 'aria-label': 'Open file' },
+            attr: { 'aria-label': tr('Open file') },
         });
         const openIcon = openBtn.createSpan();
         obsidian.setIcon(openIcon, 'file');
-        attachTooltip(openBtn, 'Open file');
+        attachTooltip(openBtn, tr('Open file'));
         openBtn.addEventListener('click', () => {
             const file = this.app.vault.getAbstractFileByPath(entry.filePath);
             if (file) this.app.workspace.openLinkText(entry.filePath, '', true);
@@ -715,18 +716,18 @@ export class CodexView extends ItemView {
         // Delete
         const deleteBtn = headerRight.createEl('button', {
             cls: 'codex-detail-action-btn codex-detail-delete-btn',
-            attr: { 'aria-label': 'Delete' },
+            attr: { 'aria-label': tr('Delete') },
         });
         const deleteIcon = deleteBtn.createSpan();
         obsidian.setIcon(deleteIcon, 'trash');
-        attachTooltip(deleteBtn, 'Delete');
+        attachTooltip(deleteBtn, tr('Delete'));
         deleteBtn.addEventListener('click', () => this.confirmDeleteEntry(entry));
 
         // ── Type label ─────────────────────────────────
         const typeLabel = container.createDiv('codex-detail-type-label');
         const typeIcon = typeLabel.createSpan({ cls: 'codex-detail-type-icon' });
         obsidian.setIcon(typeIcon, catDef.icon);
-        typeLabel.createSpan({ text: catDef.label.replace(/s$/, '') });
+        typeLabel.createSpan({ text: tr(catDef.label.replace(/s$/, '')) });
 
         // ── Portrait / image ───────────────────────────
         const portraitArea = container.createDiv('codex-detail-portrait');
@@ -741,7 +742,7 @@ export class CodexView extends ItemView {
         } else {
             const placeholder = portraitArea.createDiv('codex-detail-portrait-placeholder');
             obsidian.setIcon(placeholder, 'image');
-            placeholder.createSpan({ text: 'Click to add image' });
+            placeholder.createSpan({ text: tr('Click to add image') });
         }
         portraitArea.addEventListener('click', () => {
             const sceneFolder = this.sceneManager.getSceneFolder();
@@ -830,14 +831,14 @@ export class CodexView extends ItemView {
         const catIcon = sectionHeader.createSpan({ cls: 'codex-section-icon' });
         obsidian.setIcon(catIcon, cat.icon);
 
-        sectionHeader.createSpan({ cls: 'codex-section-title', text: cat.title });
+        sectionHeader.createSpan({ cls: 'codex-section-title', text: tr(cat.title) });
 
         // ── Hide/unhide entire category button ──
         const hideCatBtn = sectionHeader.createSpan({
             cls: 'character-section-hide-cat-btn',
             attr: {
-                title: 'Hide this category',
-                'aria-label': 'Hide this category',
+                title: tr('Hide this category'),
+                'aria-label': tr('Hide this category'),
                 role: 'button',
             },
         });
@@ -855,7 +856,7 @@ export class CodexView extends ItemView {
         // '+' button to add a universal field to this section
         const addFieldBtn = sectionHeader.createEl('button', {
             cls: 'character-section-add-field-btn',
-            attr: { title: 'Add universal field to this section', 'aria-label': 'Add universal field' },
+            attr: { title: tr('Add universal field to this section'), 'aria-label': tr('Add universal field') },
         });
         obsidian.setIcon(addFieldBtn, 'plus');
         addFieldBtn.addEventListener('click', (e) => {
@@ -927,7 +928,7 @@ export class CodexView extends ItemView {
             if (hiddenFieldsInCat.length > 0) {
                 const toggleEl = body.createDiv('hidden-fields-toggle');
                 toggleEl.createEl('a', {
-                    text: `Show ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`,
+                    text: tr('Show {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' }),
                     cls: 'hidden-fields-toggle-link',
                 });
                 const hiddenContainer = body.createDiv('hidden-fields-container');
@@ -940,8 +941,8 @@ export class CodexView extends ItemView {
                     showing = !showing;
                     applyStaticStyleClasses(hiddenContainer, [], { display: showing ? '' : 'none' });
                     toggleEl.querySelector('a')!.textContent = showing
-                        ? `Hide ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`
-                        : `Show ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`;
+                        ? tr('Hide {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' })
+                        : tr('Show {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' });
                 });
             }
         }
@@ -960,7 +961,7 @@ export class CodexView extends ItemView {
         const toggleEl = parent.createDiv('hidden-fields-toggle');
         const count = hiddenCategoryList.length;
         toggleEl.createEl('a', {
-            text: `Show ${count} hidden categor${count > 1 ? 'ies' : 'y'}`,
+            text: tr('Show {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' }),
             cls: 'hidden-fields-toggle-link',
         });
         const hiddenContainer = parent.createDiv('hidden-categories-container');
@@ -973,8 +974,8 @@ export class CodexView extends ItemView {
             showing = !showing;
             applyStaticStyleClasses(hiddenContainer, [], { display: showing ? '' : 'none' });
             toggleEl.querySelector('a')!.textContent = showing
-                ? `Hide ${count} hidden categor${count > 1 ? 'ies' : 'y'}`
-                : `Show ${count} hidden categor${count > 1 ? 'ies' : 'y'}`;
+                ? tr('Hide {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' })
+                : tr('Show {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' });
         });
     }
 
@@ -1003,13 +1004,13 @@ export class CodexView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const catIcon = sectionHeader.createSpan({ cls: 'codex-section-icon' });
         obsidian.setIcon(catIcon, cat.icon);
-        sectionHeader.createSpan({ cls: 'codex-section-title', text: cat.title });
+        sectionHeader.createSpan({ cls: 'codex-section-title', text: tr(cat.title) });
 
         const showCatBtn = sectionHeader.createSpan({
             cls: 'character-section-hide-cat-btn',
             attr: {
-                title: 'Show this category',
-                'aria-label': 'Show this category',
+                title: tr('Show this category'),
+                'aria-label': tr('Show this category'),
                 role: 'button',
             },
         });
@@ -1053,7 +1054,9 @@ export class CodexView extends ItemView {
         sectionTitle?: string,
         builtInKeys?: string[],
     ): void {
-        const { key, label, placeholder, multiline, entityRef, toggle } = field;
+        const { key, multiline, entityRef, toggle } = field;
+        const label = tr(field.label);
+        const placeholder = tr(field.placeholder ?? '');
         const row = container.createDiv('codex-field-row');
         const labelEl = row.createEl('label', { cls: 'codex-field-label', text: label });
 
@@ -1070,7 +1073,7 @@ export class CodexView extends ItemView {
             const isHidden = hiddenKeys.includes(key);
             const hideBtn = labelEl.createSpan({
                 cls: 'field-hide-btn',
-                attr: { 'aria-label': isHidden ? 'Show this field' : 'Hide this field' },
+                attr: { 'aria-label': isHidden ? tr('Show this field') : tr('Hide this field') },
             });
             obsidian.setIcon(hideBtn, isHidden ? 'eye' : 'eye-off');
             hideBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1148,7 +1151,7 @@ export class CodexView extends ItemView {
                             this.selectedEntry = renamed.filePath;
                             if (this.rootContainer) this.renderView(this.rootContainer);
                         } catch (err) {
-                            new Notice(`Rename failed: ${err instanceof Error ? err.message : String(err)}`);
+                            new Notice(tr('Rename failed: {part}', { part: err instanceof Error ? err.message : String(err) }));
                         }
                     }
                 }));
@@ -1173,10 +1176,10 @@ export class CodexView extends ItemView {
         const names = Array.from(new Set([...entityNames, ...selected])).sort((a, b) => a.localeCompare(b));
         const select = row.createEl('select', {
             cls: 'codex-field-input dropdown storyline-entity-select',
-            attr: { 'aria-label': field.label, size: field.multiSelect ? '4' : '1' },
+            attr: { 'aria-label': tr(field.label), size: field.multiSelect ? '4' : '1' },
         });
         select.multiple = !!field.multiSelect;
-        if (!field.multiSelect) select.createEl('option', { text: field.placeholder || 'Select entry', value: '' });
+        if (!field.multiSelect) select.createEl('option', { text: tr(field.placeholder || 'Select entry'), value: '' });
         for (const name of names) {
             const option = select.createEl('option', { text: name, value: name });
             option.selected = selected.includes(name);
@@ -1216,7 +1219,7 @@ export class CodexView extends ItemView {
     ): void {
         const upBtn = labelEl.createSpan({
             cls: 'field-move-btn',
-            attr: { title: 'Move field up', 'aria-label': 'Move field up' },
+            attr: { title: tr('Move field up'), 'aria-label': tr('Move field up') },
         });
         obsidian.setIcon(upBtn, 'chevron-up');
         upBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1227,7 +1230,7 @@ export class CodexView extends ItemView {
 
         const downBtn = labelEl.createSpan({
             cls: 'field-move-btn',
-            attr: { title: 'Move field down', 'aria-label': 'Move field down' },
+            attr: { title: tr('Move field down'), 'aria-label': tr('Move field down') },
         });
         obsidian.setIcon(downBtn, 'chevron-down');
         downBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1258,7 +1261,7 @@ export class CodexView extends ItemView {
 
         const editBtn = labelWrap.createSpan({
             cls: 'codex-universal-edit-btn',
-            attr: { title: 'Edit or remove this universal field', 'aria-label': 'Edit field' },
+            attr: { title: tr('Edit or remove this universal field'), 'aria-label': tr('Edit field') },
         });
         obsidian.setIcon(editBtn, 'pencil');
         editBtn.addEventListener('click', () => {
@@ -1292,7 +1295,7 @@ export class CodexView extends ItemView {
         // Issue #92 — up/down move buttons (revealed on hover)
         const moveUpBtn = labelWrap.createSpan({
             cls: 'codex-universal-move-btn',
-            attr: { title: 'Move field up', 'aria-label': 'Move field up' },
+            attr: { title: tr('Move field up'), 'aria-label': tr('Move field up') },
         });
         obsidian.setIcon(moveUpBtn, 'chevron-up');
         moveUpBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1305,7 +1308,7 @@ export class CodexView extends ItemView {
 
         const moveDownBtn = labelWrap.createSpan({
             cls: 'codex-universal-move-btn',
-            attr: { title: 'Move field down', 'aria-label': 'Move field down' },
+            attr: { title: tr('Move field down'), 'aria-label': tr('Move field down') },
         });
         obsidian.setIcon(moveDownBtn, 'chevron-down');
         moveDownBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1340,7 +1343,7 @@ export class CodexView extends ItemView {
             const msInput = inputRow.createEl('input', {
                 cls: 'universal-multi-input',
                 type: 'text',
-                attr: { placeholder: tpl.placeholder || 'Type to add\u2026' },
+                attr: { placeholder: tpl.placeholder || tr('Type to add…') },
             });
             // Issue #102 — portal dropdown to <body> so position:fixed coords are
             // relative to the viewport even when an ancestor uses `transform`,
@@ -1412,7 +1415,7 @@ export class CodexView extends ItemView {
             });
         } else if (tpl.type === 'dropdown') {
             const select = row.createEl('select', { cls: 'codex-field-input dropdown' });
-            select.createEl('option', { text: tpl.placeholder || 'Select…', value: '' });
+            select.createEl('option', { text: tpl.placeholder || tr('Select…'), value: '' });
 
             const dropdownOptions = [...tpl.options];
             if (tpl.folderSource) {
@@ -1522,7 +1525,7 @@ export class CodexView extends ItemView {
 
         const icon = header.createSpan({ cls: 'codex-section-icon' });
         obsidian.setIcon(icon, 'plus-circle');
-        header.createSpan({ cls: 'codex-section-title', text: 'Custom fields' });
+        header.createSpan({ cls: 'codex-section-title', text: tr('Custom fields') });
 
         header.addEventListener('click', () => {
             this.toggleSection(sectionKey);
@@ -1542,7 +1545,7 @@ export class CodexView extends ItemView {
 
             const input = row.createEl('input', {
                 cls: 'codex-field-input',
-                attr: { type: 'text', placeholder: `Value for ${fieldName}` },
+                attr: { type: 'text', placeholder: tr('Value for {fieldName}', { fieldName }) },
             });
             input.value = String(fieldValue);
             input.addEventListener('input', () => {
@@ -1553,7 +1556,7 @@ export class CodexView extends ItemView {
 
             const removeBtn = row.createEl('button', {
                 cls: 'codex-custom-field-remove',
-                attr: { 'aria-label': 'Remove field' },
+                attr: { 'aria-label': tr('Remove field') },
             });
             obsidian.setIcon(removeBtn, 'x');
             removeBtn.addEventListener('click', () => {
@@ -1575,10 +1578,10 @@ export class CodexView extends ItemView {
                 if (inTemplate) {
                     // Confirm whether to remove from template (all entries) or just this entry
                     openConfirmModal(this.app, {
-                        title: 'Remove Template Field',
-                        message: `"${fieldName}" is a template field for this category. Remove it from all entries in this category, or cancel to remove it from this entry only?`,
-                        confirmLabel: 'Remove from all entries',
-                        cancelLabel: 'This entry only',
+                        title: tr('Remove Template Field'),
+                        message: tr('"{fieldName}" is a template field for this category. Remove it from all entries in this category, or cancel to remove it from this entry only?', { fieldName }),
+                        confirmLabel: tr('Remove from all entries'),
+                        cancelLabel: tr('This entry only'),
                         onConfirm: () => doRemove(true),
                         onCancel: () => doRemove(false),
                     });
@@ -1590,7 +1593,7 @@ export class CodexView extends ItemView {
 
         // Add custom field button
         const addRow = body.createDiv('codex-add-custom-field-row');
-        const addBtn = addRow.createEl('button', { cls: 'codex-add-custom-btn', text: '+ add custom field' });
+        const addBtn = addRow.createEl('button', { cls: 'codex-add-custom-btn', text: tr('+ add custom field') });
         addBtn.addEventListener('click', () => {
             const modal = new AddCustomFieldModal(this.app, (name, applyToAll) => {
                 if (!draft.custom) draft.custom = {};
@@ -1672,7 +1675,7 @@ export class CodexView extends ItemView {
 
         const icon = header.createSpan({ cls: 'codex-section-icon' });
         obsidian.setIcon(icon, 'library');
-        header.createSpan({ cls: 'codex-section-title', text: 'Appears in (books)' });
+        header.createSpan({ cls: 'codex-section-title', text: tr('Appears in (books)') });
 
         header.addEventListener('click', () => {
             this.toggleSection(sectionKey);
@@ -1688,7 +1691,7 @@ export class CodexView extends ItemView {
             const row = body.createDiv('codex-field-row');
             const input = row.createEl('input', {
                 cls: 'codex-field-input',
-                attr: { type: 'text', placeholder: 'Book title' },
+                attr: { type: 'text', placeholder: tr('Book title') },
             });
             input.value = books[i];
             const idx = i;
@@ -1699,7 +1702,7 @@ export class CodexView extends ItemView {
             });
         }
 
-        const addBtn = body.createEl('button', { cls: 'codex-add-custom-btn', text: '+ add book' });
+        const addBtn = body.createEl('button', { cls: 'codex-add-custom-btn', text: tr('+ add book') });
         addBtn.addEventListener('click', () => {
             if (!draft.books) draft.books = [];
             draft.books.push('');
@@ -1722,13 +1725,13 @@ export class CodexView extends ItemView {
         const header = wrapper.createDiv('character-gallery-header');
         const chevron = header.createSpan('location-section-chevron');
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
-        header.createEl('h4', { text: 'Gallery' });
+        header.createEl('h4', { text: tr('Gallery') });
 
         // Add button in header
         if (gallery.length < MAX_GALLERY) {
             const addBtn = header.createEl('button', {
                 cls: 'character-section-add-field-btn',
-                attr: { title: `Add image (${gallery.length}/${MAX_GALLERY})`, 'aria-label': 'Add gallery image' },
+                attr: { title: tr('Add image ({count}/{MAX_GALLERY})', { count: gallery.length, MAX_GALLERY }), 'aria-label': tr('Add gallery image') },
             });
             obsidian.setIcon(addBtn, 'plus');
             addBtn.addEventListener('click', (e) => {
@@ -1773,7 +1776,7 @@ export class CodexView extends ItemView {
                 if (src) {
                     const img = viewer.createEl('img', {
                         cls: 'character-gallery-img',
-                        attr: { src, alt: entry.caption || 'Gallery image' },
+                        attr: { src, alt: entry.caption || tr('Gallery image') },
                     });
                     applyStaticStyleClasses(img, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
                     img.addEventListener('click', () => {
@@ -1793,7 +1796,7 @@ export class CodexView extends ItemView {
                 // Editable caption
                 const captionInput = captionEl.createEl('input', {
                     cls: 'character-gallery-caption-input',
-                    attr: { type: 'text', placeholder: 'Add caption\u2026', value: entry.caption || '' },
+                    attr: { type: 'text', placeholder: tr('Add caption…'), value: entry.caption || '' },
                 });
                 const idx = activeIndex;
                 captionInput.addEventListener('input', () => {
@@ -1805,7 +1808,7 @@ export class CodexView extends ItemView {
                 // Remove button for active image
                 const removeBtn = captionEl.createEl('button', {
                     cls: 'character-gallery-remove-btn',
-                    attr: { title: 'Remove this image' },
+                    attr: { title: tr('Remove this image') },
                 });
                 obsidian.setIcon(removeBtn, 'x');
                 removeBtn.addEventListener('click', () => {
@@ -1818,13 +1821,13 @@ export class CodexView extends ItemView {
                 });
             } else {
                 const ph = viewer.createDiv('character-gallery-empty');
-                ph.textContent = 'No images yet';
+                ph.textContent = tr('No images yet');
             }
         };
 
         // Navigation row: prev | thumbs | next
         const nav = body.createDiv('character-gallery-nav');
-        const prevBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: 'Previous' } });
+        const prevBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: tr('Previous') } });
         obsidian.setIcon(prevBtn, 'chevron-left');
         prevBtn.addEventListener('click', () => {
             if (gallery.length === 0) return;
@@ -1835,7 +1838,7 @@ export class CodexView extends ItemView {
 
         const thumbStrip = nav.createDiv('character-gallery-thumbs');
 
-        const nextBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: 'Next' } });
+        const nextBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: tr('Next') } });
         obsidian.setIcon(nextBtn, 'chevron-right');
         nextBtn.addEventListener('click', () => {
             if (gallery.length === 0) return;
@@ -1870,11 +1873,11 @@ export class CodexView extends ItemView {
 
     private renderNotesSection(container: HTMLElement, draft: CodexEntry): void {
         const section = container.createDiv('codex-side-section');
-        section.createEl('h4', { text: 'Notes' });
+        section.createEl('h4', { text: tr('Notes') });
 
         const textarea = section.createEl('textarea', {
             cls: 'codex-notes-textarea',
-            attr: { placeholder: 'Free-form notes (Markdown)…', rows: '8' },
+            attr: { placeholder: tr('Free-form notes (Markdown)…'), rows: '8' },
         });
         textarea.value = draft.notes || '';
         textarea.addEventListener('input', () => {
@@ -1890,18 +1893,18 @@ export class CodexView extends ItemView {
     private promptNewEntry(): void {
         const catDef = this.codexManager.getCategoryDef(this.activeCategory);
         if (!catDef) {
-            new Notice('Select a category first');
+            new Notice(tr('Select a category first'));
             return;
         }
 
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`New ${catDef.label.replace(/s$/, '')}`);
+        modal.titleEl.setText(tr('New {label}', { label: tr(catDef.label.replace(/s$/, '')) }));
 
         let nameValue = '';
         new Setting(modal.contentEl)
-            .setName('Name')
+            .setName(tr('Name'))
             .addText(text => {
-                text.setPlaceholder(`Enter ${catDef.label.toLowerCase().replace(/s$/, '')} name`);
+                text.setPlaceholder(tr('Enter {label} name', { label: tr(catDef.label.replace(/s$/, '')).toLowerCase() }));
                 text.onChange(v => { nameValue = v; });
                 // Allow Enter to create
                 text.inputEl.addEventListener('keydown',  (e) => runAsyncCallback(async () => {
@@ -1917,7 +1920,7 @@ export class CodexView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton(btn => btn
-                .setButtonText('Create')
+                .setButtonText(tr('Create'))
                 .setCta()
                 .onClick(async () => {
                     if (!nameValue.trim()) return;
@@ -1933,22 +1936,22 @@ export class CodexView extends ItemView {
             const codexFolder = this.sceneManager.getCodexFolder();
             const entry = await this.codexManager.createEntry(codexFolder, this.activeCategory, name);
             this.selectedEntry = entry.filePath;
-            new Notice(`Created ${name}`);
+            new Notice(tr('Created {name}', { name }));
             if (this.rootContainer) this.renderView(this.rootContainer);
         } catch (err) {
-            new Notice(`Failed to create entry: ${err instanceof Error ? err.message : String(err)}`);
+            new Notice(tr('Failed to create entry: {part}', { part: err instanceof Error ? err.message : String(err) }));
         }
     }
 
     private confirmDeleteEntry(entry: CodexEntry): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Delete entry');
+        modal.titleEl.setText(tr('Delete entry'));
         modal.contentEl.createEl('p', {
-            text: `Are you sure you want to delete "${entry.name}"? This cannot be undone.`,
+            text: tr('Are you sure you want to delete "{name}"? This cannot be undone.', { name: entry.name }),
         });
         new Setting(modal.contentEl)
             .addButton(btn => btn
-                .setButtonText('Delete')
+                .setButtonText(tr('Delete'))
                 .setClass('mod-warning')
                 .onClick(async () => {
                     modal.close();
@@ -1957,10 +1960,10 @@ export class CodexView extends ItemView {
                         this.selectedEntry = null;
                         if (this.rootContainer) this.renderView(this.rootContainer);
                     } catch (err) {
-                        new Notice(`Delete failed: ${err instanceof Error ? err.message : String(err)}`);
+                        new Notice(tr('Delete failed: {part}', { part: err instanceof Error ? err.message : String(err) }));
                     }
                 }))
-            .addButton(btn => btn.setButtonText('Cancel').onClick(() => modal.close()));
+            .addButton(btn => btn.setButtonText(tr('Cancel')).onClick(() => modal.close()));
         modal.open();
     }
 
@@ -1983,7 +1986,7 @@ export class CodexView extends ItemView {
 
     private renderRelationsEditor(container: HTMLElement, draft: CodexEntry): void {
         const section = container.createDiv('codex-relations-section');
-        section.createEl('h4', { cls: 'codex-relations-title', text: 'Relationships' });
+        section.createEl('h4', { cls: 'codex-relations-title', text: tr('Relationships') });
         const list = section.createDiv('character-tag-list relation-builder-list');
         const entities = this.relationshipService.getEntities()
             .filter(entity => entity.filePath !== draft.filePath);
@@ -2014,14 +2017,14 @@ export class CodexView extends ItemView {
                 const inline = row.createDiv('relation-builder-inline-row');
                 const typeInput = inline.createEl('input', {
                     cls: 'character-field-input relation-builder-type',
-                    attr: { type: 'text', list: datalistId, placeholder: 'Relationship type' },
+                    attr: { type: 'text', list: datalistId, placeholder: tr('Relationship type') },
                 });
                 typeInput.value = relation.type;
 
                 const targetInput = inline.createEl('input', {
                     cls: 'character-field-input relation-builder-target',
                     type: 'text',
-                    attr: { placeholder: 'Search characters and Codex' },
+                    attr: { placeholder: tr('Search characters and Codex') },
                 });
                 const selectedTarget = this.relationshipService.getTarget(relation);
                 let selectedTargetLabel = selectedTarget
@@ -2032,7 +2035,7 @@ export class CodexView extends ItemView {
                     inputEl: targetInput,
                     getSuggestions: () => entities.map(entity => entity.filePath),
                     getDisplayLabel: filePath => targetLabels.get(filePath) || filePath,
-                    placeholder: 'Search characters and Codex',
+                    placeholder: tr('Search characters and Codex'),
                     allowNew: false,
                     minChars: 1,
                     maxVisible: 40,
@@ -2064,16 +2067,16 @@ export class CodexView extends ItemView {
                 const removeButton = inline.createEl('button', {
                     cls: 'character-custom-remove relation-builder-remove',
                     text: '×',
-                    attr: { title: 'Remove relationship', 'aria-label': 'Remove relationship' },
+                    attr: { title: tr('Remove relationship'), 'aria-label': tr('Remove relationship') },
                 });
                 const options = row.createDiv('relation-builder-options');
                 const twoWayLabel = options.createEl('label', { cls: 'relation-builder-two-way' });
                 const twoWay = twoWayLabel.createEl('input', { type: 'checkbox' });
                 twoWay.checked = relation.twoWay !== false;
-                twoWayLabel.createSpan({ text: 'Two-way relationship' });
+                twoWayLabel.createSpan({ text: tr('Two-way relationship') });
                 const inverseInput = options.createEl('input', {
                     cls: 'character-field-input relation-builder-inverse-input',
-                    attr: { type: 'text', placeholder: 'Inverse label (optional)' },
+                    attr: { type: 'text', placeholder: tr('Inverse label (optional)') },
                 });
                 inverseInput.value = relation.inverseType ?? '';
                 inverseInput.disabled = !twoWay.checked;
@@ -2104,7 +2107,7 @@ export class CodexView extends ItemView {
 
         const addButton = section.createEl('button', {
             cls: 'character-custom-add-btn codex-relation-add',
-            text: 'Add relationship',
+            text: tr('Add relationship'),
         });
         addButton.addEventListener('click', () => {
             relations.push({ category: 'custom', type: '', target: '' });
@@ -2126,7 +2129,7 @@ export class CodexView extends ItemView {
         const header = section.createDiv('codex-stale-header');
         const icon = header.createSpan();
         obsidian.setIcon(icon, 'alert-triangle');
-        header.createSpan({ text: ` Modified — ${match.affectedScenes.length} scene${match.affectedScenes.length !== 1 ? 's' : ''} may need review` });
+        header.createSpan({ text: tr(' Modified — {count} scene{s} may need review', { count: match.affectedScenes.length, s: match.affectedScenes.length !== 1 ? 's' : '' }) });
 
         const list = section.createEl('ul', { cls: 'codex-stale-scene-list' });
         for (const ref of match.affectedScenes) {
@@ -2139,13 +2142,13 @@ export class CodexView extends ItemView {
         }
 
         const reviewBtn = section.createEl('button', {
-            text: 'Mark as reviewed',
+            text: tr('Mark as reviewed'),
             cls: 'codex-stale-reviewed-btn',
         });
         reviewBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.plugin.markCodexEntryReviewed(entry.filePath);
             section.remove();
-            new Notice('Entry marked as reviewed');
+            new Notice(tr('Entry marked as reviewed'));
         }));
     }
 
@@ -2155,7 +2158,7 @@ export class CodexView extends ItemView {
 
     private openManageCategoriesModal(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Manage Codex categories');
+        modal.titleEl.setText(tr('Manage Codex categories'));
         this.renderCategoryManager(modal.contentEl, modal);
         modal.open();
     }
@@ -2164,8 +2167,8 @@ export class CodexView extends ItemView {
         el.empty();
         el.addClass('codex-category-manager');
 
-        el.createEl('h4', { text: 'Enabled categories' });
-        el.createEl('p', { cls: 'setting-item-description', text: 'Toggle categories to show in the Codex. Use the sidebar toggle to also show them in the scene inspector.' });
+        el.createEl('h4', { text: tr('Enabled categories') });
+        el.createEl('p', { cls: 'setting-item-description', text: tr('Toggle categories to show in the Codex. Use the sidebar toggle to also show them in the scene inspector.') });
 
         const enabled = new Set(this.plugin.settings.codexEnabledCategories);
         const sidebarSet = new Set(this.plugin.settings.codexSidebarCategories || []);
@@ -2177,14 +2180,14 @@ export class CodexView extends ItemView {
             toggle.checked = enabled.has(cat.id);
             const iconSpan = row.createSpan({ cls: 'codex-category-manager-icon' });
             obsidian.setIcon(iconSpan, cat.icon);
-            row.createSpan({ text: cat.label });
+            row.createSpan({ text: tr(cat.label) });
 
             // Sidebar toggle
             const sidebarLabel = row.createEl('label', { cls: 'codex-sidebar-toggle' });
             applyStaticStyleClasses(sidebarLabel, [{ property: "margin-left", className: "sl-generated-style-margin-left-auto" }, { property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "gap", className: "sl-generated-style-gap-4px" }, { property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "opacity", className: "sl-generated-style-opacity-0-7" }]);
             const sidebarCheck = sidebarLabel.createEl('input', { attr: { type: 'checkbox' } }) as HTMLInputElement;
             sidebarCheck.checked = sidebarSet.has(cat.id);
-            sidebarLabel.createSpan({ text: 'Inspector' });
+            sidebarLabel.createSpan({ text: tr('Inspector') });
             sidebarCheck.addEventListener('change', () => {
                 if (sidebarCheck.checked) sidebarSet.add(cat.id);
                 else sidebarSet.delete(cat.id);
@@ -2204,7 +2207,7 @@ export class CodexView extends ItemView {
         // Custom categories
         const customCats = this.plugin.settings.codexCustomCategories;
         if (customCats.length > 0) {
-            el.createEl('h4', { text: 'Custom categories' });
+            el.createEl('h4', { text: tr('Custom categories') });
             for (const cc of customCats) {
                 const row = el.createDiv('codex-category-manager-row');
                 const toggle = row.createEl('input', { attr: { type: 'checkbox' } }) as HTMLInputElement;
@@ -2218,7 +2221,7 @@ export class CodexView extends ItemView {
                 applyStaticStyleClasses(sidebarLabel, [{ property: "margin-left", className: "sl-generated-style-margin-left-auto" }, { property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "gap", className: "sl-generated-style-gap-4px" }, { property: "font-size", className: "sl-generated-style-font-size-11px" }, { property: "opacity", className: "sl-generated-style-opacity-0-7" }]);
                 const sidebarCheck = sidebarLabel.createEl('input', { attr: { type: 'checkbox' } }) as HTMLInputElement;
                 sidebarCheck.checked = sidebarSet.has(cc.id);
-                sidebarLabel.createSpan({ text: 'Inspector' });
+                sidebarLabel.createSpan({ text: tr('Inspector') });
                 sidebarCheck.addEventListener('change', () => {
                     if (sidebarCheck.checked) sidebarSet.add(cc.id);
                     else sidebarSet.delete(cc.id);
@@ -2247,24 +2250,24 @@ export class CodexView extends ItemView {
         }
 
         // Add custom category
-        el.createEl('h4', { text: 'Add custom category' });
+        el.createEl('h4', { text: tr('Add custom category') });
         let newLabel = '';
         let newIcon = 'file-text';
         let newLabelInput: HTMLInputElement | null = null;
 
         new Setting(el)
-            .setName('Label')
+            .setName(tr('Label'))
             .addText(text => {
-                text.setPlaceholder('E.g. Factions, artifacts, magic???');
+                text.setPlaceholder(tr('E.g. Factions, artifacts, magic???'));
                 text.onChange(v => { newLabel = v; });
                 newLabelInput = text.inputEl;
             });
 
         new Setting(el)
-            .setName('Icon')
+            .setName(tr('Icon'))
             .addDropdown(dd => {
                 for (const opt of CODEX_ICON_OPTIONS) {
-                    dd.addOption(opt.value, opt.label);
+                    dd.addOption(opt.value, tr(opt.label));
                 }
                 dd.setValue(newIcon);
                 dd.onChange(v => { newIcon = v; });
@@ -2272,7 +2275,7 @@ export class CodexView extends ItemView {
 
         new Setting(el)
             .addButton(btn => btn
-                .setButtonText('Add category')
+                .setButtonText(tr('Add category'))
                 .setCta()
                 .onClick(() => {
                     // Read value directly from input as a fallback in case the change
@@ -2283,18 +2286,18 @@ export class CodexView extends ItemView {
                         newLabel = newLabelInput.value || newLabel;
                     }
                     if (!newLabel.trim()) {
-                        new Notice('Please enter a label');
+                        new Notice(tr('Please enter a label'));
                         return;
                     }
                     const id = newLabel.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
                     if (!id) {
-                        new Notice('Invalid label');
+                        new Notice(tr('Invalid label'));
                         return;
                     }
                     // Check duplicates
                     if (BUILTIN_CODEX_CATEGORIES.some(c => c.id === id) ||
                         this.plugin.settings.codexCustomCategories.some(c => c.id === id)) {
-                        new Notice('Category already exists');
+                        new Notice(tr('Category already exists'));
                         return;
                     }
                     this.plugin.settings.codexCustomCategories.push({
@@ -2309,7 +2312,7 @@ export class CodexView extends ItemView {
         // Save & close
         new Setting(el)
             .addButton(btn => btn
-                .setButtonText('Save')
+                .setButtonText(tr('Save'))
                 .setCta()
                 .onClick(async () => {
                     this.plugin.settings.codexEnabledCategories = Array.from(enabled);
@@ -2349,12 +2352,12 @@ export class CodexView extends ItemView {
 
     private openManageVisualGroupsModal(): void {
         if (!this.activeCategory) {
-            new Notice('Select a Codex category before managing visual groups.');
+            new Notice(tr('Select a Codex category before managing visual groups.'));
             return;
         }
         const modal = new Modal(this.app);
         const category = this.codexManager.getCategoryDef(this.activeCategory);
-        modal.titleEl.setText(`Visual groups${category ? ` — ${category.label}` : ''}`);
+        modal.titleEl.setText(tr('Visual groups{part}', { part: category ? ` — ${category.label}` : '' }));
         this.renderVisualGroupManager(modal.contentEl, modal);
         modal.open();
     }
@@ -2365,12 +2368,12 @@ export class CodexView extends ItemView {
         el.addClass('codex-category-manager');
         el.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Create named display groups for this category. Groups only change the Codex view and do not modify entry files.',
+            text: tr('Create named display groups for this category. Groups only change the Codex view and do not modify entry files.'),
         });
 
         const groups = this.getVisualGroups();
         if (groups.length > 0) {
-            el.createEl('h4', { text: 'Groups' });
+            el.createEl('h4', { text: tr('Groups') });
             for (const group of groups) {
                 const row = el.createDiv('codex-category-manager-row');
                 row.draggable = true;
@@ -2406,7 +2409,7 @@ export class CodexView extends ItemView {
                 });
                 const input = row.createEl('input', {
                     cls: 'codex-visual-group-name-input',
-                    attr: { type: 'text', 'aria-label': `Rename ${group.name}` },
+                    attr: { type: 'text', 'aria-label': tr('Rename {name}', { name: group.name }) },
                 }) as HTMLInputElement;
                 input.value = group.name;
                 input.addEventListener('change', () => {
@@ -2420,11 +2423,11 @@ export class CodexView extends ItemView {
                 });
                 row.createSpan({
                     cls: 'codex-visual-group-count',
-                    text: `${group.entryPaths.length} entr${group.entryPaths.length === 1 ? 'y' : 'ies'}`,
+                    text: tr('{count} entr{s}', { count: group.entryPaths.length, s: group.entryPaths.length === 1 ? 'y' : 'ies' }),
                 });
                 const deleteBtn = row.createEl('button', {
                     cls: 'codex-category-delete-btn clickable-icon',
-                    attr: { 'aria-label': `Delete ${group.name}` },
+                    attr: { 'aria-label': tr('Delete {name}', { name: group.name }) },
                 });
                 obsidian.setIcon(deleteBtn, 'trash');
                 deleteBtn.addEventListener('click', () => {
@@ -2440,28 +2443,28 @@ export class CodexView extends ItemView {
             }
         }
 
-        el.createEl('h4', { text: 'Add group' });
+        el.createEl('h4', { text: tr('Add group') });
         let groupName = '';
         let groupInput: HTMLInputElement | null = null;
         new Setting(el)
-            .setName('Group name')
+            .setName(tr('Group name'))
             .addText(text => {
-                text.setPlaceholder('Friends');
+                text.setPlaceholder(tr('Friends'));
                 text.onChange(value => { groupName = value; });
                 groupInput = text.inputEl;
             });
         new Setting(el)
             .addButton(button => button
-                .setButtonText('Create group')
+                .setButtonText(tr('Create group'))
                 .setCta()
                 .onClick(() => {
                     const name = (groupInput?.value || groupName).trim();
                     if (!name) {
-                        new Notice('Enter a group name');
+                        new Notice(tr('Enter a group name'));
                         return;
                     }
                     if (groups.some(group => group.name.toLowerCase() === name.toLowerCase())) {
-                        new Notice('A group with that name already exists');
+                        new Notice(tr('A group with that name already exists'));
                         return;
                     }
                     groups.push({ id: crypto.randomUUID(), name, entryPaths: [] });
@@ -2471,7 +2474,7 @@ export class CodexView extends ItemView {
 
         new Setting(el)
             .addButton(button => button
-                .setButtonText('Done')
+                .setButtonText(tr('Done'))
                 .onClick(() => {
                     modal.close();
                     if (groups.length > 0) {
@@ -2608,13 +2611,13 @@ export class CodexView extends ItemView {
 
         const titlebar = win.createDiv('gallery-lightbox-titlebar');
         const titleText = titlebar.createSpan({ cls: 'gallery-lightbox-title' });
-        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: 'Close' } });
+        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: tr('Close') } });
         obsidian.setIcon(closeBtn, 'x');
         closeBtn.addEventListener('click', () => { cleanup(); win.remove(); });
 
         const contentRow = win.createDiv('gallery-lightbox-content-row');
 
-        const prevBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: 'Previous' } });
+        const prevBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: tr('Previous') } });
         obsidian.setIcon(prevBtn, 'chevron-left');
         prevBtn.addEventListener('click', () => {
             currentIndex = (currentIndex - 1 + gallery.length) % gallery.length;
@@ -2623,7 +2626,7 @@ export class CodexView extends ItemView {
 
         const imgContainer = contentRow.createDiv('gallery-lightbox-content');
 
-        const nextBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: 'Next' } });
+        const nextBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: tr('Next') } });
         obsidian.setIcon(nextBtn, 'chevron-right');
         nextBtn.addEventListener('click', () => {
             currentIndex = (currentIndex + 1) % gallery.length;
@@ -2640,10 +2643,10 @@ export class CodexView extends ItemView {
         const renderContent = () => {
             const entry = gallery[currentIndex];
             const src = resolveImagePath(this.app, entry.path, this.sceneManager.getSceneFolder());
-            titleText.textContent = entry.caption || `Image ${currentIndex + 1} of ${gallery.length}`;
+            titleText.textContent = entry.caption || tr('Image {n} of {count}', { n: currentIndex + 1, count: gallery.length });
             imgContainer.empty();
             if (src) {
-                const img = imgContainer.createEl('img', { attr: { src, alt: entry.caption || 'Gallery image' } });
+                const img = imgContainer.createEl('img', { attr: { src, alt: entry.caption || tr('Gallery image') } });
                 applyStaticStyleClasses(img, [{ property: "transform-origin", className: "sl-generated-style-transform-origin-center-center" }]);
                 const z = getZoom();
                 if (z !== 1) applyStaticStyleClasses(img, [], { transform: `scale(${z})` });
@@ -2753,14 +2756,14 @@ class AddCustomFieldModal extends Modal {
     }
 
     onOpen(): void {
-        this.titleEl.setText('Add custom field');
+        this.titleEl.setText(tr('Add custom field'));
         let fieldName = '';
         let applyToAll = true;
         let nameInput: HTMLInputElement | null = null;
         new Setting(this.contentEl)
-            .setName('Field name')
+            .setName(tr('Field name'))
             .addText(text => {
-                text.setPlaceholder('E.g. Rarity, alignment???');
+                text.setPlaceholder(tr('E.g. Rarity, alignment???'));
                 text.onChange(v => { fieldName = v; });
                 nameInput = text.inputEl;
                 text.inputEl.addEventListener('keydown', (e) => {
@@ -2777,13 +2780,13 @@ class AddCustomFieldModal extends Modal {
             });
 
         new Setting(this.contentEl)
-            .setName('Add to all entries in this category')
-            .setDesc('When enabled, this field becomes a template for the category and appears on every existing and future entry of this type.')
+            .setName(tr('Add to all entries in this category'))
+            .setDesc(tr('When enabled, this field becomes a template for the category and appears on every existing and future entry of this type.'))
             .addToggle(t => t.setValue(applyToAll).onChange(v => { applyToAll = v; }));
 
         new Setting(this.contentEl)
             .addButton(btn => btn
-                .setButtonText('Add')
+                .setButtonText(tr('Add'))
                 .setCta()
                 .onClick(() => {
                     const v = (nameInput?.value || fieldName).trim();

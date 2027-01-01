@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion -- Obsidian's API surface and several untyped third-party libraries force dynamic dispatch; floating promises are intentional in DOM/event handlers; matching enable at end of file */
 import { getTimelineGroupKey, Scene, TimelineMode } from '../models/Scene';
 import { ArcRecord, matchesArcScenePath, normalizePlotlineName } from './ArcManager';
+import { tr } from '../i18n';
 
 /**
  * Severity levels for plot hole warnings
@@ -14,6 +15,8 @@ export interface PlotWarning {
     severity: WarningSeverity;
     category: string;
     message: string;
+    /** Plotline the warning is about; `message` is translated, so never parse it */
+    plotline?: string;
     /** File paths of scenes involved (for navigation) */
     scenePaths?: string[];
 }
@@ -86,7 +89,7 @@ export class Validator {
                 warnings.push({
                     severity: 'warning',
                     category: 'Timeline',
-                    message: `Duplicate sequence #${seq}: ${list.map(s => `"${s.title}"`).join(', ')}`,
+                    message: tr('Duplicate sequence #{seq}: {list}', { seq, list: list.map(s => `"${s.title}"`).join(', ') }),
                     scenePaths: list.map(s => s.filePath),
                 });
             }
@@ -104,7 +107,7 @@ export class Validator {
                 warnings.push({
                     severity: 'info',
                     category: 'Timeline',
-                    message: `Large sequence gap: #${prevSeq} → #${currSeq} (gap of ${currSeq - prevSeq - 1})`,
+                    message: tr('Large sequence gap: #{prevSeq} → #{currSeq} (gap of {n})', { prevSeq, currSeq, n: currSeq - prevSeq - 1 }),
                     scenePaths: [prev.filePath, curr.filePath],
                 });
             }
@@ -117,7 +120,7 @@ export class Validator {
             const mode = s.timeline_mode || 'linear';
             return mode === 'linear' || mode === 'timeskip' || mode === 'simultaneous';
         });
-        this.checkDateOrderForGroup(mainTimeline, 'main timeline', warnings);
+        this.checkDateOrderForGroup(mainTimeline, tr('main timeline'), warnings);
 
         // Per-strand date order checks for parallel and frame scenes
         const strandScenes = new Map<string, Scene[]>();
@@ -130,7 +133,7 @@ export class Validator {
             }
         }
         for (const [groupKey, list] of strandScenes) {
-            this.checkDateOrderForGroup(list, `strand "${groupKey.slice('strand:'.length)}"`, warnings);
+            this.checkDateOrderForGroup(list, tr('strand "{groupKey}"', { groupKey: groupKey.slice('strand:'.length) }), warnings);
         }
     }
 
@@ -161,7 +164,7 @@ export class Validator {
                 warnings.push({
                     severity: 'warning',
                     category: 'Timeline',
-                    message: `Date out of order in ${groupLabel}: "${curr.title}" (${currDate}) comes after "${prev.title}" (${prevDate}) but has an earlier date`,
+                    message: tr('Date out of order in {groupLabel}: "{title}" ({currDate}) comes after "{title2}" ({prevDate}) but has an earlier date', { groupLabel, title: curr.title, currDate, title2: prev.title, prevDate }),
                     scenePaths: [prev.filePath, curr.filePath],
                 });
             }
@@ -177,7 +180,7 @@ export class Validator {
             warnings.push({
                 severity: 'info',
                 category: 'Characters',
-                message: `${noPov.length} scene(s) have no POV character assigned`,
+                message: tr('{count} scene(s) have no POV character assigned', { count: noPov.length }),
                 scenePaths: noPov.map(s => s.filePath),
             });
         }
@@ -203,7 +206,7 @@ export class Validator {
                     warnings.push({
                         severity: 'info',
                         category: 'Characters',
-                        message: `Character "${apps[0].pov?.toLowerCase() === char ? apps[0].pov : (apps[0].characters?.find(c => c.toLowerCase() === char) || char)}" appears in only 1 scene ("${apps[0].title}")`,
+                        message: tr('Character "{part}" appears in only 1 scene ("{title}")', { part: apps[0].pov?.toLowerCase() === char ? apps[0].pov : (apps[0].characters?.find(c => c.toLowerCase() === char) || char), title: apps[0].title }),
                         scenePaths: [apps[0].filePath],
                     });
                 }
@@ -229,7 +232,7 @@ export class Validator {
                     warnings.push({
                         severity: 'warning',
                         category: 'Characters',
-                        message: `"${displayName}" disappears for ${between} scenes (between "${apps[i - 1].title}" and "${apps[i].title}")`,
+                        message: tr('"{displayName}" disappears for {between} scenes (between "{title}" and "{title2}")', { displayName, between, title: apps[i - 1].title, title2: apps[i].title }),
                         scenePaths: [apps[i - 1].filePath, apps[i].filePath],
                     });
                 }
@@ -294,7 +297,8 @@ export class Validator {
                         warnings.push({
                             severity: 'warning',
                             category: 'Plotlines',
-                            message: `Plotline "${entry.displayName}" has no scenes in Act ${act} (present in Acts ${firstAct}–${lastAct})`,
+                            message: tr('Plotline "{displayName}" has no scenes in Act {act} (present in Acts {firstAct}–{lastAct})', { displayName: entry.displayName, act, firstAct, lastAct }),
+                            plotline: entry.displayName,
                         });
                     }
                 }
@@ -304,7 +308,8 @@ export class Validator {
                     warnings.push({
                         severity: 'info',
                         category: 'Plotlines',
-                        message: `Plotline "${entry.displayName}" was last seen in Act ${lastAct} but story continues to Act ${sortedActs[sortedActs.length - 1]}`,
+                        message: tr('Plotline "{displayName}" was last seen in Act {lastAct} but story continues to Act {sortedActs}', { displayName: entry.displayName, lastAct, sortedActs: sortedActs[sortedActs.length - 1] }),
+                        plotline: entry.displayName,
                     });
                 }
             }
@@ -316,7 +321,7 @@ export class Validator {
             warnings.push({
                 severity: 'info',
                 category: 'Plotlines',
-                message: `${untagged.length} scene(s) have no plotline tags`,
+                message: tr('{count} scene(s) have no plotline tags', { count: untagged.length }),
                 scenePaths: untagged.map(s => s.filePath),
             });
         }
@@ -336,7 +341,7 @@ export class Validator {
                         warnings.push({
                             severity: 'error',
                             category: 'Setup/Payoff',
-                            message: `"${scene.title}" sets up "${target}" but that scene doesn't exist`,
+                            message: tr('"{title}" sets up "{target}" but that scene doesn\'t exist', { title: scene.title, target }),
                             scenePaths: [scene.filePath],
                         });
                     }
@@ -350,7 +355,7 @@ export class Validator {
                         warnings.push({
                             severity: 'error',
                             category: 'Setup/Payoff',
-                            message: `"${scene.title}" references setup scene "${source}" but that scene doesn't exist`,
+                            message: tr('"{title}" references setup scene "{source}" but that scene doesn\'t exist', { title: scene.title, source }),
                             scenePaths: [scene.filePath],
                         });
                     }
@@ -365,7 +370,7 @@ export class Validator {
                         warnings.push({
                             severity: 'warning',
                             category: 'Setup/Payoff',
-                            message: `"${scene.title}" → "${target}": reverse link missing (target doesn't list this scene as setup)`,
+                            message: tr('"{title}" → "{target}": reverse link missing (target doesn\'t list this scene as setup)', { title: scene.title, target }),
                             scenePaths: [scene.filePath, targetScene.filePath],
                         });
                     }
@@ -383,7 +388,7 @@ export class Validator {
                             warnings.push({
                                 severity: 'warning',
                                 category: 'Setup/Payoff',
-                                message: `Setup "${scene.title}" (${scene.act ?? '?'}-${scene.chapter ?? '?'}-${scene.sequence ?? '?'}) comes AFTER its payoff "${target}" (${targetScene.act ?? '?'}-${targetScene.chapter ?? '?'}-${targetScene.sequence ?? '?'})`,
+                                message: tr('Setup "{title}" ({act}-{chapter}-{sequence}) comes AFTER its payoff "{target}" ({act2}-{chapter2}-{sequence2})', { title: scene.title, act: scene.act ?? '?', chapter: scene.chapter ?? '?', sequence: scene.sequence ?? '?', target, act2: targetScene.act ?? '?', chapter2: targetScene.chapter ?? '?', sequence2: targetScene.sequence ?? '?' }),
                                 scenePaths: [scene.filePath, targetScene.filePath],
                             });
                         }
@@ -402,7 +407,7 @@ export class Validator {
             warnings.push({
                 severity: 'info',
                 category: 'Structure',
-                message: `${untitled.length} scene(s) have no title`,
+                message: tr('{count} scene(s) have no title', { count: untitled.length }),
                 scenePaths: untitled.map(s => s.filePath),
             });
         }
@@ -413,7 +418,7 @@ export class Validator {
             warnings.push({
                 severity: 'warning',
                 category: 'Structure',
-                message: `${noAct.length} scene(s) have no act assigned`,
+                message: tr('{count} scene(s) have no act assigned', { count: noAct.length }),
                 scenePaths: noAct.map(s => s.filePath),
             });
         }
@@ -436,7 +441,7 @@ export class Validator {
                 warnings.push({
                     severity: 'info',
                     category: 'Structure',
-                    message: `Act imbalance: Act ${maxAct} has ${maxCount} scenes vs Act ${minAct} with ${minCount} scenes (${(maxCount / minCount).toFixed(1)}× ratio)`,
+                    message: tr('Act imbalance: Act {maxAct} has {maxCount} scenes vs Act {minAct} with {minCount} scenes ({n}× ratio)', { maxAct, maxCount, minAct, minCount, n: (maxCount / minCount).toFixed(1) }),
                 });
             }
         }
@@ -449,7 +454,7 @@ export class Validator {
                 warnings.push({
                     severity: 'info',
                     category: 'Structure',
-                    message: `${noConflict.length} scene(s) (${pct}%) have no conflict defined`,
+                    message: tr('{count} scene(s) ({pct}%) have no conflict defined', { count: noConflict.length, pct }),
                     scenePaths: noConflict.map(s => s.filePath),
                 });
             }
@@ -473,7 +478,7 @@ export class Validator {
                     warnings.push({
                         severity: 'info',
                         category: 'Pacing',
-                        message: `Sharp intensity drop: "${prev.title}" (${prev.intensity}) → "${curr.title}" (${curr.intensity}), a drop of ${drop} points`,
+                        message: tr('Sharp intensity drop: "{title}" ({intensity}) → "{title2}" ({intensity2}), a drop of {drop} points', { title: prev.title, intensity: prev.intensity, title2: curr.title, intensity2: curr.intensity, drop }),
                         scenePaths: [prev.filePath, curr.filePath],
                     });
                 }
@@ -497,7 +502,7 @@ export class Validator {
                     warnings.push({
                         severity: 'info',
                         category: 'Pacing',
-                        message: `5+ consecutive scenes with emotion "${emotion}" starting at "${sorted[streakStart].title}" — consider varying the tone`,
+                        message: tr('5+ consecutive scenes with emotion "{emotion}" starting at "{title}" — consider varying the tone', { emotion, title: sorted[streakStart].title }),
                         scenePaths: sorted.slice(streakStart, i + 1).map(s => s.filePath),
                     });
                 }
@@ -551,7 +556,7 @@ export class Validator {
                     warnings.push({
                         severity: 'info',
                         category: 'Timeline',
-                        message: `${dayGap}-day gap between "${prev.title}" (${prev.storyDate}) and "${curr.title}" (${curr.storyDate}) without a timeskip marker`,
+                        message: tr('{dayGap}-day gap between "{title}" ({storyDate}) and "{title2}" ({storyDate2}) without a timeskip marker', { dayGap, title: prev.title, storyDate: prev.storyDate, title2: curr.title, storyDate2: curr.storyDate }),
                         scenePaths: [prev.filePath, curr.filePath],
                     });
                 }
@@ -561,7 +566,7 @@ export class Validator {
                     warnings.push({
                         severity: 'warning',
                         category: 'Timeline',
-                        message: `Time goes backward: "${prev.title}" (${prev.storyDate}) → "${curr.title}" (${curr.storyDate}) — ${Math.abs(dayGap)} days earlier, but no flashback/flash_forward mode set`,
+                        message: tr('Time goes backward: "{title}" ({storyDate}) → "{title2}" ({storyDate2}) — {dayGap} days earlier, but no flashback/flash_forward mode set', { title: prev.title, storyDate: prev.storyDate, title2: curr.title, storyDate2: curr.storyDate, dayGap: Math.abs(dayGap) }),
                         scenePaths: [prev.filePath, curr.filePath],
                     });
                 }
@@ -574,7 +579,7 @@ export class Validator {
             warnings.push({
                 severity: 'info',
                 category: 'Timeline',
-                message: `${timeOnly.length} scene(s) have storyTime but no storyDate — timeline gap detection can't cover them`,
+                message: tr('{count} scene(s) have storyTime but no storyDate — timeline gap detection can\'t cover them', { count: timeOnly.length }),
                 scenePaths: timeOnly.map(s => s.filePath),
             });
         }

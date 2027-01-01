@@ -11,6 +11,7 @@ import { Scene, getStatusOrder, resolveStatusCfg } from '../models/Scene';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
 import { applyPlotlineStripe, makePlotlineColorResolver, type PlotlineColorResolver } from '../utils/plotlineColor';
+import { tr, trStructureLabel } from '../i18n';
 
 /**
  * Sort modes available in the navigator.
@@ -83,7 +84,7 @@ export class NavigatorView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'StoryLine navigator';
+        return tr('StoryLine navigator');
     }
 
     getIcon(): string {
@@ -100,7 +101,7 @@ export class NavigatorView extends ItemView {
 
         const detailsBtn = detailsRow.createDiv('sl-nav-details-btn');
         setIcon(detailsBtn, 'panel-right');
-        attachTooltip(detailsBtn, 'Scene Details');
+        attachTooltip(detailsBtn, tr('Scene Details'));
         detailsBtn.addEventListener('click', () => {
             this.plugin.openSceneInspector();
         });
@@ -113,7 +114,7 @@ export class NavigatorView extends ItemView {
         setIcon(searchIcon, 'search');
         this.searchInput = searchWrap.createEl('input', {
             type: 'text',
-            placeholder: 'Filter scenes…',
+            placeholder: tr('Filter scenes…'),
             cls: 'sl-nav-search',
         });
         this.searchInput.addEventListener('input', () => {
@@ -123,14 +124,14 @@ export class NavigatorView extends ItemView {
 
         this.sortBtn = toolbar.createDiv('sl-nav-sort-btn');
         setIcon(this.sortBtn, SORT_ICONS[this.sortMode]);
-        attachTooltip(this.sortBtn, 'Sort');
+        attachTooltip(this.sortBtn, tr('Sort'));
         this.sortBtn.addEventListener('click', (e) => {
             const menu = new Menu();
             for (const mode of Object.keys(SORT_LABELS) as NavSortMode[]) {
                 menu.addItem((item) => {
-                    let title = SORT_LABELS[mode];
+                    let title = tr(SORT_LABELS[mode]);
                     if (mode === 'words' && this.plugin.settings.countUnit === 'chars') {
-                        title = 'Character count';
+                        title = tr('Character count');
                     }
                     item.setTitle(title);
                     item.setIcon(SORT_ICONS[mode]);
@@ -151,7 +152,7 @@ export class NavigatorView extends ItemView {
         const toggleIcon = this.chipToggle.createSpan('sl-nav-chip-toggle-icon');
         toggleIcon.textContent = '▸';
         const toggleLabel = this.chipToggle.createSpan('sl-nav-chip-toggle-label');
-        toggleLabel.textContent = 'Plotlines';
+        toggleLabel.textContent = tr('Plotlines');
         this.chipToggle.addEventListener('click', () => {
             this.chipsExpanded = !this.chipsExpanded;
             toggleIcon.textContent = this.chipsExpanded ? '▾' : '▸';
@@ -168,7 +169,7 @@ export class NavigatorView extends ItemView {
         const chapterToggleIcon = this.chapterToggle.createSpan('sl-nav-chip-toggle-icon');
         chapterToggleIcon.textContent = '▸';
         const chapterToggleLabel = this.chapterToggle.createSpan('sl-nav-chip-toggle-label');
-        chapterToggleLabel.textContent = 'Chapters';
+        chapterToggleLabel.textContent = tr('Chapters');
         this.chapterToggle.addEventListener('click', () => {
             this.chaptersExpanded = !this.chaptersExpanded;
             chapterToggleIcon.textContent = this.chaptersExpanded ? '▾' : '▸';
@@ -227,8 +228,8 @@ export class NavigatorView extends ItemView {
         const toggleLabel = this.chipToggle.querySelector('.sl-nav-chip-toggle-label');
         if (toggleLabel) {
             toggleLabel.textContent = this.plotlineFilter
-                ? `Plotlines: ${this.plotlineFilter}`
-                : `Plotlines (${tags.length})`;
+                ? tr('Plotlines: {plotlineFilter}', { plotlineFilter: this.plotlineFilter })
+                : tr('Plotlines ({count})', { count: tags.length });
         }
 
         // Show active filter indicator on toggle
@@ -243,7 +244,7 @@ export class NavigatorView extends ItemView {
         if (!this.plotlineFilter) allRow.addClass('is-active');
         const allDot = allRow.createSpan('sl-nav-plotline-dot');
         applyStaticStyleClasses(allDot, [{ property: "background", className: "sl-generated-style-background-var-text-faint" }]);
-        allRow.createSpan({ text: 'All', cls: 'sl-nav-plotline-name' });
+        allRow.createSpan({ text: tr('All'), cls: 'sl-nav-plotline-name' });
         allRow.addEventListener('click', () => {
             this.plotlineFilter = null;
             this.renderChips();
@@ -290,14 +291,14 @@ export class NavigatorView extends ItemView {
         const toggleLabel = this.chapterToggle.querySelector('.sl-nav-chip-toggle-label');
         if (toggleLabel) {
             toggleLabel.textContent = this.chapterFilter
-                ? `Chapter: ${this.chapterFilter}`
-                : `Chapters (${chapters.length})`;
+                ? tr('Chapter: {chapterFilter}', { chapterFilter: this.chapterFilter })
+                : tr('Chapters ({count})', { count: chapters.length });
         }
         this.chapterToggle.toggleClass('has-filter', this.chapterFilter !== null);
 
         const allRow = this.chapterRow.createDiv('sl-nav-plotline-item');
         if (!this.chapterFilter) allRow.addClass('is-active');
-        allRow.createSpan({ cls: 'sl-nav-plotline-name', text: 'All' });
+        allRow.createSpan({ cls: 'sl-nav-plotline-name', text: tr('All') });
         allRow.addEventListener('click', () => {
             this.chapterFilter = null;
             this.renderChapterFilter();
@@ -307,7 +308,7 @@ export class NavigatorView extends ItemView {
         for (const chapter of chapters) {
             const row = this.chapterRow.createDiv('sl-nav-plotline-item');
             if (this.chapterFilter === chapter) row.addClass('is-active');
-            row.createSpan({ cls: 'sl-nav-plotline-name', text: `Chapter ${chapter}` });
+            row.createSpan({ cls: 'sl-nav-plotline-name', text: tr('Chapter {chapter}', { chapter }) });
             const count = this.sceneManager.getAllScenes()
                 .filter(s => !s.corkboardNote && !s.inactive && String(s.chapter) === chapter).length;
             row.createSpan({ text: String(count), cls: 'sl-nav-plotline-count' });
@@ -354,8 +355,8 @@ export class NavigatorView extends ItemView {
         if (scenes.length === 0) {
             const empty = this.listEl.createDiv('sl-nav-empty');
             empty.textContent = this.filterText || this.plotlineFilter || this.chapterFilter
-                ? 'No matching scenes'
-                : 'No scenes yet';
+                ? tr('No matching scenes')
+                : tr('No scenes yet');
             return;
         }
 
@@ -384,7 +385,7 @@ export class NavigatorView extends ItemView {
                 group = {
                     label: hasAct
                         ? getActDisplayLabelWithCustomLabel(scene.act, actLabels)
-                        : 'Ungrouped',
+                        : tr('Ungrouped'),
                     scenes: [],
                 };
                 groups.set(groupKey, group);
@@ -460,7 +461,7 @@ export class NavigatorView extends ItemView {
             const header = this.listEl!.createDiv('sl-nav-chapter-header');
             const toggle = header.createSpan('sl-nav-chapter-toggle');
             toggle.textContent = isCollapsed ? '▸' : '▾';
-            header.createSpan({ text: chKey, cls: 'sl-nav-chapter-label' });
+            header.createSpan({ text: trStructureLabel(chKey), cls: 'sl-nav-chapter-label' });
             const count = header.createSpan({ cls: 'sl-nav-chapter-count' });
             count.textContent = `${chScenes.length}`;
 
@@ -548,7 +549,7 @@ export class NavigatorView extends ItemView {
             const menu = new Menu();
 
             menu.addItem((item) => {
-                item.setTitle(isPinned ? 'Unpin' : 'Pin to top');
+                item.setTitle(isPinned ? tr('Unpin') : tr('Pin to top'));
                 item.setIcon(isPinned ? 'pin-off' : 'pin');
                 item.onClick(() => {
                     if (isPinned) {
@@ -561,7 +562,7 @@ export class NavigatorView extends ItemView {
             });
 
             menu.addItem((item) => {
-                item.setTitle('Open in new tab');
+                item.setTitle(tr('Open in new tab'));
                 item.setIcon('file-plus');
                 item.onClick(async () => {
                     const file = this.app.vault.getAbstractFileByPath(scene.filePath);
@@ -575,7 +576,7 @@ export class NavigatorView extends ItemView {
 
             // Scene color picker
             menu.addItem((item) => {
-                item.setTitle(scene.color ? 'Change Color' : 'Set Color');
+                item.setTitle(scene.color ? tr('Change Color') : tr('Set Color'));
                 item.setIcon('palette');
                 item.onClick(() => {
                     SceneCardComponent.openColorPicker(this.app, scene, this.sceneManager, () => this.renderList());
@@ -584,7 +585,7 @@ export class NavigatorView extends ItemView {
 
             // Archive
             menu.addItem((item) => {
-                item.setTitle('Archive scene');
+                item.setTitle(tr('Archive scene'));
                 item.setIcon('archive');
                 item.onClick(async () => {
                     await this.sceneManager.archiveScene(scene.filePath);
@@ -703,7 +704,7 @@ export class NavigatorView extends ItemView {
             const fill = this.progressBar.querySelector('.sl-nav-progress-fill') as HTMLElement;
             if (fill) applyStaticStyleClasses(fill, [{ property: "width", className: "sl-generated-style-width-0-41c78fc7" }]);
             const totalScenes = this.sceneManager.getAllScenes().filter(s => !s.corkboardNote && !s.inactive).length;
-            this.progressLabel.textContent = `${this.formatWords(totalCount)} ${unit} · ${totalScenes} scenes`;
+            this.progressLabel.textContent = tr('{formatWords} {unit} · {totalScenes} scenes', { formatWords: this.formatWords(totalCount), unit, totalScenes });
         }
     }
 

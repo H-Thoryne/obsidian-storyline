@@ -28,6 +28,7 @@ import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
 import { filterScenesByVolume, getScopedVolume } from '../utils/volumeScope';
 import { applyPlotlineStripe, makePlotlineColorResolver, type PlotlineColorResolver } from '../utils/plotlineColor';
+import { tr } from '../i18n';
 
 // Use the shared view-type constant from `constants.ts` so the ViewSwitcher
 // can correctly detect and style the active tab.
@@ -84,7 +85,7 @@ export class PlotgridView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'Plot Grid';
+        return title ? tr('StoryLine - {title}', { title }) : tr('Plot Grid');
     }
 
     async onOpen(): Promise<void> {
@@ -96,8 +97,8 @@ export class PlotgridView extends ItemView {
         // PlotGrid is desktop-only — show friendly message on mobile
         if (isMobile) {
             const msg = container.createDiv('sl-mobile-unavailable');
-            msg.createEl('h3', { text: 'Plot grid' });
-            msg.createEl('p', { text: 'The plot grid requires a larger screen. Use the board view to manage scenes on mobile.' });
+            msg.createEl('h3', { text: tr('Plot grid') });
+            msg.createEl('p', { text: tr('The plot grid requires a larger screen. Use the board view to manage scenes on mobile.') });
             return;
         }
 
@@ -384,7 +385,7 @@ export class PlotgridView extends ItemView {
         const plugin = this.plugin;
         const projectKey = this.getProjectKey();
         if (!plugin || !projectKey) {
-            new Notice('Cannot reset the plot grid without an active project.');
+            new Notice(tr('Cannot reset the plot grid without an active project.'));
             return;
         }
 
@@ -408,7 +409,7 @@ export class PlotgridView extends ItemView {
 
             const emptyGrid: PlotGridData = { rows: [], columns: [], cells: {}, zoom: 1 };
             const saved = await plugin.savePlotGrid(emptyGrid, projectKey, true);
-            if (!saved) throw new Error('The empty grid could not be saved.');
+            if (!saved) throw new Error(tr('The empty grid could not be saved.'));
             resetSaved = true;
             if (!this.isCurrentProject(projectKey)) return;
 
@@ -416,13 +417,13 @@ export class PlotgridView extends ItemView {
             this.renderToolbar();
             this.renderGrid();
             plugin.viewSnapshotService.scheduleAutoSave();
-            new Notice(`Plot grid reset. Backup saved as ${backupPath.split('/').pop()}.`);
+            new Notice(tr('Plot grid reset. Backup saved as {pop}.', { pop: backupPath.split('/').pop() }));
         } catch (error) {
             if (!resetSaved && this.isCurrentProject(projectKey)) this.scheduleSave();
             const detail = error instanceof Error ? error.message : String(error);
             new Notice(resetSaved
-                ? `Plot grid was reset, but the view could not refresh: ${detail}`
-                : `Plot grid reset failed; the current grid was kept. ${detail}`);
+                ? tr('Plot grid was reset, but the view could not refresh: {detail}', { detail })
+                : tr('Plot grid reset failed; the current grid was kept. {detail}', { detail }));
         }
     }
 
@@ -433,22 +434,22 @@ export class PlotgridView extends ItemView {
 
         const fileName = backupPath.split('/').pop() ?? 'backup';
         openConfirmModal(this.app, {
-            title: 'Restore plot grid backup',
-            message: `Restore ${fileName}? This replaces the current plot grid.`,
-            confirmLabel: 'Restore backup',
+            title: tr('Restore plot grid backup'),
+            message: tr('Restore {fileName}? This replaces the current plot grid.', { fileName }),
+            confirmLabel: tr('Restore backup'),
             onConfirm: async () => {
                 try {
                     const backup = JSON.parse(await this.app.vault.adapter.read(backupPath)) as PlotGridData;
                     if (!Array.isArray(backup.rows) || !Array.isArray(backup.columns)
                         || !backup.cells || typeof backup.cells !== 'object') {
-                        throw new Error('The backup file has an invalid format.');
+                        throw new Error(tr('The backup file has an invalid format.'));
                     }
                     if (!this.isCurrentProject(projectKey)) return;
 
                     await this.cancelScheduledSavesAndWait();
                     if (!this.isCurrentProject(projectKey)) return;
                     const saved = await plugin.savePlotGrid(backup, projectKey, true);
-                    if (!saved) throw new Error('The backup could not be saved as the current grid.');
+                    if (!saved) throw new Error(tr('The backup could not be saved as the current grid.'));
                     if (!this.isCurrentProject(projectKey)) return;
 
                     this.data = {
@@ -460,11 +461,11 @@ export class PlotgridView extends ItemView {
                     this.renderToolbar();
                     this.renderGrid();
                     plugin.viewSnapshotService.scheduleAutoSave();
-                    new Notice('Plot grid backup restored.');
+                    new Notice(tr('Plot grid backup restored.'));
                 } catch (error) {
                     if (this.isCurrentProject(projectKey)) this.scheduleSave();
                     const detail = error instanceof Error ? error.message : String(error);
-                    new Notice(`Could not restore plot grid backup. ${detail}`);
+                    new Notice(tr('Could not restore plot grid backup. {detail}', { detail }));
                 }
             },
         });
@@ -493,13 +494,13 @@ export class PlotgridView extends ItemView {
     /** Pop the last undo snapshot and restore it. */
     undoPlotGridMove(): void {
         if (this.undoStack.length === 0) {
-            new Notice('Nothing to undo on the plot grid.');
+            new Notice(tr('Nothing to undo on the plot grid.'));
             return;
         }
         this.data = this.undoStack.pop()!;
         this.scheduleSave();
         this.renderGrid();
-        new Notice('Plot grid move undone.');
+        new Notice(tr('Plot grid move undone.'));
     }
 
     private buildLayout(container: HTMLElement) {
@@ -593,7 +594,7 @@ export class PlotgridView extends ItemView {
         // Sync from Scenes button
         const syncBtn = left.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(syncBtn, 'refresh-cw');
-        attachTooltip(syncBtn, 'Sync from Scenes');
+        attachTooltip(syncBtn, tr('Sync from Scenes'));
         syncBtn.addEventListener('click', () => { this.openSyncModal(); });
 
         // Separator between Sync and Add Row/Column
@@ -603,16 +604,16 @@ export class PlotgridView extends ItemView {
         // Add Row / Add Column buttons
         const addRowBtn = left.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(addRowBtn, 'rows-3');
-        attachTooltip(addRowBtn, 'Add Row');
+        attachTooltip(addRowBtn, tr('Add Row'));
         addRowBtn.addEventListener('click', () => { this.addRow(); });
 
         const addColBtn = left.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(addColBtn, 'columns-3');
-        attachTooltip(addColBtn, 'Add Column');
+        attachTooltip(addColBtn, tr('Add Column'));
         addColBtn.addEventListener('click', () => { this.addColumn(); });
 
         // Sticky headers toggle
-        const stickyLabel = this.data.stickyHeaders !== false ? 'Disable sticky headers' : 'Enable sticky headers';
+        const stickyLabel = this.data.stickyHeaders !== false ? tr('Disable sticky headers') : tr('Enable sticky headers');
         const stickyBtn = left.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(stickyBtn, this.data.stickyHeaders !== false ? 'pin' : 'pin-off');
         attachTooltip(stickyBtn, stickyLabel);
@@ -625,12 +626,12 @@ export class PlotgridView extends ItemView {
 
         const fitCellsBtn = left.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(fitCellsBtn, 'scan');
-        attachTooltip(fitCellsBtn, 'Fit row heights to content');
+        attachTooltip(fitCellsBtn, tr('Fit row heights to content'));
         fitCellsBtn.addEventListener('click', () => { void this.autosizeCellsToContent(); });
 
         // Auto-Note toggle
         if (this.plugin) {
-            const autoNoteLabel = this.plugin.settings.plotgridAutoNote ? 'Auto-Note: On' : 'Auto-Note: Off';
+            const autoNoteLabel = this.plugin.settings.plotgridAutoNote ? tr('Auto-Note: On') : tr('Auto-Note: Off');
             const autoNoteBtn = left.createEl('button', {
                 cls: `clickable-icon ${this.plugin.settings.plotgridAutoNote ? 'is-active' : ''}`,
             });
@@ -652,21 +653,21 @@ export class PlotgridView extends ItemView {
 
         const boldBtn = fmtGroup.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(boldBtn, 'bold');
-        attachTooltip(boldBtn, 'Bold');
+        attachTooltip(boldBtn, tr('Bold'));
         boldBtn.addEventListener('click', () => this.toggleBoldSelected());
 
         const italicBtn = fmtGroup.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(italicBtn, 'italic');
-        attachTooltip(italicBtn, 'Italic');
+        attachTooltip(italicBtn, tr('Italic'));
         italicBtn.addEventListener('click', () => this.toggleItalicSelected());
 
         const alignSelect = fmtGroup.createEl('select', { cls: 'plot-grid-align-select' });
         alignSelect.addClass('dropdown');
         applyStaticStyleClasses(alignSelect, [{ property: "width", className: "sl-generated-style-width-96px" }, { property: "min-width", className: "sl-generated-style-min-width-96px" }, { property: "padding-right", className: "sl-generated-style-padding-right-28px" }, { property: "box-sizing", className: "sl-generated-style-box-sizing-border-box" }]);
-        alignSelect.title = 'Alignment for selection';
-        const alignPlaceholder = alignSelect.createEl('option', { text: 'Align', value: '' });
+        alignSelect.title = tr('Alignment for selection');
+        const alignPlaceholder = alignSelect.createEl('option', { text: tr('Align'), value: '' });
         alignPlaceholder.disabled = true;
-        for (const [value, label] of [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] as const) {
+        for (const [value, label] of [['left', tr('Left')], ['center', tr('Center')], ['right', tr('Right')]] as const) {
             const option = alignSelect.createEl('option', { text: label });
             option.value = value;
         }
@@ -691,12 +692,12 @@ export class PlotgridView extends ItemView {
 
         const bgColorBtn = fmtGroup.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(bgColorBtn, 'palette');
-        attachTooltip(bgColorBtn, 'Background color');
+        attachTooltip(bgColorBtn, tr('Background color'));
         bgColorBtn.addEventListener('click', () => this.setCellBgColorSelected());
 
         const textColorBtn = fmtGroup.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(textColorBtn, 'paintbrush');
-        attachTooltip(textColorBtn, 'Text color');
+        attachTooltip(textColorBtn, tr('Text color'));
         textColorBtn.addEventListener('click', () => this.setCellTextColorSelected());
 
 
@@ -708,13 +709,13 @@ export class PlotgridView extends ItemView {
 
         const zoomOut = actions.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(zoomOut, 'zoom-out');
-        attachTooltip(zoomOut, 'Zoom out');
+        attachTooltip(zoomOut, tr('Zoom out'));
         zoomOut.addEventListener('click', () => this.setZoom(Math.max(0.3, this.data.zoom - 0.1)));
 
         const zoomLabel = actions.createSpan({ cls: 'plot-grid-zoom-label', text: Math.round(this.data.zoom * 100) + '%' });
         // Keep the label fixed width so the control doesn't jump when digits change (e.g. 100% -> 99%)
         applyStaticStyleClasses(zoomLabel, [{ property: "display", className: "sl-generated-style-display-inline-block" }, { property: "width", className: "sl-generated-style-width-40px" }, { property: "min-width", className: "sl-generated-style-min-width-40px" }, { property: "text-align", className: "sl-generated-style-text-align-center" }, { property: "align-self", className: "sl-generated-style-align-self-center" }, { property: "cursor", className: "sl-generated-style-cursor-text" }]);
-        zoomLabel.title = 'Click to edit zoom %';
+        zoomLabel.title = tr('Click to edit zoom %');
         zoomLabel.addEventListener('click', (ev) => {
             ev.stopPropagation();
             // Create input on the label's parent, then replace the label.
@@ -748,18 +749,18 @@ export class PlotgridView extends ItemView {
 
         const resetZoomBtn = actions.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(resetZoomBtn, 'maximize-2');
-        attachTooltip(resetZoomBtn, 'Reset zoom');
+        attachTooltip(resetZoomBtn, tr('Reset zoom'));
         resetZoomBtn.addEventListener('click', () => this.setZoom(1));
 
         const zoomIn = actions.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(zoomIn, 'zoom-in');
-        attachTooltip(zoomIn, 'Zoom in');
+        attachTooltip(zoomIn, tr('Zoom in'));
         zoomIn.addEventListener('click', () => this.setZoom(Math.min(2.0, this.data.zoom + 0.1)));
 
         // ── View Snapshots ──
         const snapManage = actions.createDiv({ cls: 'clickable-icon' });
         obsidian.setIcon(snapManage, 'history');
-        attachTooltip(snapManage, 'Manage View Snapshots');
+        attachTooltip(snapManage, tr('Manage View Snapshots'));
         snapManage.addEventListener('click', () => {
             if (this.plugin) openManageSnapshotsModal(this.plugin.app, this.plugin.viewSnapshotService);
         });
@@ -897,12 +898,12 @@ export class PlotgridView extends ItemView {
         }
 
         if (!changed) {
-            new Notice('Plot grid row heights already fit their content');
+            new Notice(tr('Plot grid row heights already fit their content'));
             return;
         }
 
         this.scheduleSave();
-        new Notice('Plot grid row heights resized to fit content');
+        new Notice(tr('Plot grid row heights resized to fit content'));
     }
 
     private async waitForPlotGridLayout(): Promise<void> {
@@ -1137,17 +1138,17 @@ export class PlotgridView extends ItemView {
         corner.addEventListener('contextmenu',  (evt) => runAsyncCallback(async () => {
             evt.preventDefault();
             const menu = new Menu();
-            menu.addItem((it) => it.setTitle('Reset grid').onClick(() => {
+            menu.addItem((it) => it.setTitle(tr('Reset grid')).onClick(() => {
                 class ConfirmModal extends Modal {
                     onConfirm: () => Promise<void>;
                     constructor(app: App, onConfirm: () => Promise<void>) { super(app); this.onConfirm = onConfirm; }
                     onOpen() {
                         const { contentEl } = this;
-                        contentEl.createEl('h3', { text: 'Reset grid' });
-                        contentEl.createEl('p', { text: 'This removes all rows and columns, including custom columns, plus cell text, formatting, and scene links. A backup will be saved first and can be restored from this menu.' });
+                        contentEl.createEl('h3', { text: tr('Reset grid') });
+                        contentEl.createEl('p', { text: tr('This removes all rows and columns, including custom columns, plus cell text, formatting, and scene links. A backup will be saved first and can be restored from this menu.') });
                         const btns = contentEl.createDiv();
-                        const ok = btns.createEl('button', { text: 'Reset' });
-                        const cancel = btns.createEl('button', { text: 'Cancel' });
+                        const ok = btns.createEl('button', { text: tr('Reset') });
+                        const cancel = btns.createEl('button', { text: tr('Cancel') });
                         ok.addEventListener('click',  () => runAsyncCallback(async () => {
                             ok.disabled = true;
                             cancel.disabled = true;
@@ -1164,7 +1165,7 @@ export class PlotgridView extends ItemView {
             const backupPath = projectKey ? await this.findLatestResetBackup(projectKey) : null;
             if (backupPath) {
                 menu.addSeparator();
-                menu.addItem((it) => it.setTitle('Restore last reset backup').onClick(() => {
+                menu.addItem((it) => it.setTitle(tr('Restore last reset backup')).onClick(() => {
                     void this.confirmRestoreResetBackup(backupPath);
                 }));
             }
@@ -1213,7 +1214,7 @@ export class PlotgridView extends ItemView {
                 this.selectColumnHeader(ci);
             });
             if (col.sourceType === 'auto' && col.sourceKind && col.sourceKind !== 'tags') {
-                el.title = `${col.label} (click to open)`;
+                el.title = tr('{label} (click to open)', { label: col.label });
                 applyStaticStyleClasses(el, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
             }
 
@@ -1244,9 +1245,9 @@ export class PlotgridView extends ItemView {
             el.addEventListener('contextmenu', (evt) => {
                 evt.preventDefault();
                 const menu = new Menu();
-                menu.addItem((item) => item.setTitle('Rename column').onClick(() => {
+                menu.addItem((item) => item.setTitle(tr('Rename column')).onClick(() => {
                     const modal = new Modal(this.app);
-                    modal.titleEl.setText('Rename column');
+                    modal.titleEl.setText(tr('Rename column'));
                     const inp = modal.contentEl.createEl('input', { type: 'text', cls: 'plot-grid-rename-input' });
                     applyStaticStyleClasses(inp, [{ property: "width", className: "sl-generated-style-width-100" }]);
                     inp.value = col.label;
@@ -1256,15 +1257,15 @@ export class PlotgridView extends ItemView {
                         this.scheduleSave(); this.renderGrid(); this.refreshSelectedCellInspector(); modal.close();
                     };
                     inp.addEventListener('keydown', (ke) => { if (ke.key === 'Enter') commitRename(); });
-                    const btn = modal.contentEl.createEl('button', { text: 'OK', cls: 'mod-cta' });
+                    const btn = modal.contentEl.createEl('button', { text: tr('OK'), cls: 'mod-cta' });
                     applyStaticStyleClasses(btn, [{ property: "margin-top", className: "sl-generated-style-margin-top-8px" }]);
                     btn.addEventListener('click', () => commitRename());
                     modal.open();
                     inp.focus();
                     inp.select();
                 }));
-                menu.addItem((item) => item.setTitle((this.data.stickyHeaders ? 'Disable' : 'Enable') + ' Sticky Headers').onClick(() => { this.data.stickyHeaders = !this.data.stickyHeaders; this.scheduleSave(); this.renderToolbar(); this.renderGrid(); }));
-                menu.addItem((item) => item.setTitle('Set column colour???').onClick(() => {
+                menu.addItem((item) => item.setTitle(this.data.stickyHeaders ? tr('Disable Sticky Headers') : tr('Enable Sticky Headers')).onClick(() => { this.data.stickyHeaders = !this.data.stickyHeaders; this.scheduleSave(); this.renderToolbar(); this.renderGrid(); }));
+                menu.addItem((item) => item.setTitle(tr('Set column colour???')).onClick(() => {
                     const header = this.canvasEl?.querySelectorAll('.plot-grid-col-header')[ci] as HTMLElement | undefined;
                     const els: HTMLElement[] = [];
                     for (let ri = 0; ri < this.data.rows.length; ri++) { const e = this.getCellElement(ri, ci); if (e) els.push(e); }
@@ -1272,7 +1273,7 @@ export class PlotgridView extends ItemView {
                     const prevHeaderBg = header ? header.style.background : null;
                     this.chooseColor(this.data.columns[ci].bgColor || this.defaultBgColor(), (c) => { if (c === null) { els.forEach((e,i) => applyStaticStyleClasses(e, [], { background: prevs[i] })); if (header && prevHeaderBg !== null) applyStaticStyleClasses(header, [], { background: prevHeaderBg }); return; } this.data.columns[ci].bgColor = c || ''; this.scheduleSave(); this.renderGrid(); for (let ri=0; ri<this.data.rows.length; ri++) this.flashElement(this.getCellElement(ri, ci)); }, (preview) => { if (preview === null) { els.forEach((e,i) => applyStaticStyleClasses(e, [], { background: prevs[i] })); if (header && prevHeaderBg !== null) applyStaticStyleClasses(header, [], { background: prevHeaderBg }); } else { els.forEach(e => applyStaticStyleClasses(e, [], { background: preview })); if (header) applyStaticStyleClasses(header, [], { background: preview }); } });
                 }));
-                menu.addItem((item) => item.setTitle('Set header colour???').onClick(() => {
+                menu.addItem((item) => item.setTitle(tr('Set header colour???')).onClick(() => {
                     const header = this.canvasEl?.querySelectorAll('.plot-grid-col-header')[ci] as HTMLElement | undefined;
                     const prevHeaderBg = header ? header.style.background : null;
                     this.chooseColor(this.data.columns[ci].headerBgColor || this.data.columns[ci].bgColor || this.defaultBgColor(), (c) => {
@@ -1286,10 +1287,10 @@ export class PlotgridView extends ItemView {
                     });
                 }));
                 menu.addSeparator();
-                menu.addItem((item) => item.setTitle('Insert column left').onClick(() => this.insertColumnAt(ci, true)));
-                menu.addItem((item) => item.setTitle('Insert column right').onClick(() => this.insertColumnAt(ci, false)));
+                menu.addItem((item) => item.setTitle(tr('Insert column left')).onClick(() => this.insertColumnAt(ci, true)));
+                menu.addItem((item) => item.setTitle(tr('Insert column right')).onClick(() => this.insertColumnAt(ci, false)));
                 menu.addSeparator();
-                menu.addItem((item) => item.setTitle('Delete column').onClick(() => this.deleteColumn(ci)));
+                menu.addItem((item) => item.setTitle(tr('Delete column')).onClick(() => this.deleteColumn(ci)));
                 menu.showAtMouseEvent(evt);
             });
         }
@@ -1307,7 +1308,7 @@ export class PlotgridView extends ItemView {
                     divEl.setAttr('role', 'button');
                     divEl.setAttr('tabindex', '0');
                     divEl.setAttr('aria-expanded', String(!isCollapsed));
-                    divEl.title = `${isCollapsed ? 'Expand' : 'Collapse'} ${d.label}`;
+                    divEl.title = `${isCollapsed ? tr('Expand') : tr('Collapse')} ${d.label}`;
                     const icon = divEl.createSpan('plot-grid-divider-icon');
                     obsidian.setIcon(icon, isCollapsed ? 'chevron-right' : 'chevron-down');
                     divEl.createSpan({ text: d.label, cls: 'plot-grid-divider-label' });
@@ -1347,7 +1348,7 @@ export class PlotgridView extends ItemView {
                     if (rowScene.arcAnchor) {
                         const arcBadge = rowEl.createSpan({ cls: 'scene-card-arc-point-badge' });
                         obsidian.setIcon(arcBadge.createSpan(), 'diamond');
-                        arcBadge.title = 'Arc point';
+                        arcBadge.title = tr('Arc point');
                     }
                 }
             }
@@ -1388,7 +1389,7 @@ export class PlotgridView extends ItemView {
                 if (clickTimer) { window.clearTimeout(clickTimer); clickTimer = null; }
             });
             if (row.sourceType === 'auto' && row.sourceId) {
-                rowEl.title = `${row.label} (click to open)`;
+                rowEl.title = tr('{label} (click to open)', { label: row.label });
                 applyStaticStyleClasses(rowEl, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
             }
 
@@ -1419,9 +1420,9 @@ export class PlotgridView extends ItemView {
             rowEl.addEventListener('contextmenu', (evt) => {
                 evt.preventDefault();
                 const menu = new Menu();
-                menu.addItem((item) => item.setTitle('Rename row').onClick(() => {
+                menu.addItem((item) => item.setTitle(tr('Rename row')).onClick(() => {
                     const modal = new Modal(this.app);
-                    modal.titleEl.setText('Rename row');
+                    modal.titleEl.setText(tr('Rename row'));
                     const inp = modal.contentEl.createEl('input', { type: 'text', cls: 'plot-grid-rename-input' });
                     applyStaticStyleClasses(inp, [{ property: "width", className: "sl-generated-style-width-100" }]);
                     inp.value = row.label;
@@ -1431,15 +1432,15 @@ export class PlotgridView extends ItemView {
                         this.scheduleSave(); this.renderGrid(); this.refreshSelectedCellInspector(); modal.close();
                     };
                     inp.addEventListener('keydown', (ke) => { if (ke.key === 'Enter') commitRename(); });
-                    const btn = modal.contentEl.createEl('button', { text: 'OK', cls: 'mod-cta' });
+                    const btn = modal.contentEl.createEl('button', { text: tr('OK'), cls: 'mod-cta' });
                     applyStaticStyleClasses(btn, [{ property: "margin-top", className: "sl-generated-style-margin-top-8px" }]);
                     btn.addEventListener('click', () => commitRename());
                     modal.open();
                     inp.focus();
                     inp.select();
                 }));
-                menu.addItem((item) => item.setTitle((this.data.stickyHeaders ? 'Disable' : 'Enable') + ' Sticky Headers').onClick(() => { this.data.stickyHeaders = !this.data.stickyHeaders; this.scheduleSave(); this.renderToolbar(); this.renderGrid(); }));
-                menu.addItem((item) => item.setTitle('Set row colour???').onClick(() => {
+                menu.addItem((item) => item.setTitle(this.data.stickyHeaders ? tr('Disable Sticky Headers') : tr('Enable Sticky Headers')).onClick(() => { this.data.stickyHeaders = !this.data.stickyHeaders; this.scheduleSave(); this.renderToolbar(); this.renderGrid(); }));
+                menu.addItem((item) => item.setTitle(tr('Set row colour???')).onClick(() => {
                     const els: HTMLElement[] = [];
                     for (let ci = 0; ci < this.data.columns.length; ci++) { const e = this.getCellElement(ri, ci); if (e) els.push(e); }
                     const prevs = els.map(e => e.style.background);
@@ -1447,7 +1448,7 @@ export class PlotgridView extends ItemView {
                     const prevHeaderBg = header ? header.style.background : null;
                     this.chooseColor(this.data.rows[ri].bgColor || this.defaultBgColor(), (c) => { if (c === null) { els.forEach((e,i) => applyStaticStyleClasses(e, [], { background: prevs[i] })); if (header && prevHeaderBg !== null) applyStaticStyleClasses(header, [], { background: prevHeaderBg }); return; } this.data.rows[ri].bgColor = c || ''; this.scheduleSave(); this.renderGrid(); for (let ci=0; ci<this.data.columns.length; ci++) this.flashElement(this.getCellElement(ri, ci)); }, (preview) => { if (preview === null) { els.forEach((e,i) => applyStaticStyleClasses(e, [], { background: prevs[i] })); if (header && prevHeaderBg !== null) applyStaticStyleClasses(header, [], { background: prevHeaderBg }); } else { els.forEach(e => applyStaticStyleClasses(e, [], { background: preview })); if (header) applyStaticStyleClasses(header, [], { background: preview }); } });
                 }));
-                menu.addItem((item) => item.setTitle('Set header colour???').onClick(() => {
+                menu.addItem((item) => item.setTitle(tr('Set header colour???')).onClick(() => {
                     const header = this.canvasEl?.querySelectorAll('.plot-grid-row-header')[ri] as HTMLElement | undefined;
                     const prevHeaderBg = header ? header.style.background : null;
                     this.chooseColor(this.data.rows[ri].headerBgColor || this.data.rows[ri].bgColor || this.defaultBgColor(), (c) => {
@@ -1461,10 +1462,10 @@ export class PlotgridView extends ItemView {
                     });
                 }));
                 menu.addSeparator();
-                menu.addItem((item) => item.setTitle('Insert row above').onClick(() => this.insertRowAt(ri, true)));
-                menu.addItem((item) => item.setTitle('Insert row below').onClick(() => this.insertRowAt(ri, false)));
+                menu.addItem((item) => item.setTitle(tr('Insert row above')).onClick(() => this.insertRowAt(ri, true)));
+                menu.addItem((item) => item.setTitle(tr('Insert row below')).onClick(() => this.insertRowAt(ri, false)));
                 menu.addSeparator();
-                menu.addItem((item) => item.setTitle('Delete row').onClick(() => this.deleteRow(ri)));
+                menu.addItem((item) => item.setTitle(tr('Delete row')).onClick(() => this.deleteRow(ri)));
                 menu.showAtMouseEvent(evt);
             });
 
@@ -1561,7 +1562,7 @@ export class PlotgridView extends ItemView {
                             if (scene.plotgridOrigin) {
                                 noteLabel.createSpan({ text: scene.plotgridOrigin });
                             } else {
-                                noteLabel.createSpan({ text: 'Note' });
+                                noteLabel.createSpan({ text: tr('Note') });
                             }
 
                             // Render note content directly in the cell
@@ -1593,11 +1594,11 @@ export class PlotgridView extends ItemView {
                         const statusIcon = titleRow.createSpan({ cls: 'pg-mini-status-icon' });
                         obsidian.setIcon(statusIcon, statusCfg.icon);
                         statusIcon.title = statusCfg.label;
-                        titleRow.createSpan({ cls: 'pg-mini-title', text: scene.title || 'Untitled' });
+                        titleRow.createSpan({ cls: 'pg-mini-title', text: scene.title || tr('Untitled') });
                         if (scene.arcAnchor) {
                             const arcBadge = titleRow.createSpan({ cls: 'scene-card-arc-point-badge' });
                             obsidian.setIcon(arcBadge.createSpan(), 'diamond');
-                            arcBadge.title = 'Arc point';
+                            arcBadge.title = tr('Arc point');
                         }
 
                         // Meta row: description snippet
@@ -1641,7 +1642,7 @@ export class PlotgridView extends ItemView {
                             ev.stopPropagation();
                             const f = this.app.vault.getAbstractFileByPath(cell.linkedSceneId as string);
                             if (f instanceof TFile) this.app.workspace.getLeaf('tab').openFile(f, { state: { mode: 'source', source: false } });
-                            else new Notice('Linked file not found');
+                            else new Notice(tr('Linked file not found'));
                         });
                         const sub = cellEl.createDiv('plot-grid-linked-subtitle');
                         sub.textContent = (cell.linkedSceneId.split('/').pop()?.replace('.md', '')) || '';
@@ -1717,7 +1718,7 @@ export class PlotgridView extends ItemView {
                             const povPill = tagsEl.createSpan({
                                 cls: 'pg-codex-tag pg-codex-tag-character pg-codex-tag-pov',
                             });
-                            povPill.textContent = `POV: ${povName}`;
+                            povPill.textContent = tr('POV: {povName}', { povName });
                         }
                         for (const m of sortedMentions) {
                             const pill = tagsEl.createSpan({ cls: `pg-codex-tag pg-codex-tag-${m.type}` });
@@ -1765,29 +1766,29 @@ export class PlotgridView extends ItemView {
                         const notePresets = resolveStickyNoteColors(this.plugin!.settings);
                         notePresets.forEach((preset) => {
                             menu.addItem(item => item
-                                .setTitle(`Color: ${preset.label}`)
+                                .setTitle(tr('Color: {label}', { label: preset.label }))
                                 .setIcon('palette')
                                 .onClick(() => { void this.setNoteColor(note, preset.color, key); }));
                         });
                         menu.addItem(item => item
-                            .setTitle('Color: custom…')
+                            .setTitle(tr('Color: custom…'))
                             .setIcon('pipette')
                             .onClick(() => { this.openNoteColorModal(linkedScene, key); }));
                         menu.addItem(item => item
-                            .setTitle('Color: default')
+                            .setTitle(tr('Color: default'))
                             .setIcon('rotate-ccw')
                             .onClick(() => { void this.setNoteColor(linkedScene, undefined, key); }));
 
                         menu.addSeparator();
-                        menu.addItem((it) => it.setTitle('Duplicate note').setIcon('copy').onClick(async () => {
+                        menu.addItem((it) => it.setTitle(tr('Duplicate note')).setIcon('copy').onClick(async () => {
                             await scMgr?.duplicateScene(linkedScene.filePath);
                             this.renderGrid();
                         }));
-                        menu.addItem((it) => it.setTitle('Delete note').setIcon('trash').onClick(async () => {
+                        menu.addItem((it) => it.setTitle(tr('Delete note')).setIcon('trash').onClick(async () => {
                             openConfirmModal(this.app, {
-                                title: 'Delete Note',
-                                message: `Delete note "${linkedScene.title || 'Note'}"?`,
-                                confirmLabel: 'Delete',
+                                title: tr('Delete Note'),
+                                message: tr('Delete note "{title}"?', { title: linkedScene.title || tr('Note') }),
+                                confirmLabel: tr('Delete'),
                                 onConfirm: async () => {
                                     await this.deleteScene(linkedScene);
                                     const c = this.data.cells[key];
@@ -1798,7 +1799,7 @@ export class PlotgridView extends ItemView {
                         }));
 
                         menu.addSeparator();
-                        menu.addItem((it) => it.setTitle('Convert to scene').setIcon('clapperboard').onClick(async () => {
+                        menu.addItem((it) => it.setTitle(tr('Convert to scene')).setIcon('clapperboard').onClick(async () => {
                             const oldPath = linkedScene.filePath;
                             const newPath = await scMgr?.moveNoteToSceneFolder(oldPath) ?? oldPath;
                             linkedScene.corkboardNote = false;
@@ -1811,14 +1812,14 @@ export class PlotgridView extends ItemView {
                             }
                             this.renderGrid();
                         }));
-                        menu.addItem((it) => it.setTitle('Edit cell text').onClick(() => this.enterEditMode(cellEl, cell, contentEl)));
-                        menu.addItem((it) => it.setTitle('Unlink note').setIcon('unlink').onClick(() => {
+                        menu.addItem((it) => it.setTitle(tr('Edit cell text')).onClick(() => this.enterEditMode(cellEl, cell, contentEl)));
+                        menu.addItem((it) => it.setTitle(tr('Unlink note')).setIcon('unlink').onClick(() => {
                             const c = this.data.cells[key]; if (c) c.linkedSceneId = undefined; this.scheduleSave(); this.renderGrid();
                         }));
                     } else if (linkedScene) {
                         // ── Regular Scene actions ──
-                        menu.addItem((it) => it.setTitle('Open scene').setIcon('file-text').onClick(() => this.openScene(linkedScene)));
-                        menu.addItem((it) => it.setTitle('Show in inspector').setIcon('info').onClick(() => {
+                        menu.addItem((it) => it.setTitle(tr('Open scene')).setIcon('file-text').onClick(() => this.openScene(linkedScene)));
+                        menu.addItem((it) => it.setTitle(tr('Show in inspector')).setIcon('info').onClick(() => {
                             if (this.plugin?.isSceneInspectorOpen()) {
                                 this.inspectorComponent?.hide();
                                 this.app.workspace.trigger('storyline:scene-focus', linkedScene.filePath);
@@ -1830,7 +1831,7 @@ export class PlotgridView extends ItemView {
                         // Status submenu
                         const statuses = getStatusOrder();
                         statuses.forEach(s => {
-                            menu.addItem((it) => it.setTitle(`Status: ${resolveStatusCfg(s).label}`)
+                            menu.addItem((it) => it.setTitle(tr('Status: {label}', { label: resolveStatusCfg(s).label }))
                                 .setChecked(linkedScene.status === s)
                                 .onClick(async () => {
                                     await scMgr?.updateScene(linkedScene.filePath, { status: s });
@@ -1838,19 +1839,19 @@ export class PlotgridView extends ItemView {
                                 }));
                         });
                         menu.addSeparator();
-                        menu.addItem((it) => it.setTitle('Duplicate scene').setIcon('copy').onClick(async () => {
+                        menu.addItem((it) => it.setTitle(tr('Duplicate scene')).setIcon('copy').onClick(async () => {
                             await scMgr?.duplicateScene(linkedScene.filePath);
                             this.renderGrid();
                         }));
-                        menu.addItem((it) => it.setTitle('Edit cell text').onClick(() => this.enterEditMode(cellEl, cell, contentEl)));
-                        menu.addItem((it) => it.setTitle('Unlink scene').setIcon('unlink').onClick(() => {
+                        menu.addItem((it) => it.setTitle(tr('Edit cell text')).onClick(() => this.enterEditMode(cellEl, cell, contentEl)));
+                        menu.addItem((it) => it.setTitle(tr('Unlink scene')).setIcon('unlink').onClick(() => {
                             const c = this.data.cells[key]; if (c) c.linkedSceneId = undefined; this.scheduleSave(); this.renderGrid();
                         }));
-                        menu.addItem((it) => it.setTitle('Delete scene').setIcon('trash').onClick(async () => {
+                        menu.addItem((it) => it.setTitle(tr('Delete scene')).setIcon('trash').onClick(async () => {
                             openConfirmModal(this.app, {
-                                title: 'Delete Scene',
-                                message: `Delete scene "${linkedScene.title || 'Untitled'}"?`,
-                                confirmLabel: 'Delete',
+                                title: tr('Delete Scene'),
+                                message: tr('Delete scene "{title}"?', { title: linkedScene.title || tr('Untitled') }),
+                                confirmLabel: tr('Delete'),
                                 onConfirm: async () => {
                                     await this.deleteScene(linkedScene);
                                     const c = this.data.cells[key]; if (c) c.linkedSceneId = undefined;
@@ -1860,27 +1861,27 @@ export class PlotgridView extends ItemView {
                         }));
                     } else {
                         // No linked scene — show cell editing + create/link options
-                        menu.addItem((it) => it.setTitle('Edit cell').onClick(() => this.enterEditMode(cellEl, cell, contentEl)));
+                        menu.addItem((it) => it.setTitle(tr('Edit cell')).onClick(() => this.enterEditMode(cellEl, cell, contentEl)));
                         menu.addSeparator();
                         if (scMgr) {
-                            menu.addItem((it) => it.setTitle('Create new scene???').setIcon('plus').onClick(() => {
+                            menu.addItem((it) => it.setTitle(tr('Create new scene???')).setIcon('plus').onClick(() => {
                                 this.openQuickAddForCell(key);
                             }));
                         }
-                        menu.addItem((it) => it.setTitle('Link scene card???').setIcon('link').onClick(() => {
+                        menu.addItem((it) => it.setTitle(tr('Link scene card???')).setIcon('link').onClick(() => {
                             this.openSceneLinkModal((path) => { const c = this.data.cells[key]; if (c) c.linkedSceneId = path; this.scheduleSave(); this.renderGrid(); });
                         }));
                         menu.addSeparator();
-                        menu.addItem((it) => it.setTitle('Clear cell content').onClick(() => { const c = this.data.cells[key]; if (c) c.content = ''; this.scheduleSave(); this.renderGrid(); }));
+                        menu.addItem((it) => it.setTitle(tr('Clear cell content')).onClick(() => { const c = this.data.cells[key]; if (c) c.content = ''; this.scheduleSave(); this.renderGrid(); }));
                     }
                     menu.addSeparator();
-                    menu.addItem((it) => it.setTitle('Insert row above').onClick(() => this.insertRowAt(ri, true)));
-                    menu.addItem((it) => it.setTitle('Insert row below').onClick(() => this.insertRowAt(ri, false)));
-                    menu.addItem((it) => it.setTitle('Insert column left').onClick(() => this.insertColumnAt(ci, true)));
-                    menu.addItem((it) => it.setTitle('Insert column right').onClick(() => this.insertColumnAt(ci, false)));
+                    menu.addItem((it) => it.setTitle(tr('Insert row above')).onClick(() => this.insertRowAt(ri, true)));
+                    menu.addItem((it) => it.setTitle(tr('Insert row below')).onClick(() => this.insertRowAt(ri, false)));
+                    menu.addItem((it) => it.setTitle(tr('Insert column left')).onClick(() => this.insertColumnAt(ci, true)));
+                    menu.addItem((it) => it.setTitle(tr('Insert column right')).onClick(() => this.insertColumnAt(ci, false)));
                     menu.addSeparator();
-                    menu.addItem((it) => it.setTitle('Delete row').onClick(() => this.deleteRow(ri)));
-                    menu.addItem((it) => it.setTitle('Delete column').onClick(() => this.deleteColumn(ci)));
+                    menu.addItem((it) => it.setTitle(tr('Delete row')).onClick(() => this.deleteRow(ri)));
+                    menu.addItem((it) => it.setTitle(tr('Delete column')).onClick(() => this.deleteColumn(ci)));
                     menu.showAtMouseEvent(evt);
                 });
 
@@ -1920,9 +1921,9 @@ export class PlotgridView extends ItemView {
                             };
                             if (targetHasContent) {
                                 openConfirmModal(this.app, {
-                                    title: 'Overwrite Cell',
-                                    message: 'The target cell already has content. Overwrite it?',
-                                    confirmLabel: 'Overwrite',
+                                    title: tr('Overwrite Cell'),
+                                    message: tr('The target cell already has content. Overwrite it?'),
+                                    confirmLabel: tr('Overwrite'),
                                     onConfirm: doMove,
                                 });
                             } else {
@@ -1945,7 +1946,7 @@ export class PlotgridView extends ItemView {
         if (this.data.rows.length === 0 && this.data.columns.length === 0) {
             const msg = this.canvasEl.createDiv('plot-grid-empty');
             applyStaticStyleClasses(msg, [{ property: "position", className: "sl-generated-style-position-relative" }, { property: "width", className: "sl-generated-style-width-100" }, { property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "justify-content", className: "sl-generated-style-justify-content-center" }, { property: "padding", className: "sl-generated-style-padding-24px" }, { property: "box-sizing", className: "sl-generated-style-box-sizing-border-box" }, { property: "max-width", className: "sl-generated-style-max-width-100" }, { property: "text-align", className: "sl-generated-style-text-align-left" }]);
-            msg.textContent = "Use 'add row' and 'add column' to begin building your plot grid.";
+            msg.textContent = tr('Use \'add row\' and \'add column\' to begin building your plot grid.');
         }
 
         // reapply selection visuals after render
@@ -2209,7 +2210,7 @@ export class PlotgridView extends ItemView {
             constructor(app: App, init: string, onChoose: (c: string | null) => void, onPreview?: (c: string | null) => void) { super(app); this.initVal = init; this.onChoose = onChoose; this.onPreview = onPreview; }
             onOpen() {
                 const { contentEl } = this;
-                const titleEl = contentEl.createEl('h3', { text: 'Choose color' });
+                const titleEl = contentEl.createEl('h3', { text: tr('Choose color') });
                 applyStaticStyleClasses(titleEl, [{ property: "margin", className: "sl-generated-style-margin-4px-0-8px-0" }]);
                 const row = contentEl.createDiv();
                 this.inputEl = row.createEl('input') as HTMLInputElement;
@@ -2236,7 +2237,7 @@ export class PlotgridView extends ItemView {
                 for (const col of palette) {
                     const s = swatchRow.createDiv('palette-swatch');
                     applyStaticStyleClasses(s, [{ property: "width", className: "sl-generated-style-width-20px" }, { property: "height", className: "sl-generated-style-height-20px" }, { property: "border-radius", className: "sl-generated-style-border-radius-4px" }, { property: "border", className: "sl-generated-style-border-1px-solid-var-background-modifier-border" }, { property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
-                    s.title = col || 'No color';
+                    s.title = col || tr('No color');
                     applyStaticStyleClasses(s, [], { background: col || 'transparent' });
                     if (!col) { applyStaticStyleClasses(s, [], { backgroundImage: `linear-gradient(45deg,${checkerLight} 25%, ${checkerDark} 25%, ${checkerDark} 50%, ${checkerLight} 50%, ${checkerLight} 75%, ${checkerDark} 75%, ${checkerDark} 100%)` }); applyStaticStyleClasses(s, [{ property: "background-size", className: "sl-generated-style-background-size-8px-8px" }]); }
                     s.addEventListener('click', () => {
@@ -2292,9 +2293,9 @@ export class PlotgridView extends ItemView {
                 const btns = contentEl.createDiv();
                 applyStaticStyleClasses(btns, [{ property: "margin-top", className: "sl-generated-style-margin-top-8px" }, { property: "display", className: "sl-generated-style-display-flex" }, { property: "width", className: "sl-generated-style-width-100" }, { property: "justify-content", className: "sl-generated-style-justify-content-flex-end" }, { property: "gap", className: "sl-generated-style-gap-12px" }, { property: "padding-right", className: "sl-generated-style-padding-right-6px" }]);
 
-                const ok = btns.createEl('button', { text: 'OK' });
+                const ok = btns.createEl('button', { text: tr('OK') });
                 ok.addEventListener('click', () => { this.onChoose(selectedColor === '' ? '' : selectedColor); this.close(); });
-                const cancel = btns.createEl('button', { text: 'Cancel' });
+                const cancel = btns.createEl('button', { text: tr('Cancel') });
                 cancel.addEventListener('click', () => { if (this.onPreview) this.onPreview(null); this.onChoose(null); this.close(); });
 
                 // Make the modal draggable by its header
@@ -2366,7 +2367,7 @@ export class PlotgridView extends ItemView {
         const selCol = this.selectedCol;
         if (selRow !== null && selCol !== null) {
             const s = this.getSelectedCellData();
-            if (!s) { new Notice('Select a cell first'); return; }
+            if (!s) { new Notice(tr('Select a cell first')); return; }
             s.cell.bold = !s.cell.bold;
             this.flashElement(s.el);
         } else if (selRow !== null) {
@@ -2384,7 +2385,7 @@ export class PlotgridView extends ItemView {
             // Do not change per-cell bold flags here; header formatting only affects the header text.
             const headerEl = this.canvasEl?.querySelectorAll('.plot-grid-col-header')[selCol] as HTMLElement | undefined;
             if (headerEl) this.flashElement(headerEl);
-        } else { new Notice('Select a cell, row, or column first'); return; }
+        } else { new Notice(tr('Select a cell, row, or column first')); return; }
         this.scheduleSave();
         this.renderGrid();
     }
@@ -2395,7 +2396,7 @@ export class PlotgridView extends ItemView {
         const selCol = this.selectedCol;
         if (selRow !== null && selCol !== null) {
             const s = this.getSelectedCellData();
-            if (!s) { new Notice('Select a cell first'); return; }
+            if (!s) { new Notice(tr('Select a cell first')); return; }
             s.cell.italic = !s.cell.italic;
             this.flashElement(s.el);
         } else if (selRow !== null) {
@@ -2410,7 +2411,7 @@ export class PlotgridView extends ItemView {
             // Do not change per-cell italic flags here; header formatting only affects the header text.
             const headerEl = this.canvasEl?.querySelectorAll('.plot-grid-col-header')[selCol] as HTMLElement | undefined;
             if (headerEl) this.flashElement(headerEl);
-        } else { new Notice('Select a cell, row, or column first'); return; }
+        } else { new Notice(tr('Select a cell, row, or column first')); return; }
         this.scheduleSave();
         this.renderGrid();
     }
@@ -2421,7 +2422,7 @@ export class PlotgridView extends ItemView {
         const selCol = this.selectedCol;
         if (selRow !== null && selCol !== null) {
             const s = this.getSelectedCellData();
-            if (!s) { new Notice('Select a cell first'); return; }
+            if (!s) { new Notice(tr('Select a cell first')); return; }
             s.cell.align = a;
             this.flashElement(s.el);
         } else if (selRow !== null) {
@@ -2436,7 +2437,7 @@ export class PlotgridView extends ItemView {
                 const cell = this.data.cells[key]; if (cell) cell.align = a;
             }
             for (let ri = 0; ri < this.data.rows.length; ri++) this.flashElement(this.getCellElement(ri, selCol));
-        } else { new Notice('Select a cell, row, or column first'); return; }
+        } else { new Notice(tr('Select a cell, row, or column first')); return; }
         this.scheduleSave();
         this.renderGrid();
     }
@@ -2448,7 +2449,7 @@ export class PlotgridView extends ItemView {
         const selCol = this.selectedCol;
         if (selRow !== null && selCol !== null) {
             const s = this.getSelectedCellData();
-            if (!s) { new Notice('Select a cell first'); return; }
+            if (!s) { new Notice(tr('Select a cell first')); return; }
             const cellKey = s.key;
             const el = s.el;
             const prev = el.style.background;
@@ -2510,7 +2511,7 @@ export class PlotgridView extends ItemView {
                 this.renderGrid();
                 for (let ri = 0; ri < this.data.rows.length; ri++) this.flashElement(this.getCellElement(ri, selCol));
             }, (preview) => { if (preview === null) { els.forEach((e,i) => applyStaticStyleClasses(e, [], { background: prevs[i] })); if (header && prevHeaderBg !== null) applyStaticStyleClasses(header, [], { background: prevHeaderBg }); } else { els.forEach(e => applyStaticStyleClasses(e, [], { background: preview })); if (header) applyStaticStyleClasses(header, [], { background: preview }); } });
-        } else { new Notice('Select a cell, row, or column first'); return; }
+        } else { new Notice(tr('Select a cell, row, or column first')); return; }
     }
 
 
@@ -2519,7 +2520,7 @@ export class PlotgridView extends ItemView {
         const selCol = this.selectedCol;
         if (selRow !== null && selCol !== null) {
             const s = this.getSelectedCellData();
-            if (!s) { new Notice('Select a cell first'); return; }
+            if (!s) { new Notice(tr('Select a cell first')); return; }
             const cellKey = s.key;
             const el = s.el;
             const prev = el.style.color;
@@ -2569,7 +2570,7 @@ export class PlotgridView extends ItemView {
                     if (header) applyStaticStyleClasses(header, [], { color: preview });
                 }
             });
-        } else { new Notice('Select a cell, row, or column first'); return; }
+        } else { new Notice(tr('Select a cell, row, or column first')); return; }
     }
 
     /** Open a scene file in a new tab */
@@ -2586,7 +2587,7 @@ export class PlotgridView extends ItemView {
             const leaf = this.app.workspace.getLeaf('tab');
             await leaf.openFile(file, { state: { mode: 'source', source: false } });
         } else {
-            new Notice(`Could not find file: ${scene.filePath}`);
+            new Notice(tr('Could not find file: {filePath}', { filePath: scene.filePath }));
         }
     }
 
@@ -2782,17 +2783,17 @@ export class PlotgridView extends ItemView {
 
     private openNoteColorModal(scene: Scene, cellKey: string): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Custom note color');
+        modal.titleEl.setText(tr('Custom note color'));
         const current = this.normalizeHexColor(scene.corkboardNoteColor) ?? '#F6EDB4';
         const row = modal.contentEl.createDiv('story-line-note-color-modal-row');
-        row.createEl('label', { text: 'Pick color' });
+        row.createEl('label', { text: tr('Pick color') });
         const picker = row.createEl('input', {
             attr: { type: 'color', value: current },
         });
         new obsidian.Setting(modal.contentEl)
-            .addButton(btn => { btn.setButtonText('Cancel').onClick(() => modal.close()); })
+            .addButton(btn => { btn.setButtonText(tr('Cancel')).onClick(() => modal.close()); })
             .addButton(btn => {
-                btn.setButtonText('Apply').setCta().onClick(async () => {
+                btn.setButtonText(tr('Apply')).setCta().onClick(async () => {
                     await this.setNoteColor(scene, picker.value, cellKey);
                     modal.close();
                 });
@@ -2818,7 +2819,7 @@ export class PlotgridView extends ItemView {
         const file = await scMgr.createScene({
             status: 'idea',
             corkboardNote: true,
-            title: 'Note',
+            title: tr('Note'),
             body,
             plotgridOrigin: originLabel,
         });
@@ -2834,7 +2835,7 @@ export class PlotgridView extends ItemView {
         this.renderGrid();
         const rowIndex = this.data.rows.findIndex(row => this.data.columns.some(col => `${row.id}-${col.id}` === cell.id));
         if (rowIndex >= 0) void this.autosizeRowToContent(rowIndex);
-        new Notice('Auto-Note created from cell');
+        new Notice(tr('Auto-Note created from cell'));
     }
 
     private getPlotGridOrigin(cellId: string): string | undefined {
@@ -2861,9 +2862,9 @@ export class PlotgridView extends ItemView {
             }
             onOpen() {
                 const { contentEl } = this;
-                contentEl.createEl('h3', { text: 'Link scene card' });
+                contentEl.createEl('h3', { text: tr('Link scene card') });
                 this.inputEl = contentEl.createEl('input');
-                this.inputEl.placeholder = 'Search files...';
+                this.inputEl.placeholder = tr('Search files...');
                 applyStaticStyleClasses(this.inputEl, [{ property: "width", className: "sl-generated-style-width-100" }]);
                 this.inputEl.addEventListener('input', () => this.renderList());
                 this.listEl = contentEl.createDiv('scene-link-list');
@@ -2884,7 +2885,7 @@ export class PlotgridView extends ItemView {
                         this.close();
                     });
                 }
-                if (files.length === 0) this.listEl.createDiv({ text: 'No files found', cls: 'muted' });
+                if (files.length === 0) this.listEl.createDiv({ text: tr('No files found'), cls: 'muted' });
             }
         }
 
@@ -2897,10 +2898,10 @@ export class PlotgridView extends ItemView {
     private openSyncModal() {
         const plugin = this.plugin;
         const scMgr = plugin?.sceneManager as SceneManager | undefined;
-        if (!plugin || !scMgr) { new Notice('Scene manager not available'); return; }
+        if (!plugin || !scMgr) { new Notice(tr('Scene manager not available')); return; }
         const activePlugin = plugin;
         const scenes = scMgr.getAllScenes();
-        if (scenes.length === 0) { new Notice('No scenes found in the active project'); return; }
+        if (scenes.length === 0) { new Notice(tr('No scenes found in the active project')); return; }
 
         // Capture outer-class reference for use inside the nested Modal subclass below.
         // eslint-disable-next-line @typescript-eslint/no-this-alias -- nested Modal class needs access to the outer view instance for callbacks
@@ -2909,21 +2910,21 @@ export class PlotgridView extends ItemView {
             constructor(app: App) { super(app); }
             onOpen() {
                 const { contentEl } = this;
-                contentEl.createEl('h3', { text: 'Sync from scenes' });
+                contentEl.createEl('h3', { text: tr('Sync from scenes') });
                 contentEl.createEl('p', {
-                    text: 'Auto-populate the grid with rows from scenes and columns from story data. Manual changes will be preserved.',
+                    text: tr('Auto-populate the grid with rows from scenes and columns from story data. Manual changes will be preserved.'),
                     cls: 'setting-item-description',
                 });
 
                 // Column source selector
-                const colSourceLabel = contentEl.createEl('label', { text: 'Columns from:' });
+                const colSourceLabel = contentEl.createEl('label', { text: tr('Columns from:') });
                 applyStaticStyleClasses(colSourceLabel, [{ property: "display", className: "sl-generated-style-display-block" }, { property: "margin-top", className: "sl-generated-style-margin-top-12px" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-4px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }]);
 
                 const colSourceSelect = contentEl.createEl('select');
                 applyStaticStyleClasses(colSourceSelect, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
-                colSourceSelect.createEl('option', { text: 'Characters', value: 'characters' });
-                colSourceSelect.createEl('option', { text: 'Plotlines (tags)', value: 'tags' });
-                colSourceSelect.createEl('option', { text: 'Locations', value: 'locations' });
+                colSourceSelect.createEl('option', { text: tr('Characters'), value: 'characters' });
+                colSourceSelect.createEl('option', { text: tr('Plotlines (tags)'), value: 'tags' });
+                colSourceSelect.createEl('option', { text: tr('Locations'), value: 'locations' });
                 // Add codex categories that appear in sidebar
                 const codexMgr = activePlugin.codexManager;
                 const sidebarCats = activePlugin.settings.codexSidebarCategories;
@@ -2931,31 +2932,31 @@ export class PlotgridView extends ItemView {
                     for (const catId of sidebarCats) {
                         const catDef = codexMgr.getCategoryDef(catId);
                         if (catDef) {
-                            colSourceSelect.createEl('option', { text: catDef.label, value: `codex:${catId}` });
+                            colSourceSelect.createEl('option', { text: tr(catDef.label), value: `codex:${catId}` });
                         }
                     }
                 }
 
                 // Row sorting info
                 const sortInfo = contentEl.createEl('p', {
-                    text: 'Rows will be ordered by act — chapter — sequence.',
+                    text: tr('Rows will be ordered by act — chapter — sequence.'),
                     cls: 'setting-item-description',
                 });
                 applyStaticStyleClasses(sortInfo, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
 
                 // How to handle existing data
-                const modeLabel = contentEl.createEl('label', { text: 'Merge mode:' });
+                const modeLabel = contentEl.createEl('label', { text: tr('Merge mode:') });
                 applyStaticStyleClasses(modeLabel, [{ property: "display", className: "sl-generated-style-display-block" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-4px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }]);
 
                 const modeSelect = contentEl.createEl('select');
                 applyStaticStyleClasses(modeSelect, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-16px" }]);
-                modeSelect.createEl('option', { text: 'Merge — keep manual rows/columns, add missing', value: 'merge' });
-                modeSelect.createEl('option', { text: 'Replace — rebuild from scenes (manual data cleared)', value: 'replace' });
+                modeSelect.createEl('option', { text: tr('Merge — keep manual rows/columns, add missing'), value: 'merge' });
+                modeSelect.createEl('option', { text: tr('Replace — rebuild from scenes (manual data cleared)'), value: 'replace' });
 
                 let showLinkedSceneCards = activePlugin.settings.plotgridShowLinkedSceneCards ?? true;
                 new obsidian.Setting(contentEl)
-                    .setName('Show linked scene cards in synced cells')
-                    .setDesc('When enabled, synced cells display a preview card for their linked scene.')
+                    .setName(tr('Show linked scene cards in synced cells'))
+                    .setDesc(tr('When enabled, synced cells display a preview card for their linked scene.'))
                     .addToggle(toggle => toggle
                         .setValue(showLinkedSceneCards)
                         .onChange(async value => {
@@ -2968,10 +2969,10 @@ export class PlotgridView extends ItemView {
                 const btns = contentEl.createDiv();
                 applyStaticStyleClasses(btns, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "justify-content", className: "sl-generated-style-justify-content-flex-end" }, { property: "gap", className: "sl-generated-style-gap-8px" }]);
 
-                const cancelBtn = btns.createEl('button', { text: 'Cancel' });
+                const cancelBtn = btns.createEl('button', { text: tr('Cancel') });
                 cancelBtn.addEventListener('click', () => this.close());
 
-                const syncBtn = btns.createEl('button', { text: 'Sync', cls: 'mod-cta' });
+                const syncBtn = btns.createEl('button', { text: tr('Sync'), cls: 'mod-cta' });
                 syncBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                     const colSource = colSourceSelect.value;
                     const mode = modeSelect.value as 'merge' | 'replace';
@@ -3176,15 +3177,15 @@ export class PlotgridView extends ItemView {
 
         this.scheduleSave();
         this.renderGrid();
-        new Notice(`Synced ${scenes.length} scenes → ${this.data.rows.length} rows, ${this.data.columns.length} columns`);
+        new Notice(tr('Synced {count} scenes → {count2} rows, {count3} columns', { count: scenes.length, count2: this.data.rows.length, count3: this.data.columns.length }));
     }
 
     /** Format a row label from a scene */
     private formatRowLabel(scene: Scene): string {
         const parts: string[] = [];
         if (scene.act) parts.push(`A${scene.act}`);
-        if (scene.chapter) parts.push(`Ch${scene.chapter}`);
-        parts.push(scene.title || 'Untitled');
+        if (scene.chapter) parts.push(tr('Ch{chapter}', { chapter: scene.chapter }));
+        parts.push(scene.title || tr('Untitled'));
         return parts.join(' · ');
     }
 
@@ -3217,7 +3218,7 @@ export class PlotgridView extends ItemView {
     private addRow() {
         const id = makeId('r-');
         const n = this.data.rows.length + 1;
-        this.data.rows.push({ id, label: 'Row ' + n, height: 80, bgColor: '' });
+        this.data.rows.push({ id, label: tr('Row {n}', { n }), height: 80, bgColor: '' });
         this.scheduleSave();
         this.renderGrid();
     }
@@ -3225,7 +3226,7 @@ export class PlotgridView extends ItemView {
     private addColumn() {
         const id = makeId('c-');
         const n = this.data.columns.length + 1;
-        this.data.columns.push({ id, label: 'Col ' + n, width: 160, bgColor: '' });
+        this.data.columns.push({ id, label: tr('Col {n}', { n }), width: 160, bgColor: '' });
         this.scheduleSave();
         this.renderGrid();
     }
@@ -3233,7 +3234,7 @@ export class PlotgridView extends ItemView {
     // Insert/Delete helpers
     private insertRowAt(index: number, above: boolean) {
         const id = makeId('r-');
-        const label = 'Row ' + (this.data.rows.length + 1);
+        const label = tr('Row {n}', { n: this.data.rows.length + 1 });
         const newRow = { id, label, height: 80, bgColor: '' };
         const pos = above ? index : index + 1;
         this.data.rows.splice(pos, 0, newRow);
@@ -3255,7 +3256,7 @@ export class PlotgridView extends ItemView {
 
     private insertColumnAt(index: number, left: boolean) {
         const id = makeId('c-');
-        const label = 'Col ' + (this.data.columns.length + 1);
+        const label = tr('Col {n}', { n: this.data.columns.length + 1 });
         const newCol = { id, label, width: 160, bgColor: '' };
         const pos = left ? index : index + 1;
         this.data.columns.splice(pos, 0, newCol);
@@ -3397,7 +3398,7 @@ export class PlotgridView extends ItemView {
 
         // ── Header ──
         const header = el.createDiv('inspector-header');
-        header.createEl('h3', { text: 'Cell details' });
+        header.createEl('h3', { text: tr('Cell details') });
         const closeBtn = header.createEl('button', { cls: 'clickable-icon inspector-close', text: '×' });
         closeBtn.addEventListener('click', () => this.hideCellInspector());
 
@@ -3408,8 +3409,8 @@ export class PlotgridView extends ItemView {
 
         if (linkedScene) {
             const tabBar = el.createDiv('sl-cell-tab-bar');
-            const cellTab = tabBar.createDiv({ cls: 'sl-cell-tab sl-cell-tab-active', text: 'Cell' });
-            const sceneTab = tabBar.createDiv({ cls: 'sl-cell-tab', text: 'Scene' });
+            const cellTab = tabBar.createDiv({ cls: 'sl-cell-tab sl-cell-tab-active', text: tr('Cell') });
+            const sceneTab = tabBar.createDiv({ cls: 'sl-cell-tab', text: tr('Scene') });
 
             // Small dot on Scene tab to indicate linked scene
             sceneTab.createSpan({ cls: 'sl-cell-tab-dot' });
@@ -3460,15 +3461,15 @@ export class PlotgridView extends ItemView {
 
         // Row / Column label
         const posSection = cellBody.createDiv('inspector-section');
-        posSection.createSpan({ cls: 'inspector-label', text: 'Row: ' });
-        posSection.createSpan({ text: row?.label || `Row ${rowIndex + 1}` });
+        posSection.createSpan({ cls: 'inspector-label', text: tr('Row: ') });
+        posSection.createSpan({ text: row?.label || tr('Row {n}', { n: rowIndex + 1 }) });
         const colSection = cellBody.createDiv('inspector-section');
-        colSection.createSpan({ cls: 'inspector-label', text: 'Column: ' });
-        colSection.createSpan({ text: col?.label || `Column ${colIndex + 1}` });
+        colSection.createSpan({ cls: 'inspector-label', text: tr('Column: ') });
+        colSection.createSpan({ text: col?.label || tr('Column {n}', { n: colIndex + 1 }) });
 
         // ── Cell text (editable) ──
         const textSection = cellBody.createDiv('inspector-section');
-        textSection.createSpan({ cls: 'inspector-label', text: 'Content:' });
+        textSection.createSpan({ cls: 'inspector-label', text: tr('Content:') });
         const textArea = textSection.createEl('textarea', { cls: 'inspector-cell-textarea' });
         textArea.value = currentCell.content || '';
         textArea.rows = 8;
@@ -3522,10 +3523,10 @@ export class PlotgridView extends ItemView {
         // ── Linked scene summary (shown on Cell tab as a small info block) ──
         if (linkedScene) {
             const linkSection = cellBody.createDiv('inspector-section');
-            linkSection.createSpan({ cls: 'inspector-label', text: 'Linked scene:' });
+            linkSection.createSpan({ cls: 'inspector-label', text: tr('Linked scene:') });
             const sceneLink = linkSection.createEl('a', {
                 cls: 'inspector-scene-link',
-                text: linkedScene.title || linkedScene.filePath.split('/').pop()?.replace('.md', '') || 'Untitled',
+                text: linkedScene.title || linkedScene.filePath.split('/').pop()?.replace('.md', '') || tr('Untitled'),
             });
             applyStaticStyleClasses(sceneLink, [{ property: "display", className: "sl-generated-style-display-block" }, { property: "margin-top", className: "sl-generated-style-margin-top-4px" }, { property: "cursor", className: "sl-generated-style-cursor-pointer" }, { property: "color", className: "sl-generated-style-color-var-text-accent" }]);
             sceneLink.addEventListener('click', () => {
@@ -3553,7 +3554,7 @@ export class PlotgridView extends ItemView {
         // ── Characters found ──
         if (result.characters.length > 0) {
             const section = container.createDiv('inspector-section');
-            section.createSpan({ cls: 'inspector-label', text: 'Characters:' });
+            section.createSpan({ cls: 'inspector-label', text: tr('Characters:') });
             const chipList = section.createDiv('inspector-chip-list');
             applyStaticStyleClasses(chipList, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "flex-wrap", className: "sl-generated-style-flex-wrap-wrap" }, { property: "gap", className: "sl-generated-style-gap-4px" }, { property: "margin-top", className: "sl-generated-style-margin-top-4px" }]);
             // Deduplicate via alias map
@@ -3582,7 +3583,7 @@ export class PlotgridView extends ItemView {
         // ── Locations found ──
         if (result.locations.length > 0) {
             const section = container.createDiv('inspector-section');
-            section.createSpan({ cls: 'inspector-label', text: 'Locations:' });
+            section.createSpan({ cls: 'inspector-label', text: tr('Locations:') });
             const chipList = section.createDiv('inspector-chip-list');
             applyStaticStyleClasses(chipList, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "flex-wrap", className: "sl-generated-style-flex-wrap-wrap" }, { property: "gap", className: "sl-generated-style-gap-4px" }, { property: "margin-top", className: "sl-generated-style-margin-top-4px" }]);
             // Deduplicate locations
@@ -3599,7 +3600,7 @@ export class PlotgridView extends ItemView {
         // ── Tags found ──
         if (result.tags.length > 0) {
             const section = container.createDiv('inspector-section');
-            section.createSpan({ cls: 'inspector-label', text: 'Tags:' });
+            section.createSpan({ cls: 'inspector-label', text: tr('Tags:') });
             const tagList = section.createDiv('inspector-tag-list');
             applyStaticStyleClasses(tagList, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "flex-wrap", className: "sl-generated-style-flex-wrap-wrap" }, { property: "gap", className: "sl-generated-style-gap-4px" }, { property: "margin-top", className: "sl-generated-style-margin-top-4px" }]);
             const tagColors = this.plugin?.settings.tagColors || {};

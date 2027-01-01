@@ -4,6 +4,7 @@ import type SceneCardsPlugin from '../main';
 import { tokenizeWords, DEFAULT_STORYLINE_LOCALE } from '../utils/locale';
 import { BUILTIN_STATUS_CONFIG, Scene, SceneStatus, getStatusOrder } from '../models/Scene';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 // ────────────────────────────────────────────────────────
 //  Split Scene Modal
@@ -29,39 +30,39 @@ export class SplitSceneModal extends Modal {
         this.plugin = plugin;
         this.scene = scene;
         this.onDone = onDone;
-        this.titleA = scene.title || 'Untitled';
-        this.titleB = `${scene.title || 'Untitled'} (part 2)`;
+        this.titleA = scene.title || tr('Untitled');
+        this.titleB = tr('{title} (part 2)', { title: scene.title || tr('Untitled') });
     }
 
     onOpen(): void {
         const { contentEl } = this;
-        this.titleEl.setText('Split scene');
+        this.titleEl.setText(tr('Split scene'));
         contentEl.addClass('storyline-split-modal');
 
         const body = this.scene.body || '';
         if (!body.trim()) {
-            contentEl.createEl('p', { text: 'This scene has no body text to split.' });
+            contentEl.createEl('p', { text: tr('This scene has no body text to split.') });
             new Setting(contentEl).addButton(btn =>
-                btn.setButtonText('Close').onClick(() => this.close())
+                btn.setButtonText(tr('Close')).onClick(() => this.close())
             );
             return;
         }
 
         // Info
         contentEl.createEl('p', {
-            text: 'Click in the text below to place the split point. Everything above the marker becomes scene a, everything below becomes scene b.',
+            text: tr('Click in the text below to place the split point. Everything above the marker becomes scene a, everything below becomes scene b.'),
             cls: 'setting-item-description',
         });
 
         // Titles
         new Setting(contentEl)
-            .setName('Scene a title')
+            .setName(tr('Scene a title'))
             .addText(text => {
                 text.setValue(this.titleA);
                 text.onChange(v => (this.titleA = v));
             });
         new Setting(contentEl)
-            .setName('Scene b title')
+            .setName(tr('Scene b title'))
             .addText(text => {
                 text.setValue(this.titleB);
                 text.onChange(v => (this.titleB = v));
@@ -70,7 +71,7 @@ export class SplitSceneModal extends Modal {
         // Text area for split placement
         const label = contentEl.createDiv({
             cls: 'setting-item-name',
-            text: 'Click to place split point:',
+            text: tr('Click to place split point:'),
         });
         applyStaticStyleClasses(label, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-6px" }]);
 
@@ -100,9 +101,9 @@ export class SplitSceneModal extends Modal {
         // Buttons
         new Setting(contentEl)
             .addButton(btn => {
-                btn.setButtonText('Split').setCta().onClick(async () => {
+                btn.setButtonText(tr('Split')).setCta().onClick(async () => {
                     if (this.splitOffset <= 0 || this.splitOffset >= body.length) {
-                        new Notice('Split point must be within the text');
+                        new Notice(tr('Split point must be within the text'));
                         return;
                     }
                     try {
@@ -115,12 +116,12 @@ export class SplitSceneModal extends Modal {
                         this.close();
                         this.onDone();
                     } catch (err) {
-                        new Notice('Split failed: ' + String(err));
+                        new Notice(tr('Split failed: {err}', { err: String(err) }));
                     }
                 });
             })
             .addButton(btn => {
-                btn.setButtonText('Cancel').onClick(() => this.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => this.close());
             });
     }
 
@@ -135,7 +136,7 @@ export class SplitSceneModal extends Modal {
         const wordCountB = partB ? tokenizeWords(partB, splitLocale).length : 0;
 
         this.previewEl.createDiv({
-            text: `Scene A: ~${wordCountA} words  |  Scene B: ~${wordCountB} words`,
+            text: tr('Scene A: ~{wordCountA} words  |  Scene B: ~{wordCountB} words', { wordCountA, wordCountB }),
             cls: 'setting-item-description',
         });
 
@@ -170,38 +171,38 @@ export class MergeSceneModal extends Modal {
         this.plugin = plugin;
         this.scenes = scenes;
         this.onDone = onDone;
-        this.mergedTitle = scenes[0]?.title || 'Merged Scene';
+        this.mergedTitle = scenes[0]?.title || tr('Merged Scene');
     }
 
     onOpen(): void {
         const { contentEl } = this;
-        this.titleEl.setText('Merge scenes');
+        this.titleEl.setText(tr('Merge scenes'));
         contentEl.addClass('storyline-merge-modal');
 
         if (this.scenes.length < 2) {
-            contentEl.createEl('p', { text: 'Select at least 2 scenes to merge.' });
+            contentEl.createEl('p', { text: tr('Select at least 2 scenes to merge.') });
             new Setting(contentEl).addButton(btn =>
-                btn.setButtonText('Close').onClick(() => this.close())
+                btn.setButtonText(tr('Close')).onClick(() => this.close())
             );
             return;
         }
 
         // List scenes being merged
         contentEl.createEl('p', {
-            text: `Merging ${this.scenes.length} scenes (in sequence order). The first scene's file will be kept.`,
+            text: tr('Merging {count} scenes (in sequence order). The first scene\'s file will be kept.', { count: this.scenes.length }),
             cls: 'setting-item-description',
         });
 
         const list = contentEl.createEl('ol', { cls: 'storyline-merge-scene-list' });
         for (const s of this.scenes) {
             const li = list.createEl('li');
-            li.createEl('strong', { text: s.title || 'Untitled' });
-            li.createSpan({ text: ` — ${s.wordcount ?? 0} words, status: ${BUILTIN_STATUS_CONFIG[s.status as SceneStatus]?.label || s.status}` });
+            li.createEl('strong', { text: s.title || tr('Untitled') });
+            li.createSpan({ text: tr(' — {wordcount} words, status: {label}', { wordcount: s.wordcount ?? 0, label: tr(BUILTIN_STATUS_CONFIG[s.status as SceneStatus]?.label || String(s.status)) }) });
         }
 
         // Title
         new Setting(contentEl)
-            .setName('Merged scene title')
+            .setName(tr('Merged scene title'))
             .addText(text => {
                 text.setValue(this.mergedTitle);
                 text.onChange(v => (this.mergedTitle = v));
@@ -211,7 +212,7 @@ export class MergeSceneModal extends Modal {
         const conflicts = this.detectConflicts();
         if (conflicts.length > 0) {
             const conflictSection = contentEl.createDiv('storyline-merge-conflicts');
-            conflictSection.createEl('h4', { text: 'Metadata differences (will be resolved automatically):' });
+            conflictSection.createEl('h4', { text: tr('Metadata differences (will be resolved automatically):') });
             const ul = conflictSection.createEl('ul');
             for (const c of conflicts) {
                 ul.createEl('li', { text: c });
@@ -221,26 +222,26 @@ export class MergeSceneModal extends Modal {
         // Combined word count
         const totalWords = this.scenes.reduce((sum, s) => sum + (s.wordcount ?? 0), 0);
         contentEl.createEl('p', {
-            text: `Combined word count: ~${totalWords.toLocaleString()}`,
+            text: tr('Combined word count: ~{totalWords}', { totalWords: totalWords.toLocaleString() }),
             cls: 'setting-item-description',
         });
 
         // Buttons
         new Setting(contentEl)
             .addButton(btn => {
-                btn.setButtonText('Merge').setCta().onClick(async () => {
+                btn.setButtonText(tr('Merge')).setCta().onClick(async () => {
                     try {
                         const paths = this.scenes.map(s => s.filePath);
                         await this.plugin.sceneManager.mergeScenes(paths, this.mergedTitle.trim() || undefined);
                         this.close();
                         this.onDone();
                     } catch (err) {
-                        new Notice('Merge failed: ' + String(err));
+                        new Notice(tr('Merge failed: {err}', { err: String(err) }));
                     }
                 });
             })
             .addButton(btn => {
-                btn.setButtonText('Cancel').onClick(() => this.close());
+                btn.setButtonText(tr('Cancel')).onClick(() => this.close());
             });
     }
 
@@ -262,7 +263,7 @@ export class MergeSceneModal extends Modal {
         // Location
         const locs = [...new Set(scenes.map(s => s.location).filter(Boolean))];
         if (locs.length > 1) {
-            conflicts.push(`Locations differ (${locs.join(', ')}) → combining as "${locs.join(', ')}"`);
+            conflicts.push(tr('Locations differ ({locs}) → combining as "{locs}"', { locs: locs.join(', ') }));
         }
 
         // Status
@@ -274,19 +275,19 @@ export class MergeSceneModal extends Modal {
                 const iL = statusOrder.indexOf(lo as SceneStatus);
                 return (iC === -1 ? 99 : iC) < (iL === -1 ? 99 : iL) ? s : lo;
             });
-            conflicts.push(`Status differs (${statuses.join(', ')}) → using lowest: "${lowest}"`);
+            conflicts.push(tr('Status differs ({statuses}) → using lowest: "{lowest}"', { statuses: statuses.map(status => tr(String(status))).join(', '), lowest: tr(String(lowest)) }));
         }
 
         // Act
         const acts = [...new Set(scenes.map(s => s.act).filter(a => a !== undefined))];
         if (acts.length > 1) {
-            conflicts.push(`Acts differ (${acts.join(', ')}) → keeping Act ${primary.act}`);
+            conflicts.push(tr('Acts differ ({acts}) → keeping Act {act}', { acts: acts.join(', '), act: primary.act }));
         }
 
         // Chapter
         const chapters = [...new Set(scenes.map(s => s.chapter).filter(c => c !== undefined))];
         if (chapters.length > 1) {
-            conflicts.push(`Chapters differ (${chapters.join(', ')}) → keeping Chapter ${primary.chapter}`);
+            conflicts.push(tr('Chapters differ ({chapters}) → keeping Chapter {chapter}', { chapters: chapters.join(', '), chapter: primary.chapter }));
         }
 
         return conflicts;

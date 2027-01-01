@@ -4,6 +4,7 @@ import { UniversalFieldTemplate, UniversalFieldType, generateId, suggestTopLevel
 import { CHARACTER_CATEGORIES } from '../models/Character';
 import { pickVaultFolder } from './FolderPicker';
 import { applyStaticStyleClasses , setInlineStyleProperty} from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 // ═══════════════════════════════════════════════════════
 //  Add / Edit Universal Field Modal
@@ -82,22 +83,22 @@ export class AddFieldModal extends Modal {
         contentEl.addClass('storyline-add-field-modal');
 
         contentEl.createEl('h3', {
-            text: this.existing ? 'Edit Universal Field' : 'Add Universal Field',
+            text: this.existing ? tr('Edit Universal Field') : tr('Add Universal Field'),
         });
 
-        const sheetLabel = this.customSectionNames ? 'entry' : 'character sheet';
+        const sheetLabel = this.customSectionNames ? tr('entry') : tr('character sheet');
         contentEl.createEl('p', {
             cls: 'storyline-add-field-desc',
-            text: `This field will appear on every ${sheetLabel} in the chosen section.`,
+            text: tr('This field will appear on every {sheetLabel} in the chosen section.', { sheetLabel }),
         });
 
         // ── Label ──
         let topLevelKeyInput: HTMLInputElement | null = null;
         new Setting(contentEl)
-            .setName('Field label')
-            .setDesc('The name shown next to the input')
+            .setName(tr('Field label'))
+            .setDesc(tr('The name shown next to the input'))
             .addText(text => {
-                text.setPlaceholder('E.g. Species')
+                text.setPlaceholder(tr('E.g. Species'))
                     .setValue(this.label)
                     .onChange(v => {
                         this.label = v.trim();
@@ -113,11 +114,11 @@ export class AddFieldModal extends Modal {
         // ── Section ──
         const sectionNames = this.customSectionNames || CHARACTER_CATEGORIES.map(c => c.title);
         new Setting(contentEl)
-            .setName('Section')
-            .setDesc(`Where this field appears on the ${sheetLabel}`)
+            .setName(tr('Section'))
+            .setDesc(tr('Where this field appears on the {sheetLabel}', { sheetLabel }))
             .addDropdown(dd => {
                 for (const name of sectionNames) {
-                    dd.addOption(name, name);
+                    dd.addOption(name, tr(name));
                 }
                 dd.setValue(this.section || sectionNames[0]);
                 dd.onChange(v => { this.section = v; });
@@ -129,14 +130,14 @@ export class AddFieldModal extends Modal {
         let folderSourceInput: HTMLInputElement | null = null;
         let refreshLinkTargetVisibility = () => {};
         new Setting(contentEl)
-            .setName('Input type')
+            .setName(tr('Input type'))
             .addDropdown(dd => {
-                dd.addOption('text', 'Text (single line)');
-                dd.addOption('textarea', 'Text block (multi-line)');
-                dd.addOption('dropdown', 'Dropdown menu');
-                dd.addOption('multi-select', 'Multi-select (tags)');
-                dd.addOption('checkbox', 'Checkbox (yes/no)');
-                dd.addOption('number', 'Number');
+                dd.addOption('text', tr('Text (single line)'));
+                dd.addOption('textarea', tr('Text block (multi-line)'));
+                dd.addOption('dropdown', tr('Dropdown menu'));
+                dd.addOption('multi-select', tr('Multi-select (tags)'));
+                dd.addOption('checkbox', tr('Checkbox (yes/no)'));
+                dd.addOption('number', tr('Number'));
                 dd.setValue(this.type);
                 dd.onChange(v => {
                     this.type = v as UniversalFieldType;
@@ -154,10 +155,10 @@ export class AddFieldModal extends Modal {
 
         // ── Placeholder ──
         new Setting(contentEl)
-            .setName('Placeholder')
-            .setDesc('Hint text shown when the field is empty')
+            .setName(tr('Placeholder'))
+            .setDesc(tr('Hint text shown when the field is empty'))
             .addText(text => {
-                text.setPlaceholder('E.g. Human, elf, dwarf???')
+                text.setPlaceholder(tr('E.g. Human, elf, dwarf???'))
                     .setValue(this.placeholder)
                     .onChange(v => { this.placeholder = v; });
             });
@@ -170,7 +171,7 @@ export class AddFieldModal extends Modal {
 
         const optionsLabel = optionsContainer.createDiv({
             cls: 'setting-item-name',
-            text: 'Dropdown options',
+            text: tr('Dropdown options'),
         });
         applyStaticStyleClasses(optionsLabel, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-4px" }]);
 
@@ -182,7 +183,7 @@ export class AddFieldModal extends Modal {
                 const input = row.createEl('input', {
                     cls: 'storyline-field-option-input',
                     type: 'text',
-                    attr: { placeholder: `Option ${i + 1}` },
+                    attr: { placeholder: tr('Option {n}', { n: i + 1 }) },
                 });
                 input.value = this.options[i];
                 input.addEventListener('input', () => {
@@ -192,7 +193,7 @@ export class AddFieldModal extends Modal {
                 const removeBtn = row.createEl('button', {
                     cls: 'storyline-field-option-remove',
                     text: '×',
-                    attr: { title: 'Remove option' },
+                    attr: { title: tr('Remove option') },
                 });
                 removeBtn.addEventListener('click', () => {
                     this.options.splice(i, 1);
@@ -204,7 +205,7 @@ export class AddFieldModal extends Modal {
 
         const addOptBtn = optionsContainer.createEl('button', {
             cls: 'storyline-field-option-add',
-            text: '+ add option',
+            text: tr('+ add option'),
         });
         addOptBtn.addEventListener('click', () => {
             this.options.push('');
@@ -218,10 +219,10 @@ export class AddFieldModal extends Modal {
         folderSourceContainer = contentEl.createDiv('storyline-field-folder-source-container');
         if (this.type !== 'multi-select' && this.type !== 'dropdown') applyStaticStyleClasses(folderSourceContainer, [{ property: "display", className: "sl-generated-style-display-none" }]);
         new Setting(folderSourceContainer)
-            .setName('Selectable notes folder (optional)')
-            .setDesc('Vault folder whose Markdown notes become selectable entries (e.g. Codex/items/)')
+            .setName(tr('Selectable notes folder (optional)'))
+            .setDesc(tr('Vault folder whose Markdown notes become selectable entries (e.g. Codex/items/)'))
             .addText(text => {
-                text.setPlaceholder('E.g. World/traits')
+                text.setPlaceholder(tr('E.g. World/traits'))
                     .setValue(this.folderSource)
                     .onChange(v => {
                         this.folderSource = v.trim();
@@ -231,7 +232,7 @@ export class AddFieldModal extends Modal {
             })
             .addButton(button => button
                 .setIcon('folder-open')
-                .setTooltip('Browse vault folders')
+                .setTooltip(tr('Browse vault folders'))
                 .onClick(() => {
                     pickVaultFolder(this.app, path => {
                         this.folderSource = path;
@@ -241,8 +242,8 @@ export class AddFieldModal extends Modal {
                 }));
 
         const linkTargetSetting = new Setting(contentEl)
-            .setName('Link selected notes')
-            .setDesc('Save each selected note as an Obsidian wikilink. The folder only supplies the choices; the link points to the note.')
+            .setName(tr('Link selected notes'))
+            .setDesc(tr('Save each selected note as an Obsidian wikilink. The folder only supplies the choices; the link points to the note.'))
             .addToggle(toggle => {
                 toggle.setValue(this.linkTarget);
                 toggle.onChange(value => { this.linkTarget = value; });
@@ -256,8 +257,8 @@ export class AddFieldModal extends Modal {
 
         // ── Top-level YAML key (issue #71) ──
         new Setting(contentEl)
-            .setName('Top-level YAML key (optional)')
-            .setDesc('When set, this field\'s value is also written as a top-level YAML key so it appears in Obsidian Properties / Bases / Dataview. Leave blank to keep it inside `universalFields:` only. Reserved StoryLine keys are not allowed.')
+            .setName(tr('Top-level YAML key (optional)'))
+            .setDesc(tr('When set, this field\'s value is also written as a top-level YAML key so it appears in Obsidian Properties / Bases / Dataview. Leave blank to keep it inside `universalFields:` only. Reserved StoryLine keys are not allowed.'))
             .addText(text => {
                 text.setPlaceholder(suggestTopLevelKey(this.label || 'field'))
                     .setValue(this.topLevelKey)
@@ -270,10 +271,10 @@ export class AddFieldModal extends Modal {
 
         // ── Default value (issue #77) ──
         new Setting(contentEl)
-            .setName('Default value (optional)')
-            .setDesc('Pre-fill this field on newly-created entities (currently applied to scenes). For multi-select fields, separate values with commas.')
+            .setName(tr('Default value (optional)'))
+            .setDesc(tr('Pre-fill this field on newly-created entities (currently applied to scenes). For multi-select fields, separate values with commas.'))
             .addText(text => {
-                text.setPlaceholder('E.g. Draft, fountain, setup')
+                text.setPlaceholder(tr('E.g. Draft, fountain, setup'))
                     .setValue(this.defaultValue)
                     .onChange(v => { this.defaultValue = v; });
             });
@@ -281,13 +282,13 @@ export class AddFieldModal extends Modal {
         // ── Position (issue #92) ──
         if (this.siblings.length > 0) {
             new Setting(contentEl)
-                .setName('Position')
-                .setDesc('Where the field appears in the section')
+                .setName(tr('Position'))
+                .setDesc(tr('Where the field appears in the section'))
                 .addDropdown(dd => {
-                    dd.addOption('__end__', 'At end (default)');
-                    dd.addOption('__top__', 'At top');
+                    dd.addOption('__end__', tr('At end (default)'));
+                    dd.addOption('__top__', tr('At top'));
                     for (const s of this.siblings) {
-                        dd.addOption(s.id, `After: ${s.label}`);
+                        dd.addOption(s.id, tr('After: {label}', { label: s.label }));
                     }
                     dd.setValue('__end__');
                     dd.onChange(v => {
@@ -304,7 +305,7 @@ export class AddFieldModal extends Modal {
         if (this.existing && this.onDelete) {
             const deleteBtn = footer.createEl('button', {
                 cls: 'mod-warning storyline-field-delete-btn',
-                text: 'Delete field',
+                text: tr('Delete field'),
             });
             deleteBtn.addEventListener('click', () => {
                 this.onDelete!();
@@ -313,12 +314,12 @@ export class AddFieldModal extends Modal {
         }
 
 
-        const cancelBtn = footer.createEl('button', { text: 'Cancel' });
+        const cancelBtn = footer.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => this.close());
 
         const confirmBtn = footer.createEl('button', {
             cls: 'mod-cta',
-            text: this.existing ? 'Save' : 'Add field',
+            text: this.existing ? tr('Save') : tr('Add field'),
         });
         confirmBtn.addEventListener('click', () => {
             // Read input value directly in case onChange hasn't fired yet (issue #115)
@@ -342,11 +343,11 @@ export class AddFieldModal extends Modal {
             const tlk = this.topLevelKey.trim();
             if (tlk) {
                 if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(tlk)) {
-                    new Notice('Top-level YAML key must start with a letter and use only letters, numbers, or underscores.');
+                    new Notice(tr('Top-level YAML key must start with a letter and use only letters, numbers, or underscores.'));
                     return;
                 }
                 if (isReservedTopLevelKey(tlk)) {
-                    new Notice(`"${tlk}" is reserved by StoryLine. Choose a different key.`);
+                    new Notice(tr('"{tlk}" is reserved by StoryLine. Choose a different key.', { tlk }));
                     return;
                 }
             }

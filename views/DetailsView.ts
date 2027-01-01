@@ -7,6 +7,7 @@ import { ManuscriptView } from './ManuscriptView';
 import { MANUSCRIPT_VIEW_TYPE, DETAILS_VIEW_TYPE } from '../constants';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Standalone Scene Details view — hosts the full InspectorComponent
@@ -34,7 +35,7 @@ export class DetailsView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'Scene details';
+        return tr('Scene details');
     }
 
     getIcon(): string {
@@ -55,7 +56,7 @@ export class DetailsView extends ItemView {
         applyStaticStyleClasses(this.inspectorHost, [{ property: "display", className: "sl-generated-style-display-none" }]);
 
         this.emptyEl = panelsHost.createDiv('sl-scene-inspector-empty');
-        this.emptyEl.createEl('p', { text: 'Open a scene file to see its details here.' });
+        this.emptyEl.createEl('p', { text: tr('Open a scene file to see its details here.') });
 
         this.inspectorComponent = new InspectorComponent(
             this.inspectorHost,

@@ -2,6 +2,7 @@
 import { App, TFile, Notice } from 'obsidian';
 import { Scene } from '../models/Scene';
 import { MetadataParser } from './MetadataParser';
+import { tr } from '../i18n';
 
 /**
  * Types of undoable actions
@@ -82,7 +83,7 @@ export class UndoManager {
         this.push({
             type: 'update',
             domain,
-            label: label || `Update ${domain}`,
+            label: label || tr('Update {domain}', { domain: tr(domain) }),
             filePath,
             oldValues,
             newValues: { ...newUpdates },
@@ -100,7 +101,7 @@ export class UndoManager {
         this.push({
             type: 'delete',
             domain,
-            label: label || `Delete ${domain}`,
+            label: label || tr('Delete {domain}', { domain: tr(domain) }),
             filePath,
             fileContent,
         });
@@ -117,7 +118,7 @@ export class UndoManager {
         this.push({
             type: 'create',
             domain,
-            label: label || `Create ${domain}`,
+            label: label || tr('Create {domain}', { domain: tr(domain) }),
             filePath,
             createdContent: fileContent,
         });
@@ -136,7 +137,7 @@ export class UndoManager {
     async undo(): Promise<boolean> {
         const action = this.undoStack.pop();
         if (!action) {
-            new Notice('Nothing to undo');
+            new Notice(tr('Nothing to undo'));
             return false;
         }
 
@@ -144,12 +145,12 @@ export class UndoManager {
             await this.applyReverse(action);
             this.redoStack.push(action);
             if (this.redoStack.length > MAX_STACK) this.redoStack.shift();
-            new Notice(`Undo: ${action.label}`);
+            new Notice(tr('Undo: {label}', { label: action.label }));
             this.onAfterUndoRedo?.();
             return true;
         } catch (e) {
             console.error('StoryLine: undo failed', e);
-            new Notice(`Undo failed: ${(e as Error).message}`);
+            new Notice(tr('Undo failed: {message}', { message: (e as Error).message }));
             return false;
         }
     }
@@ -157,7 +158,7 @@ export class UndoManager {
     async redo(): Promise<boolean> {
         const action = this.redoStack.pop();
         if (!action) {
-            new Notice('Nothing to redo');
+            new Notice(tr('Nothing to redo'));
             return false;
         }
 
@@ -165,12 +166,12 @@ export class UndoManager {
             await this.applyForward(action);
             this.undoStack.push(action);
             if (this.undoStack.length > MAX_STACK) this.undoStack.shift();
-            new Notice(`Redo: ${action.label}`);
+            new Notice(tr('Redo: {label}', { label: action.label }));
             this.onAfterUndoRedo?.();
             return true;
         } catch (e) {
             console.error('StoryLine: redo failed', e);
-            new Notice(`Redo failed: ${(e as Error).message}`);
+            new Notice(tr('Redo failed: {message}', { message: (e as Error).message }));
             return false;
         }
     }
@@ -199,13 +200,13 @@ export class UndoManager {
         switch (action.type) {
             case 'update': {
                 const file = this.app.vault.getAbstractFileByPath(action.filePath);
-                if (!file || !(file instanceof TFile)) throw new Error('File not found');
+                if (!file || !(file instanceof TFile)) throw new Error(tr('File not found'));
                 await this.applyUpdate(action, file, action.oldValues!, action.newValues!);
                 break;
             }
             case 'delete': {
                 // Re-create the deleted file
-                if (!action.fileContent) throw new Error('No saved content for undo-delete');
+                if (!action.fileContent) throw new Error(tr('No saved content for undo-delete'));
                 await this.ensureParentFolder(action.filePath);
                 await this.app.vault.create(action.filePath, action.fileContent);
                 break;
@@ -228,7 +229,7 @@ export class UndoManager {
         switch (action.type) {
             case 'update': {
                 const file = this.app.vault.getAbstractFileByPath(action.filePath);
-                if (!file || !(file instanceof TFile)) throw new Error('File not found');
+                if (!file || !(file instanceof TFile)) throw new Error(tr('File not found'));
                 await this.applyUpdate(action, file, action.newValues!, action.oldValues!);
                 break;
             }
@@ -242,7 +243,7 @@ export class UndoManager {
             }
             case 'create': {
                 // Re-create the file
-                if (!action.createdContent) throw new Error('No saved content for redo-create');
+                if (!action.createdContent) throw new Error(tr('No saved content for redo-create'));
                 await this.ensureParentFolder(action.filePath);
                 await this.app.vault.create(action.filePath, action.createdContent);
                 break;
@@ -276,7 +277,7 @@ export class UndoManager {
             // Never overwrite text that was edited elsewhere after this action.
             const body = MetadataParser.extractBody(await this.app.vault.read(file));
             if (this.normalizeNotes(body) !== this.normalizeNotes(currentNotes)) {
-                throw new Error('Notes were changed outside this edit');
+                throw new Error(tr('Notes were changed outside this edit'));
             }
         }
 

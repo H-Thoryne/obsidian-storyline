@@ -7,6 +7,7 @@ import {
 } from '../models/Location';
 import { hydrateUniversalFieldsFromTopLevel, mirrorUniversalFieldsToTopLevel } from './FieldTemplateService';
 import { MetadataParser, toWikilink } from './MetadataParser';
+import { tr } from '../i18n';
 
 /**
  * Manages world & location .md files — loading, saving, creating, deleting.
@@ -291,7 +292,7 @@ export class LocationManager {
         const filePath = normalizePath(`${folderPath}/${safeName}.md`);
 
         if (this.app.vault.getAbstractFileByPath(filePath)) {
-            throw new Error(`World file already exists: ${filePath}`);
+            throw new Error(tr('World file already exists: {filePath}', { filePath }));
         }
 
         const now = new Date().toISOString().split('T')[0];
@@ -319,7 +320,7 @@ export class LocationManager {
         const filePath = normalizePath(`${targetFolder}/${safeLocName}.md`);
 
         if (this.app.vault.getAbstractFileByPath(filePath)) {
-            throw new Error(`Location file already exists: ${filePath}`);
+            throw new Error(tr('Location file already exists: {filePath}', { filePath }));
         }
 
         const now = new Date().toISOString().split('T')[0];
@@ -354,11 +355,11 @@ export class LocationManager {
         const newPath = normalizePath(`${folderPath}/${safeName}.md`);
 
         if (newPath !== oldPath && this.app.vault.getAbstractFileByPath(newPath)) {
-            throw new Error(`A location file already exists at: ${newPath}`);
+            throw new Error(tr('A location file already exists at: {newPath}', { newPath }));
         }
 
         const file = this.app.vault.getAbstractFileByPath(oldPath);
-        if (!(file instanceof TFile)) throw new Error(`Location file not found: ${oldPath}`);
+        if (!(file instanceof TFile)) throw new Error(tr('Location file not found: {oldPath}', { oldPath }));
         if (newPath !== oldPath) await this.app.fileManager.renameFile(file, newPath);
 
         this.locations.delete(oldPath);
@@ -372,7 +373,7 @@ export class LocationManager {
         const normalizedFilePath = normalizePath(item.filePath);
         const file = this.app.vault.getAbstractFileByPath(normalizedFilePath);
         if (!(file instanceof TFile)) {
-            throw new Error(`File not found: ${normalizedFilePath}`);
+            throw new Error(tr('File not found: {normalizedFilePath}', { normalizedFilePath }));
         }
 
         const content = await this.app.vault.read(file);
@@ -450,7 +451,7 @@ export class LocationManager {
         if (newPath === oldPath) return item;
 
         if (this.app.vault.getAbstractFileByPath(newPath)) {
-            throw new Error(`A file already exists at: ${newPath}`);
+            throw new Error(tr('A file already exists at: {newPath}', { newPath }));
         }
 
         const file = this.app.vault.getAbstractFileByPath(oldPath);

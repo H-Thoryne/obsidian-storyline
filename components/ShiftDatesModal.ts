@@ -2,6 +2,7 @@ import { App, Modal, Notice, Setting, TextComponent, DropdownComponent } from 'o
 import { Scene } from '../models/Scene';
 import { SceneManager } from '../services/SceneManager';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Issue #237 — Shift dates/times for a group of selected scenes.
@@ -82,20 +83,20 @@ export class ShiftDatesModal extends Modal {
         contentEl.addClass('story-line-shift-dates');
 
         contentEl.createEl('h2', {
-            text: `Shift dates — ${this.selectedScenes.length} scenes`,
+            text: tr('Shift dates — {count} scenes', { count: this.selectedScenes.length }),
         });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Adjust the date and/or time of the selected scenes. Gaps between scenes are preserved.',
+            text: tr('Adjust the date and/or time of the selected scenes. Gaps between scenes are preserved.'),
         });
 
         // ── Mode toggle ──
         new Setting(contentEl)
-            .setName('How to shift')
-            .setDesc('Pick a new start date, or move all selected scenes by a set amount.')
+            .setName(tr('How to shift'))
+            .setDesc(tr('Pick a new start date, or move all selected scenes by a set amount.'))
             .addDropdown(dd => {
-                dd.addOption('anchor', 'Start on a new date');
-                dd.addOption('delta', 'Move by a set amount');
+                dd.addOption('anchor', tr('Start on a new date'));
+                dd.addOption('delta', tr('Move by a set amount'));
                 dd.setValue(this.mode);
                 dd.onChange(v => {
                     this.mode = v as 'anchor' | 'delta';
@@ -109,7 +110,7 @@ export class ShiftDatesModal extends Modal {
         this.renderModeInputs();
 
         // ── Preview ──
-        contentEl.createEl('h3', { text: 'Preview' });
+        contentEl.createEl('h3', { text: tr('Preview') });
         this.previewEl = contentEl.createDiv('story-line-shift-preview');
         this.warningEl = contentEl.createDiv('story-line-shift-warning');
         applyStaticStyleClasses(this.warningEl, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -117,9 +118,9 @@ export class ShiftDatesModal extends Modal {
 
         // ── Actions ──
         const footer = contentEl.createDiv('story-line-shift-footer');
-        const cancelBtn = footer.createEl('button', { text: 'Cancel' });
+        const cancelBtn = footer.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => this.close());
-        this.applyBtn = footer.createEl('button', { text: 'Apply', cls: 'mod-cta' });
+        this.applyBtn = footer.createEl('button', { text: tr('Apply'), cls: 'mod-cta' });
         this.applyBtn.addEventListener('click', () => void this.apply());
     }
 
@@ -132,21 +133,21 @@ export class ShiftDatesModal extends Modal {
         if (this.mode === 'anchor') {
             const anchor = this.selectedScenes[0];
             const anchorLabel = anchor
-                ? `“${anchor.title || 'Untitled'}”`
-                : '(no scenes)';
+                ? `“${anchor.title || tr('Untitled')}”`
+                : tr('(no scenes)');
 
             new Setting(this.inputsEl)
-                .setName('Anchor scene')
-                .setDesc(`The earliest selected scene. Its new date/time sets the offset for all others. Current: ${anchor?.storyDate || '—'} ${anchor?.storyTime || ''}`.trim())
+                .setName(tr('Anchor scene'))
+                .setDesc(tr('The earliest selected scene. Its new date/time sets the offset for all others. Current: {storyDate} {storyTime}', { storyDate: anchor?.storyDate || '—', storyTime: anchor?.storyTime || '' }).trim())
                 .addText(text => {
-                    text.setPlaceholder('Anchor scene')
+                    text.setPlaceholder(tr('Anchor scene'))
                         .setValue(anchorLabel)
                         .setDisabled(true);
                 });
 
             new Setting(this.inputsEl)
-                .setName('New date')
-                .setDesc('New date for the anchor scene (e.g. 2024-06-10, day 5). Leave blank to keep the date and only shift time.')
+                .setName(tr('New date'))
+                .setDesc(tr('New date for the anchor scene (e.g. 2024-06-10, day 5). Leave blank to keep the date and only shift time.'))
                 .addText((text: TextComponent) => {
                     text.setPlaceholder('E.g. 2024-06-10')
                         .setValue(this.anchorDate)
@@ -157,8 +158,8 @@ export class ShiftDatesModal extends Modal {
                 });
 
             new Setting(this.inputsEl)
-                .setName('New time')
-                .setDesc('New time for the anchor scene (e.g. 14:00, evening). Leave blank to keep the time and only shift the date.')
+                .setName(tr('New time'))
+                .setDesc(tr('New time for the anchor scene (e.g. 14:00, evening). Leave blank to keep the time and only shift the date.'))
                 .addText((text: TextComponent) => {
                     text.setPlaceholder('E.g. 14:00')
                         .setValue(this.anchorTime)
@@ -169,8 +170,8 @@ export class ShiftDatesModal extends Modal {
                 });
         } else {
             new Setting(this.inputsEl)
-                .setName('Move by')
-                .setDesc('Signed amount to shift every selected scene. Use a negative number to move earlier.')
+                .setName(tr('Move by'))
+                .setDesc(tr('Signed amount to shift every selected scene. Use a negative number to move earlier.'))
                 .addText(text => {
                     text.inputEl.type = 'number';
                     text.setPlaceholder('E.g. 3')
@@ -182,10 +183,10 @@ export class ShiftDatesModal extends Modal {
                         });
                 })
                 .addDropdown((dd: DropdownComponent) => {
-                    dd.addOption('days', 'Days');
-                    dd.addOption('weeks', 'Weeks');
-                    dd.addOption('hours', 'Hours');
-                    dd.addOption('minutes', 'Minutes');
+                    dd.addOption('days', tr('Days'));
+                    dd.addOption('weeks', tr('Weeks'));
+                    dd.addOption('hours', tr('Hours'));
+                    dd.addOption('minutes', tr('Minutes'));
                     dd.setValue(this.deltaUnit);
                     dd.onChange(v => {
                         this.deltaUnit = v as typeof this.deltaUnit;
@@ -215,13 +216,13 @@ export class ShiftDatesModal extends Modal {
             if (delta.dateMs !== null && oldDateTs !== null) {
                 newDate = this.formatDateTs(oldDateTs + delta.dateMs, oldDate);
             } else if (delta.dateMs !== null && oldDateTs === null && oldDate) {
-                notes.push('date unparseable — skipped');
+                notes.push(tr('date unparseable — skipped'));
             }
 
             if (delta.timeMs !== null && oldTimeTs !== null) {
                 newTime = this.formatTimeTs(oldTimeTs + delta.timeMs, oldTime);
             } else if (delta.timeMs !== null && oldTimeTs === null && oldTime) {
-                notes.push('time unparseable — skipped');
+                notes.push(tr('time unparseable — skipped'));
             }
 
             return {
@@ -239,19 +240,19 @@ export class ShiftDatesModal extends Modal {
         const table = this.previewEl.createEl('table', { cls: 'story-line-shift-preview-table' });
         const thead = table.createEl('thead');
         const headRow = thead.createEl('tr');
-        headRow.createEl('th', { text: 'Scene' });
-        headRow.createEl('th', { text: 'Current' });
+        headRow.createEl('th', { text: tr('Scene') });
+        headRow.createEl('th', { text: tr('Current') });
         headRow.createEl('th', { text: '→' });
-        headRow.createEl('th', { text: 'New' });
+        headRow.createEl('th', { text: tr('New') });
 
         const tbody = table.createEl('tbody');
         for (const row of this.previewRows) {
-            const tr = tbody.createEl('tr');
-            if (row.notes.length > 0) tr.addClass('row-skipped');
-            tr.createEl('td', { text: row.scene.title || 'Untitled' });
-            tr.createEl('td', { text: `${row.oldDate} ${row.oldTime}`.trim() || '—' });
-            tr.createEl('td', { text: '→' });
-            const newCell = tr.createEl('td');
+            const rowEl = tbody.createEl('tr');
+            if (row.notes.length > 0) rowEl.addClass('row-skipped');
+            rowEl.createEl('td', { text: row.scene.title || tr('Untitled') });
+            rowEl.createEl('td', { text: `${row.oldDate} ${row.oldTime}`.trim() || '—' });
+            rowEl.createEl('td', { text: '→' });
+            const newCell = rowEl.createEl('td');
             newCell.createSpan({ text: `${row.newDate} ${row.newTime}`.trim() || '—' });
             if (row.notes.length > 0) {
                 newCell.createSpan({
@@ -267,7 +268,7 @@ export class ShiftDatesModal extends Modal {
             this.warningEl.empty();
             applyStaticStyleClasses(this.warningEl, [], { display: '' });
             this.warningEl.createEl('strong', {
-                text: `${skipped.length} scene(s) have unparseable dates/times and will be skipped.`,
+                text: tr('{count} scene(s) have unparseable dates/times and will be skipped.', { count: skipped.length }),
             });
         } else {
             applyStaticStyleClasses(this.warningEl, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -370,9 +371,9 @@ export class ShiftDatesModal extends Modal {
         }
 
         if (changed > 0) {
-            new Notice(`Shifted dates for ${changed} scene(s)${skipped > 0 ? ` (${skipped} skipped)` : ''}.`);
+            new Notice(tr('Shifted dates for {changed} scene(s){part}.', { changed, part: skipped > 0 ? tr(' ({skipped} skipped)', { skipped }) : '' }));
         } else {
-            new Notice('No scenes were changed.');
+            new Notice(tr('No scenes were changed.'));
         }
         this.close();
     }

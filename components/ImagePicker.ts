@@ -12,6 +12,7 @@ import * as obsidian from 'obsidian';
 import { getVaultFiles } from '../utils/vault';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 function normalizeImagePath(imagePath: string): string {
     let normalized = imagePath.trim();
@@ -161,11 +162,11 @@ function importImageFromComputer(app: App, sceneFolder: string): Promise<string 
                 // Write to vault
                 await app.vault.createBinary(targetPath, buffer);
 
-                new Notice(`Image imported: ${targetPath.split('/').pop()}`);
+                new Notice(tr('Image imported: {pop}', { pop: targetPath.split('/').pop() }));
                 
                 complete(targetPath);
             } catch (err) {
-                new Notice(`❌ Failed to import image: ${String(err)}`);
+                new Notice(tr('❌ Failed to import image: {err}', { err: String(err) }));
                 complete(undefined);
             }
         });
@@ -230,7 +231,7 @@ class ImageChoiceModal extends Modal {
         contentEl.empty();
         contentEl.addClass('storyline-image-choice-modal');
 
-        contentEl.createEl('h3', { text: 'Set image' });
+        contentEl.createEl('h3', { text: tr('Set image') });
 
         // Current image preview
         if (this.currentImage) {
@@ -246,12 +247,12 @@ class ImageChoiceModal extends Modal {
                 img.onerror = () => {
                     img.remove();
                     const placeholder = preview.createDiv('image-choice-preview-placeholder');
-                    placeholder.setText('Image not found');
+                    placeholder.setText(tr('Image not found'));
                 };
             } catch (error) {
                 // Image failed to load — leave preview empty
                 const placeholder = preview.createDiv('image-choice-preview-placeholder');
-                placeholder.setText('Image not found');
+                placeholder.setText(tr('Image not found'));
             }
 
             const pathLabel = preview.createDiv();
@@ -262,7 +263,7 @@ class ImageChoiceModal extends Modal {
         const btnRow = contentEl.createDiv('image-choice-buttons');
 
         // Import from computer
-        const importBtn = btnRow.createEl('button', { cls: 'mod-cta', text: 'Import from computer' });
+        const importBtn = btnRow.createEl('button', { cls: 'mod-cta', text: tr('Import from computer') });
         const importIcon = importBtn.createSpan({ cls: 'image-choice-btn-icon' });
         obsidian.setIcon(importIcon, 'upload');
         importBtn.prepend(importIcon);
@@ -274,7 +275,7 @@ class ImageChoiceModal extends Modal {
         }));
 
         // Choose from vault
-        const vaultBtn = btnRow.createEl('button', { text: 'Choose from vault' });
+        const vaultBtn = btnRow.createEl('button', { text: tr('Choose from vault') });
         const vaultIcon = vaultBtn.createSpan({ cls: 'image-choice-btn-icon' });
         obsidian.setIcon(vaultIcon, 'folder-open');
         vaultBtn.prepend(vaultIcon);
@@ -294,7 +295,7 @@ class ImageChoiceModal extends Modal {
 
         // Remove image (only if one is set)
         if (this.currentImage) {
-            const removeBtn = btnRow.createEl('button', { cls: 'mod-warning', text: 'Remove image' });
+            const removeBtn = btnRow.createEl('button', { cls: 'mod-warning', text: tr('Remove image') });
             const removeIcon = removeBtn.createSpan({ cls: 'image-choice-btn-icon' });
             obsidian.setIcon(removeIcon, 'x');
             removeBtn.prepend(removeIcon);
@@ -325,7 +326,7 @@ class VaultImagePickerModal extends FuzzySuggestModal<TFile> {
         super(app);
         this.imageFiles = files;
         this.onSelect = onSelect;
-        this.setPlaceholder('Search for an image file…');
+        this.setPlaceholder(tr('Search for an image file…'));
     }
 
     getItems(): TFile[] {

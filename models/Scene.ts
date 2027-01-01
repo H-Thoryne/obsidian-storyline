@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
  
 /**
  * Scene status progression.
@@ -290,7 +291,7 @@ export interface SceneTemplate {
 /**
  * Built-in scene templates shipped with the plugin
  */
-export const BUILTIN_SCENE_TEMPLATES: SceneTemplate[] = [
+const BUILTIN_SCENE_TEMPLATES: SceneTemplate[] = [
     {
         name: 'Blank',
         description: 'Empty scene — no pre-filled body',
@@ -367,6 +368,16 @@ What disrupts the status quo?`,
     },
 ];
 
+/** Built-in scene templates in the interface language, including the text they insert. */
+export function getBuiltinSceneTemplates(): SceneTemplate[] {
+    return BUILTIN_SCENE_TEMPLATES.map(template => ({
+        ...template,
+        name: tr(template.name),
+        description: template.description && tr(template.description),
+        bodyTemplate: tr(template.bodyTemplate),
+    }));
+}
+
 /**
  * Group-by mode for board view columns.
  * Built-in values plus opaque custom-field group keys of the form `cf:<templateId>`.
@@ -416,7 +427,7 @@ export interface BeatSheetTemplate {
 /**
  * Built-in beat sheet templates
  */
-export const BUILTIN_BEAT_SHEETS: BeatSheetTemplate[] = [
+const BUILTIN_BEAT_SHEETS: BeatSheetTemplate[] = [
     {
         name: 'Save the Cat',
         summary: 'Blake Snyder\'s 15-beat screenplay structure',
@@ -716,6 +727,22 @@ export const BUILTIN_BEAT_SHEETS: BeatSheetTemplate[] = [
     },
 ];
 
+function translateLabels(labels: Record<number, string>): Record<number, string> {
+    return Object.fromEntries(Object.entries(labels).map(([number, label]) => [number, tr(label)]));
+}
+
+/** Built-in beat sheets in the interface language, including the labels they apply. */
+export function getBuiltinBeatSheets(): BeatSheetTemplate[] {
+    return BUILTIN_BEAT_SHEETS.map(template => ({
+        ...template,
+        name: tr(template.name),
+        summary: tr(template.summary),
+        actLabels: translateLabels(template.actLabels),
+        chapterLabels: translateLabels(template.chapterLabels),
+        beats: template.beats.map(beat => ({ ...beat, label: tr(beat.label), description: tr(beat.description) })),
+    }));
+}
+
 /**
  * Default scene template
  */
@@ -810,9 +837,12 @@ export function registerBuiltinStatusColors(colors: Partial<Record<BuiltinSceneS
     }
 }
 
-/** Get the full status config (built-in + custom). */
+/** Get the full status config (built-in + custom). Built-in labels use the interface language. */
 export function getStatusConfig(): Record<string, { label: string; color: string; icon: string }> {
-    const merged: Record<string, { label: string; color: string; icon: string }> = { ...BUILTIN_STATUS_CONFIG };
+    const merged: Record<string, { label: string; color: string; icon: string }> = {};
+    for (const [status, cfg] of Object.entries(BUILTIN_STATUS_CONFIG)) {
+        merged[status] = { ...cfg, label: tr(cfg.label) };
+    }
     for (const [status, color] of Object.entries(_builtinStatusColorOverrides)) {
         if (merged[status]) merged[status] = { ...merged[status], color };
     }
@@ -831,6 +861,11 @@ export function getStatusOrder(): SceneStatus[] {
 export function resolveStatusCfg(status: string): { label: string; color: string; icon: string } {
     const cfg = getStatusConfig();
     return cfg[status] ?? { label: status.charAt(0).toUpperCase() + status.slice(1), color: DEFAULT_STATUS_CFG.color, icon: DEFAULT_STATUS_CFG.icon };
+}
+
+/** English status label, as written to exported files. */
+export function getStatusExportLabel(status: string): string {
+    return BUILTIN_STATUS_CONFIG[status]?.label ?? resolveStatusCfg(status).label;
 }
 
 /** Return true when a status should count as written for progress summaries. */

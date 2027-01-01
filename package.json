@@ -9,6 +9,7 @@
     "test:chapter-counts": "node --test tests/chapterWordCounts.test.mjs",
     "test:writing-tracker": "node --test tests/writingTracker.test.mjs",
     "lint:obsidian": "eslint \"**/*.ts\"",
+    "check:i18n": "node scripts/check-translations.mjs",
     "lint:css": "stylelint styles.css"
   },
   "keywords": [

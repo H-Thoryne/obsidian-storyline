@@ -21,6 +21,7 @@ import type { Character } from '../models/Character';
 import { RELATION_BASE_TYPE_BY_CATEGORY, extractCharacterProps, extractCharacterLocationTags } from '../models/Character';
 import type { LinkScanResult } from '../services/LinkScanner';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 // ── Types ─────────────────────────────────────────────
 
@@ -145,7 +146,7 @@ export class StoryGraph {
 
         if (this.nodes.length === 0) {
             const empty = this.container.createDiv('story-graph-empty');
-            empty.createEl('p', { text: 'No wikilinks detected in scene text. Write [[character]] or [[location]] in your scenes to see connections here.' });
+            empty.createEl('p', { text: tr('No wikilinks detected in scene text. Write [[character]] or [[location]] in your scenes to see connections here.') });
             return;
         }
 
@@ -252,11 +253,11 @@ export class StoryGraph {
             });
         };
 
-        makeToggle('Characters', 'user', this.showCharacters, v => { this.showCharacters = v; });
-        makeToggle('Locations', 'map-pin', this.showLocations, v => { this.showLocations = v; });
-        makeToggle('Relationships', 'heart-handshake', this.showRelationships, v => { this.showRelationships = v; });
-        makeToggle('Props', 'tag', this.showProps, v => { this.showProps = v; });
-        makeToggle('Other', 'file-text', this.showOther, v => { this.showOther = v; });
+        makeToggle(tr('Characters'), 'user', this.showCharacters, v => { this.showCharacters = v; });
+        makeToggle(tr('Locations'), 'map-pin', this.showLocations, v => { this.showLocations = v; });
+        makeToggle(tr('Relationships'), 'heart-handshake', this.showRelationships, v => { this.showRelationships = v; });
+        makeToggle(tr('Props'), 'tag', this.showProps, v => { this.showProps = v; });
+        makeToggle(tr('Other'), 'file-text', this.showOther, v => { this.showOther = v; });
     }
 
     // ── Legend ──────────────────────────────────────────
@@ -265,11 +266,11 @@ export class StoryGraph {
         const legend = this.container.createDiv('story-graph-legend');
         const colors = getEntityColors();
         const items: [string, EntityType][] = [
-            ['Scene', 'scene'],
-            ['Character', 'character'],
-            ['Location', 'location'],
-            ['Prop', 'prop'],
-            ['Other', 'other'],
+            [tr('Scene'), 'scene'],
+            [tr('Character'), 'character'],
+            [tr('Location'), 'location'],
+            [tr('Prop'), 'prop'],
+            [tr('Other'), 'other'],
         ];
         for (const [label, type] of items) {
             const item = legend.createDiv('story-graph-legend-item');
@@ -279,12 +280,12 @@ export class StoryGraph {
         }
         // Relationship edge legend
         const relItems: [string, string][] = [
-            ['Ally', resolveColor('--sl-rel-ally', '#4CAF50')],
-            ['Enemy', resolveColor('--sl-rel-enemy', '#F44336')],
-            ['Family', resolveColor('--sl-rel-family', '#FF9800')],
-            ['Romantic', resolveColor('--sl-rel-romantic', '#E91E63')],
-            ['Mentor', resolveColor('--sl-rel-mentor', '#9C27B0')],
-            ['Other', resolveColor('--sl-rel-other', '#9E9E9E')],
+            [tr('Ally'), resolveColor('--sl-rel-ally', '#4CAF50')],
+            [tr('Enemy'), resolveColor('--sl-rel-enemy', '#F44336')],
+            [tr('Family'), resolveColor('--sl-rel-family', '#FF9800')],
+            [tr('Romantic'), resolveColor('--sl-rel-romantic', '#E91E63')],
+            [tr('Mentor'), resolveColor('--sl-rel-mentor', '#9C27B0')],
+            [tr('Other'), resolveColor('--sl-rel-other', '#9E9E9E')],
         ];
         for (const [label, color] of relItems) {
             const item = legend.createDiv('story-graph-legend-item');
@@ -319,7 +320,7 @@ export class StoryGraph {
             if (!result || result.links.length === 0) continue;
 
             const sceneId = `scene::${scene.filePath}`;
-            ensureNode(sceneId, scene.title || 'Untitled', 'scene');
+            ensureNode(sceneId, scene.title || tr('Untitled'), 'scene');
 
             for (const link of result.links) {
                 const resolvedType = (this.tagTypeOverrides[link.name.toLowerCase()] || link.type) as EntityType;

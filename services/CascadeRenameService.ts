@@ -7,6 +7,7 @@ import { Scene } from '../models/Scene';
 import { CharacterRelation } from '../models/Character';
 import { parseSceneLocations } from './MetadataParser';
 import { MetadataParser } from './MetadataParser';
+import { tr } from '../i18n';
 
 /**
  * Preview result describing what a rename will affect.
@@ -278,10 +279,10 @@ export class CascadeRenameService {
             parts.push(`${preview.locationCount} location${preview.locationCount !== 1 ? 's' : ''}`);
         }
         if (preview.characterLocationCount > 0) {
-            parts.push(`${preview.characterLocationCount} character location ref${preview.characterLocationCount !== 1 ? 's' : ''}`);
+            parts.push(tr('{characterLocationCount} character location ref{s}', { characterLocationCount: preview.characterLocationCount, s: preview.characterLocationCount !== 1 ? 's' : '' }));
         }
-        if (parts.length === 0) return 'No other references found.';
-        return `This will update ${parts.join(', ')}.`;
+        if (parts.length === 0) return tr('No other references found.');
+        return tr('This will update {parts}.', { parts: parts.join(', ') });
     }
 }
 /* eslint-enable @typescript-eslint/no-unnecessary-type-assertion -- end of file-wide suppression block opened at line 1 */

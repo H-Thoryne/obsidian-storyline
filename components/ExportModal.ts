@@ -4,6 +4,7 @@ import { ExportService, ExportFormat, ExportRange, ExportScope } from '../servic
 import { CodexExportService, type CodexExportSelection } from '../services/CodexExportService';
 import type SceneCardsPlugin from '../main';
 import { runAsyncCallback } from '../utils/asyncCallback';
+import { tr } from '../i18n';
 
 type ExportContent = ExportScope | 'scenes' | 'chapters' | 'codex';
 
@@ -59,16 +60,16 @@ export class ExportModal extends Modal {
         contentEl.addClass('storyline-export-modal');
         this.modalEl.addClass('mod-storyline-export');
 
-        contentEl.createEl('h2', { text: 'Export project' });
+        contentEl.createEl('h2', { text: tr('Export project') });
 
         const project = this.plugin.sceneManager.activeProject;
         if (!project) {
-            contentEl.createEl('p', { text: 'No active project. Open a project first.' });
+            contentEl.createEl('p', { text: tr('No active project. Open a project first.') });
             return;
         }
 
         contentEl.createEl('p', {
-            text: `Project: ${project.title}`,
+            text: tr('Project: {title}', { title: project.title }),
             cls: 'storyline-export-project-name',
         });
         const codexCategories = this.codexExportService.getCategoryOptions();
@@ -85,15 +86,15 @@ export class ExportModal extends Modal {
         let zipOption: HTMLOptionElement | null = null;
         let renderManuscriptOptions: () => void = () => {};
         new Setting(contentEl)
-            .setName('Content')
-            .setDesc('What to include in the export')
+            .setName(tr('Content'))
+            .setDesc(tr('What to include in the export'))
             .addDropdown(dd => {
                 scopeDropdown = dd;
-                dd.addOption('manuscript', 'Manuscript (scene text in order)');
-                dd.addOption('chapters', 'Chapters');
-                dd.addOption('scenes', 'Scenes');
-                dd.addOption('outline', 'Outline (metadata, stats, table)');
-                dd.addOption('codex', 'Codex');
+                dd.addOption('manuscript', tr('Manuscript (scene text in order)'));
+                dd.addOption('chapters', tr('Chapters'));
+                dd.addOption('scenes', tr('Scenes'));
+                dd.addOption('outline', tr('Outline (metadata, stats, table)'));
+                dd.addOption('codex', tr('Codex'));
                 dd.setValue(this.exportContent);
                 dd.onChange(v => {
                     this.exportContent = v as ExportContent;
@@ -120,16 +121,16 @@ export class ExportModal extends Modal {
 
         // Format selection
         new Setting(contentEl)
-            .setName('Format')
+            .setName(tr('Format'))
             .addDropdown(dd => {
                 formatDropdown = dd;
-                dd.addOption('md', 'Markdown (.md)');
-                dd.addOption('docx', 'Word (.docx)');
-                dd.addOption('pdf', 'PDF (.PDF)');
-                dd.addOption('html', 'HTML (.HTML)');
-                dd.addOption('csv', 'CSV (.CSV)');
-                dd.addOption('json', 'JSON (.JSON)');
-                dd.addOption('codex-zip', 'Zip archive (.zip)');
+                dd.addOption('md', tr('Markdown (.md)'));
+                dd.addOption('docx', tr('Word (.docx)'));
+                dd.addOption('pdf', tr('PDF (.PDF)'));
+                dd.addOption('html', tr('HTML (.HTML)'));
+                dd.addOption('csv', tr('CSV (.CSV)'));
+                dd.addOption('json', tr('JSON (.JSON)'));
+                dd.addOption('codex-zip', tr('Zip archive (.zip)'));
                 zipOption = dd.selectEl.querySelector('option[value="codex-zip"]');
                 if (zipOption) zipOption.hidden = true;
                 dd.setValue(this.format);
@@ -159,18 +160,18 @@ export class ExportModal extends Modal {
 
             if (this.exportContent === 'codex') {
                 new Setting(manuscriptOptions)
-                    .setName('Characters')
+                    .setName(tr('Characters'))
                     .addToggle(toggle => toggle.setValue(codexSelection.characters).onChange(value => { codexSelection.characters = value; }));
                 new Setting(manuscriptOptions)
-                    .setName('Worlds')
+                    .setName(tr('Worlds'))
                     .addToggle(toggle => toggle.setValue(codexSelection.worlds).onChange(value => { codexSelection.worlds = value; }));
                 new Setting(manuscriptOptions)
-                    .setName('Locations')
+                    .setName(tr('Locations'))
                     .addToggle(toggle => toggle.setValue(codexSelection.locations).onChange(value => { codexSelection.locations = value; }));
-                if (codexCategories.length) manuscriptOptions.createEl('h3', { text: 'Codex categories' });
+                if (codexCategories.length) manuscriptOptions.createEl('h3', { text: tr('Codex categories') });
                 for (const category of codexCategories) {
                     new Setting(manuscriptOptions)
-                        .setName(category.label)
+                        .setName(tr(category.label))
                         .addToggle(toggle => toggle.setValue(codexSelection.codex.includes(category.id)).onChange(value => {
                             codexSelection.codex = value
                                 ? Array.from(new Set([...codexSelection.codex, category.id]))
@@ -182,8 +183,8 @@ export class ExportModal extends Modal {
 
             if (this.exportContent === 'scenes' || this.exportContent === 'chapters') {
                 new Setting(manuscriptOptions)
-                    .setName(this.exportContent === 'scenes' ? 'Scenes to export' : 'Chapters to export')
-                    .setDesc('Enter single values or inclusive ranges, separated by commas.')
+                    .setName(this.exportContent === 'scenes' ? tr('Scenes to export') : tr('Chapters to export'))
+                    .setDesc(tr('Enter single values or inclusive ranges, separated by commas.'))
                     .addText(text => text
                         .setPlaceholder('1-5, 8, 9, 11, 13-18')
                         .setValue(this.exportRangeText)
@@ -191,16 +192,16 @@ export class ExportModal extends Modal {
             }
 
             new Setting(manuscriptOptions)
-                .setName('Include inactive scenes')
-                .setDesc('Include parked scenes marked inactive. Off by default.')
+                .setName(tr('Include inactive scenes'))
+                .setDesc(tr('Include parked scenes marked inactive. Off by default.'))
                 .addToggle(t => {
                     t.setValue(this.includeInactiveScenes);
                     t.onChange(v => { this.includeInactiveScenes = v; });
                 });
 
             new Setting(manuscriptOptions)
-                .setName('Include arc points')
-                .setDesc('Include planning scenes marked as arc points. On by default.')
+                .setName(tr('Include arc points'))
+                .setDesc(tr('Include planning scenes marked as arc points. On by default.'))
                 .addToggle(t => {
                     t.setValue(this.includeArcPoints);
                     t.onChange(v => { this.includeArcPoints = v; });
@@ -212,8 +213,8 @@ export class ExportModal extends Modal {
             let numberToggle: ToggleComponent | undefined;
 
             new Setting(manuscriptOptions)
-                .setName('Include scene titles')
-                .setDesc('Show "#### scene title" before each scene. Disable for a clean reader copy.')
+                .setName(tr('Include scene titles'))
+                .setDesc(tr('Show "#### scene title" before each scene. Disable for a clean reader copy.'))
                 .addToggle(t => {
                     titlesToggle = t;
                     t.setValue(this.includeSceneTitles && !this.numberScenesOnExport);
@@ -227,8 +228,8 @@ export class ExportModal extends Modal {
                 });
 
             new Setting(manuscriptOptions)
-                .setName('Number scenes (1, 2, 3\u2026)')
-                .setDesc('Replace scene titles with sequential numbers in the export.')
+                .setName(tr('Number scenes (1, 2, 3…)'))
+                .setDesc(tr('Replace scene titles with sequential numbers in the export.'))
                 .addToggle(t => {
                     numberToggle = t;
                     t.setValue(this.numberScenesOnExport);
@@ -242,21 +243,21 @@ export class ExportModal extends Modal {
                 });
 
             new Setting(manuscriptOptions)
-                .setName('Include corkboard notes')
-                .setDesc('Include sticky / brainstorm notes from the corkboard. Off by default.')
+                .setName(tr('Include corkboard notes'))
+                .setDesc(tr('Include sticky / brainstorm notes from the corkboard. Off by default.'))
                 .addToggle(t => {
                     t.setValue(this.includeCorkboardNotes);
                     t.onChange(v => { this.includeCorkboardNotes = v; });
                 });
 
             new Setting(manuscriptOptions)
-                .setName('Scene separator')
-                .setDesc('Separator used between scenes in manuscript exports.')
+                .setName(tr('Scene separator'))
+                .setDesc(tr('Separator used between scenes in manuscript exports.'))
                 .addDropdown(dd => dd
                     .addOptions({
-                        'blank': 'Blank Line',
+                        'blank': tr('Blank Line'),
                         'asterisks': '* * *',
-                        'custom': 'Custom Separator',
+                        'custom': tr('Custom Separator'),
                     })
                     .setValue(this.sceneSeparatorType)
                     .onChange(async (v) => {
@@ -268,8 +269,8 @@ export class ExportModal extends Modal {
 
             if (this.sceneSeparatorType === 'custom') {
                 new Setting(manuscriptOptions)
-                    .setName('Custom separator')
-                    .setDesc('Enter any UTF-8 character or text to use as a scene separator.')
+                    .setName(tr('Custom separator'))
+                    .setDesc(tr('Enter any UTF-8 character or text to use as a scene separator.'))
                     .addText(text => text
                         .setPlaceholder('E.g. ~ ~ ~')
                         .setValue(this.sceneSeparatorCustom)
@@ -283,23 +284,23 @@ export class ExportModal extends Modal {
         };
         renderManuscriptOptions();
 
-        const exportBtn = actions.createEl('button', { text: 'Export', cls: 'mod-cta' });
+        const exportBtn = actions.createEl('button', { text: tr('Export'), cls: 'mod-cta' });
         exportBtn.setAttr('type', 'button');
         exportBtn.addEventListener('click', () => runAsyncCallback(async () => {
             const exportRange = this.exportContent !== 'codex' && (this.exportContent === 'scenes' || this.exportContent === 'chapters')
                 ? this.parseExportRange(this.exportRangeText)
                 : undefined;
             if (this.exportContent !== 'codex' && (this.exportContent === 'scenes' || this.exportContent === 'chapters') && !exportRange) {
-                const valueLabel = this.exportContent === 'scenes' ? 'scene' : 'chapter';
-                new Notice(`Enter ${valueLabel} numbers like 1-4, 6, 8.`);
+                const valueLabel = this.exportContent === 'scenes' ? tr('scene') : tr('chapter');
+                new Notice(tr('Enter {valueLabel} numbers like 1-4, 6, 8.', { valueLabel }));
                 return;
             }
             if (this.exportContent === 'codex' && !codexSelection.characters && !codexSelection.worlds && !codexSelection.locations && codexSelection.codex.length === 0) {
-                new Notice('Select at least one Codex group to export.');
+                new Notice(tr('Select at least one Codex group to export.'));
                 return;
             }
             exportBtn.disabled = true;
-            exportBtn.textContent = 'Exporting…';
+            exportBtn.textContent = tr('Exporting…');
             try {
                 if (this.exportContent === 'codex') {
                     await this.codexExportService.export(codexSelection);
@@ -320,13 +321,13 @@ export class ExportModal extends Modal {
                 }
                 this.close();
             } catch (err) {
-                new Notice('Export failed: ' + String(err));
+                new Notice(tr('Export failed: {err}', { err: String(err) }));
                 exportBtn.disabled = false;
-                exportBtn.textContent = 'Export';
+                exportBtn.textContent = tr('Export');
             }
         }));
 
-        const cancelBtn = actions.createEl('button', { text: 'Cancel' });
+        const cancelBtn = actions.createEl('button', { text: tr('Cancel') });
         cancelBtn.setAttr('type', 'button');
         cancelBtn.addEventListener('click', () => this.close());
     }

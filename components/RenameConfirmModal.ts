@@ -2,6 +2,7 @@
 import { Modal, App, Setting } from 'obsidian';
 import { RenamePreview } from '../services/CascadeRenameService';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Modal that shows the user what a rename will affect and asks for confirmation.
@@ -31,13 +32,13 @@ export class RenameConfirmModal extends Modal {
 
     onOpen(): void {
         const { contentEl } = this;
-        const label = this.entityType.charAt(0).toUpperCase() + this.entityType.slice(1);
+        const label = tr(this.entityType.charAt(0).toUpperCase() + this.entityType.slice(1));
 
-        this.titleEl.setText(`Rename ${label}`);
+        this.titleEl.setText(tr('Rename {label}', { label }));
 
         // Description
         applyStaticStyleClasses(contentEl.createEl('p', {
-            text: `Rename "${this.oldName}" → "${this.newName}"?`,
+            text: tr('Rename "{oldName}" → "{newName}"?', { oldName: this.oldName, newName: this.newName }),
         }), [{ property: "font-weight", className: "sl-generated-style-font-weight-600" }]);
 
         contentEl.createEl('p', {
@@ -50,22 +51,22 @@ export class RenameConfirmModal extends Modal {
         applyStaticStyleClasses(details, [{ property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }, { property: "font-size", className: "sl-generated-style-font-size-13px" }, { property: "color", className: "sl-generated-style-color-var-text-muted" }]);
 
         if (this.preview.sceneCount > 0) {
-            details.createDiv({ text: `• ${this.preview.sceneCount} scene${this.preview.sceneCount !== 1 ? 's' : ''} (pov, characters, location fields)` });
+            details.createDiv({ text: tr('• {sceneCount} scene{s} (pov, characters, location fields)', { sceneCount: this.preview.sceneCount, s: this.preview.sceneCount !== 1 ? 's' : '' }) });
         }
         if (this.preview.relationCount > 0) {
-            details.createDiv({ text: `• ${this.preview.relationCount} character relationship${this.preview.relationCount !== 1 ? 's' : ''}` });
+            details.createDiv({ text: tr('• {relationCount} character relationship{s}', { relationCount: this.preview.relationCount, s: this.preview.relationCount !== 1 ? 's' : '' }) });
         }
         if (this.preview.locationCount > 0) {
-            details.createDiv({ text: `• ${this.preview.locationCount} child location${this.preview.locationCount !== 1 ? 's' : ''} (world/parent fields)` });
+            details.createDiv({ text: tr('• {locationCount} child location{s} (world/parent fields)', { locationCount: this.preview.locationCount, s: this.preview.locationCount !== 1 ? 's' : '' }) });
         }
         if (this.preview.characterLocationCount > 0) {
-            details.createDiv({ text: `• ${this.preview.characterLocationCount} character location reference${this.preview.characterLocationCount !== 1 ? 's' : ''}` });
+            details.createDiv({ text: tr('• {characterLocationCount} character location reference{s}', { characterLocationCount: this.preview.characterLocationCount, s: this.preview.characterLocationCount !== 1 ? 's' : '' }) });
         }
 
         // Buttons
         new Setting(contentEl)
             .addButton(btn => {
-                btn.setButtonText('Cancel')
+                btn.setButtonText(tr('Cancel'))
                     .onClick(() => {
                         this.resolved = true;
                         this.close();
@@ -73,7 +74,7 @@ export class RenameConfirmModal extends Modal {
                     });
             })
             .addButton(btn => {
-                btn.setButtonText('Update references')
+                btn.setButtonText(tr('Update references'))
                     .setCta()
                     .onClick(async () => {
                         this.resolved = true;

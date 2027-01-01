@@ -1,4 +1,5 @@
 import type { Scene } from '../models/Scene';
+import { tr } from '../i18n';
 
 export type SceneCountUnit = 'words' | 'chars';
 
@@ -16,7 +17,7 @@ export function aggregateChapterBarCounts(
     for (const scene of scenes) {
         const act = scene.act !== undefined ? String(scene.act) : '?';
         const chapter = scene.chapter !== undefined ? String(scene.chapter) : '?';
-        const key = `Act ${act}, Ch ${chapter}`;
+        const key = tr('Act {act}, Ch {chapter}', { act, chapter });
         const entry = counts.get(key) ?? { count: 0, scenes: 0 };
         if (!(excludeArcAnchor && scene.arcAnchor)) {
             entry.count += countUnit === 'chars' ? scene.charcount || 0 : scene.wordcount || 0;

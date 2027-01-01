@@ -5,6 +5,7 @@ import { CodexCategoryDef, CodexEntry, getBuiltinCodexCategory, withLinkingSecti
 import { normalizeEntityRelations } from '../models/EntityRelation';
 import { coerceString } from '../utils/narrow';
 import { MetadataParser, toWikilink } from './MetadataParser';
+import { tr } from '../i18n';
 
 /**
  * Manages generic Codex entries — loading, saving, creating, and deleting
@@ -227,7 +228,7 @@ export class CodexManager {
         name: string,
     ): Promise<CodexEntry> {
         const catDef = this.categoryDefs.get(categoryId);
-        if (!catDef) throw new Error(`Unknown codex category: ${categoryId}`);
+        if (!catDef) throw new Error(tr('Unknown codex category: {categoryId}', { categoryId }));
 
         const catFolder = normalizePath(`${codexFolder}/${catDef.folder}`);
         await this.ensureFolder(catFolder);
@@ -236,7 +237,7 @@ export class CodexManager {
         const filePath = normalizePath(`${catFolder}/${safeName}.md`);
 
         if (this.app.vault.getAbstractFileByPath(filePath)) {
-            throw new Error(`Entry already exists: ${filePath}`);
+            throw new Error(tr('Entry already exists: {filePath}', { filePath }));
         }
 
         const now = new Date().toISOString().split('T')[0];
@@ -268,7 +269,7 @@ export class CodexManager {
         const normalizedPath = normalizePath(entry.filePath);
         const file = this.app.vault.getAbstractFileByPath(normalizedPath);
         if (!(file instanceof TFile)) {
-            throw new Error(`Codex entry file not found: ${normalizedPath}`);
+            throw new Error(tr('Codex entry file not found: {normalizedPath}', { normalizedPath }));
         }
 
         const catDef = this.categoryDefs.get(entry.type);
@@ -366,7 +367,7 @@ export class CodexManager {
         codexFolder: string,
     ): Promise<CodexEntry> {
         const catDef = this.categoryDefs.get(entry.type);
-        if (!catDef) throw new Error(`Unknown category: ${entry.type}`);
+        if (!catDef) throw new Error(tr('Unknown category: {type}', { type: entry.type }));
 
         const catFolder = normalizePath(`${codexFolder}/${catDef.folder}`);
         const safeName = newName.replace(/[\\/:*?"<>|]/g, '-');

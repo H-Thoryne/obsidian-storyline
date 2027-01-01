@@ -4,6 +4,7 @@ import type SceneCardsPlugin from '../main';
 import { HELP_VIEW_TYPE } from '../constants';
 import HELP_MARKDOWN from '../HELP.md';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * HelpView — displays the HELP.md documentation in a dedicated
@@ -24,7 +25,7 @@ export class HelpView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'StoryLine help';
+        return tr('StoryLine help');
     }
 
     getIcon(): string {
@@ -62,7 +63,7 @@ export class HelpView extends ItemView {
 
         if (!markdown) {
             container.createEl('p', {
-                text: 'Help content is unavailable.',
+                text: tr('Help content is unavailable.'),
                 cls: 'storyline-help-error',
             });
             return;
@@ -74,17 +75,17 @@ export class HelpView extends ItemView {
             attr: { 'aria-live': 'polite' },
         });
         const pdfButton = toolbar.createEl('button', {
-            text: 'PDF',
+            text: tr('PDF'),
             cls: 'storyline-help-pdf-button',
-            attr: { 'aria-label': 'Export help as PDF' },
+            attr: { 'aria-label': tr('Export help as PDF') },
         });
         const searchRow = container.createDiv('storyline-help-search');
         const searchInput = searchRow.createEl('input', {
             cls: 'storyline-help-search-input',
             attr: {
                 type: 'search',
-                placeholder: 'Search help',
-                'aria-label': 'Search help',
+                placeholder: tr('Search help'),
+                'aria-label': tr('Search help'),
             },
         });
         const searchStatus = searchRow.createSpan({
@@ -121,7 +122,7 @@ export class HelpView extends ItemView {
                 mark.toggleClass('is-current', matchIndex === activeSearchIndex);
             });
             searchMatches[activeSearchIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
-            searchStatus.setText(`${activeSearchIndex + 1} of ${searchMatches.length}`);
+            searchStatus.setText(tr('{n} of {count}', { n: activeSearchIndex + 1, count: searchMatches.length }));
         };
 
         const updateSearch = () => {
@@ -167,7 +168,7 @@ export class HelpView extends ItemView {
             if (searchMatches.length) {
                 focusSearchMatch(0);
             } else {
-                searchStatus.setText('No matches');
+                searchStatus.setText(tr('No matches'));
             }
         };
 
@@ -205,14 +206,14 @@ export class HelpView extends ItemView {
 
     private async exportPdf(content: HTMLElement, button: HTMLButtonElement, status: HTMLSpanElement): Promise<void> {
         button.disabled = true;
-        status.setText('Preparing PDF...');
-        new Notice('Preparing help PDF...');
+        status.setText(tr('Preparing PDF...'));
+        new Notice(tr('Preparing help PDF...'));
 
         try {
             await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
             const version = this.plugin.manifest.version;
             const generatedAt = new Date().toLocaleString();
-            status.setText('Preparing print layout...');
+            status.setText(tr('Preparing print layout...'));
             const printableContent = content.cloneNode(true) as HTMLElement;
             printableContent.querySelectorAll('mark.storyline-help-search-match').forEach((mark) => {
                 mark.replaceWith(printableContent.ownerDocument.createTextNode(mark.textContent || ''));
@@ -251,15 +252,15 @@ ${printableContent.innerHTML}
 </body>
 </html>`;
 
-            status.setText('Generating PDF...');
+            status.setText(tr('Generating PDF...'));
             const pdfBytes = await this.printHtmlToPdf(html, status);
             if (!pdfBytes) {
-                status.setText('Desktop PDF unavailable');
-                new Notice('Direct help PDF export requires desktop Obsidian.');
+                status.setText(tr('Desktop PDF unavailable'));
+                new Notice(tr('Direct help PDF export requires desktop Obsidian.'));
                 return;
             }
 
-            status.setText('Saving PDF...');
+            status.setText(tr('Saving PDF...'));
             const filename = `StoryLine Help (v${version}).pdf`;
             const pdfBuffer = this.toArrayBuffer(pdfBytes);
             const existing = this.app.vault.getAbstractFileByPath(filename);
@@ -268,12 +269,12 @@ ${printableContent.innerHTML}
             } else {
                 await this.app.vault.createBinary(filename, pdfBuffer);
             }
-            status.setText('PDF ready');
-            new Notice(`Created ${filename}`);
+            status.setText(tr('PDF ready'));
+            new Notice(tr('Created {filename}', { filename }));
         } catch (error) {
             console.error('StoryLine: failed to create Help PDF', error);
-            status.setText('PDF export failed');
-            new Notice('Could not create the help PDF.');
+            status.setText(tr('PDF export failed'));
+            new Notice(tr('Could not create the help PDF.'));
         } finally {
             button.disabled = false;
         }
@@ -307,7 +308,7 @@ ${printableContent.innerHTML}
                 webview.addEventListener('dom-ready', () => {
                     void (async () => {
                         try {
-                            status.setText('Rendering PDF...');
+                            status.setText(tr('Rendering PDF...'));
                             await new Promise<void>((resolveDelay) => window.setTimeout(resolveDelay, 500));
                             const pdfBuffer = await webview.printToPDF({
                                 pageSize: 'A4',

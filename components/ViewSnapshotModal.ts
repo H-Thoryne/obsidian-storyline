@@ -3,6 +3,7 @@ import * as obsidian from 'obsidian';
 import type { ViewSnapshotService, ViewSnapshotMeta } from '../services/ViewSnapshotService';
 import { App, Modal, Notice } from 'obsidian';
 import { runAsyncCallback } from '../utils/asyncCallback';
+import { tr } from '../i18n';
 
 /* ─── Manage Snapshots Modal ──────────────────────────────── */
 
@@ -23,19 +24,19 @@ class ManageSnapshotsModal extends Modal {
     }
 
     async onOpen() {
-        this.titleEl.setText('View snapshots');
+        this.titleEl.setText(tr('View snapshots'));
         this.modalEl.addClass('sl-snapshot-modal');
 
         // Header row
         const header = this.contentEl.createDiv({ cls: 'sl-snapshot-header' });
-        header.createSpan({ text: 'Board & plot grid layouts for this project.' });
+        header.createSpan({ text: tr('Board & plot grid layouts for this project.') });
 
         const newDiv = header.createDiv({ cls: 'sl-snapshot-new-btn clickable-icon' });
         obsidian.setIcon(newDiv, 'plus');
-        newDiv.setAttribute('aria-label', 'New snapshot');
+        newDiv.setAttribute('aria-label', tr('New snapshot'));
         newDiv.addEventListener('click',  () => runAsyncCallback(async () => {
-            const snap = await this.service.createSnapshot(`Snapshot ${await this.service.getNextId()}`);
-            new Notice(`Created snapshot #${snap.id}`);
+            const snap = await this.service.createSnapshot(tr('Snapshot {value}', { value: await this.service.getNextId() }));
+            new Notice(tr('Created snapshot #{id}', { id: snap.id }));
             await this.renderList();
         }));
 
@@ -50,7 +51,7 @@ class ManageSnapshotsModal extends Modal {
 
         if (metas.length === 0) {
             this.listEl.createEl('p', {
-                text: 'No snapshots yet. Click + to capture the current board and plot grid layout.',
+                text: tr('No snapshots yet. Click + to capture the current board and plot grid layout.'),
                 cls: 'sl-snapshot-empty',
             });
             return;
@@ -82,31 +83,31 @@ class ManageSnapshotsModal extends Modal {
         const actions = row.createDiv({ cls: 'sl-snapshot-actions' });
 
         if (!isActive) {
-            const loadDiv = actions.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': 'Load' } });
+            const loadDiv = actions.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': tr('Load') } });
             obsidian.setIcon(loadDiv, 'upload');
-            loadDiv.createSpan({ text: 'Load' });
+            loadDiv.createSpan({ text: tr('Load') });
             loadDiv.addEventListener('click',  () => runAsyncCallback(async () => {
                 const ok = await this.service.restoreSnapshot(meta.id);
                 if (ok) {
-                    new Notice(`Loaded snapshot #${meta.id} "${meta.name}".`);
+                    new Notice(tr('Loaded snapshot #{id} "{name}".', { id: meta.id, name: meta.name }));
                     this.close();
                 } else {
-                    new Notice('Failed to load snapshot.');
+                    new Notice(tr('Failed to load snapshot.'));
                 }
             }));
         }
 
-        const editDiv = actions.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': 'Edit' } });
+        const editDiv = actions.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': tr('Edit') } });
         obsidian.setIcon(editDiv, 'pencil');
         editDiv.addEventListener('click', () => {
             this.openEditInline(meta, row);
         });
 
-        const deleteDiv = actions.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon sl-snapshot-delete', attr: { 'aria-label': 'Delete' } });
+        const deleteDiv = actions.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon sl-snapshot-delete', attr: { 'aria-label': tr('Delete') } });
         obsidian.setIcon(deleteDiv, 'trash-2');
         deleteDiv.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.service.deleteSnapshot(meta.id);
-            new Notice(`Deleted snapshot #${meta.id}.`);
+            new Notice(tr('Deleted snapshot #{id}.', { id: meta.id }));
             await this.renderList();
         }));
     }
@@ -118,23 +119,23 @@ class ManageSnapshotsModal extends Modal {
         const form = row.createDiv({ cls: 'sl-snapshot-edit-form' });
 
         const nameInput = form.createEl('input', { type: 'text', cls: 'sl-snapshot-edit-input', value: meta.name });
-        nameInput.placeholder = 'Name';
+        nameInput.placeholder = tr('Name');
 
         const descInput = form.createEl('input', { type: 'text', cls: 'sl-snapshot-edit-input', value: meta.description ?? '' });
-        descInput.placeholder = 'Description (optional)';
+        descInput.placeholder = tr('Description (optional)');
 
         const btns = form.createDiv({ cls: 'sl-snapshot-edit-btns' });
-        const saveDiv = btns.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': 'Save' } });
+        const saveDiv = btns.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': tr('Save') } });
         obsidian.setIcon(saveDiv, 'check');
-        saveDiv.createSpan({ text: 'Save' });
+        saveDiv.createSpan({ text: tr('Save') });
         saveDiv.addEventListener('click',  () => runAsyncCallback(async () => {
             const n = nameInput.value.trim();
-            if (!n) { new Notice('Name is required.'); return; }
+            if (!n) { new Notice(tr('Name is required.')); return; }
             await this.service.updateMeta(meta.id, n, descInput.value.trim());
             await this.renderList();
         }));
 
-        const cancelDiv = btns.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': 'Cancel' } });
+        const cancelDiv = btns.createDiv({ cls: 'sl-snapshot-action-btn clickable-icon', attr: { 'aria-label': tr('Cancel') } });
         obsidian.setIcon(cancelDiv, 'x');
         cancelDiv.addEventListener('click', () => runAsyncCallback(() => this.renderList()));
 

@@ -4,6 +4,7 @@ import { Prec, StateEffect, type Extension } from '@codemirror/state';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { isManualIndentProtectedPosition, scanManualIndentMarkers, type ManualIndentMarkerKind, type ProseLine } from '../utils/manualIndent';
 import { setInlineStyleProperty } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 export interface ManualIndentWidths {
     paragraph: string;
@@ -16,7 +17,7 @@ const activeManualIndentViews = new Set<EditorView>();
 class InlineSpacerWidget extends WidgetType {
     constructor(
         private readonly width: string,
-        private readonly label = 'Inline spacing',
+        private readonly label = tr('Inline spacing'),
     ) {
         super();
     }
@@ -284,7 +285,7 @@ function replaceInlineSpacers(textNode: Text, _width: string): void {
         if (match.index > cursor) fragment.append(textNode.ownerDocument.createTextNode(text.slice(cursor, match.index)));
         const spacer = textNode.ownerDocument.body.createSpan({
             cls: 'sl-inline-indent-spacer',
-            attr: { 'aria-label': 'Inline spacing' },
+            attr: { 'aria-label': tr('Inline spacing') },
         });
         spacer.remove();
         fragment.append(spacer);

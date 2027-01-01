@@ -3,6 +3,7 @@ import { setIcon } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { undo, redo } from '@codemirror/commands';
 import { insertInlineSpacer, setParagraphIndent } from '../services/ManualIndentExtension';
+import { tr } from '../i18n';
 
 /**
  * Shared formatting toolbar used in both ManuscriptView (embedded editors)
@@ -32,25 +33,25 @@ export function buildFormattingToolbar(
     const sep = () => el.createDiv('sl-fmt-sep');
 
     // ── Undo / Redo ──
-    btn('undo-2', 'Undo', () => { const cm = getCm(); if (cm) undo(cm); });
-    btn('redo-2', 'Redo', () => { const cm = getCm(); if (cm) redo(cm); });
+    btn('undo-2', tr('Undo'), () => { const cm = getCm(); if (cm) undo(cm); });
+    btn('redo-2', tr('Redo'), () => { const cm = getCm(); if (cm) redo(cm); });
     sep();
 
     // ── Clear formatting ──
-    btn('eraser', 'Clear formatting', () => clearFormatting(getCm()));
+    btn('eraser', tr('Clear formatting'), () => clearFormatting(getCm()));
     sep();
 
     // ── Headings ──
-    btn('heading-2', 'Heading 2', () => setLinePrefix(getCm(), '## '));
-    btn('heading-3', 'Heading 3', () => setLinePrefix(getCm(), '### '));
+    btn('heading-2', tr('Heading 2'), () => setLinePrefix(getCm(), '## '));
+    btn('heading-3', tr('Heading 3'), () => setLinePrefix(getCm(), '### '));
 
     // Hn dropdown (hover to reveal H1, H4, H5, H6)
     const hWrap = el.createDiv('sl-fmt-submenu');
-    const hTrigger = hWrap.createDiv({ cls: 'sl-fmt-btn sl-fmt-text sl-fmt-has-sub', attr: { 'aria-label': 'More headings', title: 'More headings' } });
-    hTrigger.setText('Hn');
+    const hTrigger = hWrap.createDiv({ cls: 'sl-fmt-btn sl-fmt-text sl-fmt-has-sub', attr: { 'aria-label': tr('More headings'), title: tr('More headings') } });
+    hTrigger.setText(tr('Hn'));
     const hPanel = hWrap.createDiv('sl-fmt-subpanel');
     for (const level of [1, 4, 5, 6]) {
-        const item = hPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': `Heading ${level}`, title: `Heading ${level}` } });
+        const item = hPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': tr('Heading {level}', { level }), title: tr('Heading {level}', { level }) } });
         setIcon(item, `heading-${level}`);
         item.addEventListener('mousedown', (e) => {
             e.preventDefault();
@@ -60,22 +61,22 @@ export function buildFormattingToolbar(
     sep();
 
     // ── Inline formatting ──
-    btn('bold', 'Bold', () => toggleBold(getCm()));
-    btn('italic', 'Italic', () => toggleItalic(getCm()));
-    btn('strikethrough', 'Strikethrough', () => wrapSelection(getCm(), '~~', '~~'));
-    btn('underline', 'Underline', () => wrapSelection(getCm(), '<u>', '</u>'));
-    btn('highlighter', 'Highlight', () => wrapSelection(getCm(), '==', '=='));
+    btn('bold', tr('Bold'), () => toggleBold(getCm()));
+    btn('italic', tr('Italic'), () => toggleItalic(getCm()));
+    btn('strikethrough', tr('Strikethrough'), () => wrapSelection(getCm(), '~~', '~~'));
+    btn('underline', tr('Underline'), () => wrapSelection(getCm(), '<u>', '</u>'));
+    btn('highlighter', tr('Highlight'), () => wrapSelection(getCm(), '==', '=='));
     sep();
 
-    btn('indent-increase', 'Indent First Line', () => {
+    btn('indent-increase', tr('Indent First Line'), () => {
         const cm = getCm();
         if (cm) setParagraphIndent(cm, 'indent');
     });
-    btn('indent-decrease', 'No First-Line Indent', () => {
+    btn('indent-decrease', tr('No First-Line Indent'), () => {
         const cm = getCm();
         if (cm) setParagraphIndent(cm, 'no-indent');
     });
-    btn('move-horizontal', 'Insert Inline Spacer', () => {
+    btn('move-horizontal', tr('Insert Inline Spacer'), () => {
         const cm = getCm();
         if (cm) insertInlineSpacer(cm);
     });
@@ -83,27 +84,27 @@ export function buildFormattingToolbar(
 
     // ── Lists dropdown ──
     const lWrap = el.createDiv('sl-fmt-submenu');
-    const lTrigger = lWrap.createDiv({ cls: 'sl-fmt-btn sl-fmt-has-sub', attr: { 'aria-label': 'Lists', title: 'Lists' } });
+    const lTrigger = lWrap.createDiv({ cls: 'sl-fmt-btn sl-fmt-has-sub', attr: { 'aria-label': tr('Lists'), title: tr('Lists') } });
     setIcon(lTrigger, 'list');
     const lPanel = lWrap.createDiv('sl-fmt-subpanel');
 
-    const lCheck = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': 'Checklist', title: 'Checklist' } });
+    const lCheck = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': tr('Checklist'), title: tr('Checklist') } });
     setIcon(lCheck, 'list-checks');
     lCheck.addEventListener('mousedown', (e) => { e.preventDefault(); toggleLinePrefix(getCm(), '- [ ] '); });
 
-    const lNum = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': 'Numbered list', title: 'Numbered list' } });
+    const lNum = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': tr('Numbered list'), title: tr('Numbered list') } });
     setIcon(lNum, 'list-ordered');
     lNum.addEventListener('mousedown', (e) => { e.preventDefault(); toggleNumberedList(getCm()); });
 
-    const lBullet = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': 'Bulleted list', title: 'Bulleted list' } });
+    const lBullet = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': tr('Bulleted list'), title: tr('Bulleted list') } });
     setIcon(lBullet, 'list');
     lBullet.addEventListener('mousedown', (e) => { e.preventDefault(); toggleLinePrefix(getCm(), '- '); });
 
-    const lOutdent = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': 'Outdent list item', title: 'Outdent list item' } });
+    const lOutdent = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': tr('Outdent list item'), title: tr('Outdent list item') } });
     setIcon(lOutdent, 'indent-decrease');
     lOutdent.addEventListener('mousedown', (e) => { e.preventDefault(); outdentLines(getCm()); });
 
-    const lIndent = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': 'Indent list item', title: 'Indent list item' } });
+    const lIndent = lPanel.createDiv({ cls: 'sl-fmt-btn', attr: { 'aria-label': tr('Indent list item'), title: tr('Indent list item') } });
     setIcon(lIndent, 'indent-increase');
     lIndent.addEventListener('mousedown', (e) => { e.preventDefault(); indentLines(getCm()); });
 }

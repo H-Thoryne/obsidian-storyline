@@ -19,6 +19,7 @@ import { runAsyncCallback } from '../utils/asyncCallback';
 import { removeInlineStyleProperty, applyStaticStyleClasses } from '../utils/staticStyles';
 import { filterScenesByVolume, getVolumeScopeKey } from '../utils/volumeScope';
 import { isWholeWordAt } from '../utils/locale';
+import { tr } from '../i18n';
 
 /**
  * Discussion #183 — module-level cursor/scroll snapshot.
@@ -126,7 +127,7 @@ export class ManuscriptView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `Manuscript - ${title}` : 'Manuscript';
+        return title ? tr('Manuscript - {title}', { title }) : tr('Manuscript');
     }
 
     getIcon(): string {
@@ -271,7 +272,7 @@ export class ManuscriptView extends ItemView {
             // Focus mode icon — insert before the search wrapper
             const searchWrapper = filterBar.querySelector('.story-line-search-wrapper');
             const focusBtn = (filterBar as HTMLElement).createEl('button', { cls: 'sl-focus-btn clickable-icon' });
-            focusBtn.setAttribute('aria-label', 'Focus mode');
+            focusBtn.setAttribute('aria-label', tr('Focus mode'));
             setIcon(focusBtn, 'glasses');
             if (this._focusMode) focusBtn.addClass('is-active');
             focusBtn.addEventListener('click', () => {
@@ -298,10 +299,10 @@ export class ManuscriptView extends ItemView {
             }
 
             const plainWrap = (filterBar as HTMLElement).createEl('label', { cls: 'sl-toggle-wrap' });
-            plainWrap.createSpan({ cls: 'sl-toggle-label', text: 'Plain text' });
+            plainWrap.createSpan({ cls: 'sl-toggle-label', text: tr('Plain text') });
             const plainCb = plainWrap.createEl('input', { type: 'checkbox' });
             plainCb.checked = this._plainText;
-            plainWrap.createSpan({ cls: 'sl-toggle-track' });
+            plainWrap.createSpan({ cls: 'sl-toggle-track', attr: { 'data-on': tr('ON'), 'data-off': tr('OFF') } });
             plainCb.addEventListener('change', () => {
                 this._plainText = plainCb.checked;
                 this.plugin.settings.manuscriptPlainText = this._plainText;
@@ -310,10 +311,10 @@ export class ManuscriptView extends ItemView {
             });
 
             const lockWrap = (filterBar as HTMLElement).createEl('label', { cls: 'sl-toggle-wrap' });
-            lockWrap.createSpan({ cls: 'sl-toggle-label', text: 'Lock links' });
+            lockWrap.createSpan({ cls: 'sl-toggle-label', text: tr('Lock links') });
             const lockCb = lockWrap.createEl('input', { type: 'checkbox' });
             lockCb.checked = this._lockLinks;
-            lockWrap.createSpan({ cls: 'sl-toggle-track' });
+            lockWrap.createSpan({ cls: 'sl-toggle-track', attr: { 'data-on': tr('ON'), 'data-off': tr('OFF') } });
             lockCb.addEventListener('change', () => {
                 this._lockLinks = lockCb.checked;
                 this.updateAtomicLinks();
@@ -455,9 +456,9 @@ export class ManuscriptView extends ItemView {
         if (scenes.length === 0) {
             this.scrollArea.createDiv({
                 cls: 'sl-manuscript-empty',
-                text: 'No scenes match the current filters.',
+                text: tr('No scenes match the current filters.'),
             });
-            this.footerEl.setText('0 words');
+            this.footerEl.setText(tr('0 words'));
             return;
         }
 
@@ -520,7 +521,7 @@ export class ManuscriptView extends ItemView {
                         event.preventDefault();
                         const menu = new Menu();
                         menu.addItem(item => item
-                            .setTitle('Rename chapter')
+                            .setTitle(tr('Rename chapter'))
                             .setIcon('pencil')
                             .onClick(() => openStructureLabelModal(
                                 this.app,
@@ -571,7 +572,7 @@ export class ManuscriptView extends ItemView {
             // Editor container — track for eager mounting, observe for lazy loading
             const editorWrap = block.createDiv('sl-manuscript-editor-wrap');
             editorWrap.dataset.scenePath = scene.filePath;
-            editorWrap.createDiv({ cls: 'sl-manuscript-loading', text: 'Loading…' });
+            editorWrap.createDiv({ cls: 'sl-manuscript-loading', text: tr('Loading…') });
             this.lazyObserver.observe(editorWrap);
             editorContainers.push({ el: editorWrap, path: scene.filePath });
 
@@ -586,7 +587,7 @@ export class ManuscriptView extends ItemView {
         const useChars = this.plugin.settings.countUnit === 'chars';
         const value = useChars ? totalChars : totalWords;
         const unitLabel = useChars ? 'chars' : (value === 1 ? 'word' : 'words');
-        this.footerEl.setText(`${scenes.length} scenes · ${value.toLocaleString()} ${unitLabel}`);
+        this.footerEl.setText(tr('{count} scenes · {value} {unitLabel}', { count: scenes.length, value: value.toLocaleString(), unitLabel }));
 
         // Eagerly mount the first few editors immediately (don't wait for IntersectionObserver)
         this._isMounting = true;
@@ -859,7 +860,7 @@ export class ManuscriptView extends ItemView {
             // replace any literal "&nbsp;" / "&#160;" text back to U+00A0.
             this.decodeNbspEntities(previewEl);
         } else {
-            container.createDiv({ cls: 'sl-manuscript-scene-empty', text: 'Empty scene' });
+            container.createDiv({ cls: 'sl-manuscript-scene-empty', text: tr('Empty scene') });
         }
     }
 
@@ -975,29 +976,29 @@ export class ManuscriptView extends ItemView {
 
         const input = row.createEl('input', {
             cls: 'sl-manuscript-search-input',
-            attr: { type: 'text', placeholder: 'Find in manuscript…', 'aria-label': 'Find in manuscript' },
+            attr: { type: 'text', placeholder: tr('Find in manuscript…'), 'aria-label': tr('Find in manuscript') },
         });
         this.searchInput = input;
 
         const count = row.createSpan({ cls: 'sl-manuscript-search-count', text: '' });
 
-        const prevBtn = row.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': 'Previous match', title: 'Previous (Shift+Enter)' } });
+        const prevBtn = row.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': tr('Previous match'), title: tr('Previous (Shift+Enter)') } });
         setIcon(prevBtn, 'chevron-up');
         prevBtn.addEventListener('click', () => this.searchNext(false));
 
-        const nextBtn = row.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': 'Next match', title: 'Next (enter)' } });
+        const nextBtn = row.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': tr('Next match'), title: tr('Next (enter)') } });
         setIcon(nextBtn, 'chevron-down');
         nextBtn.addEventListener('click', () => this.searchNext(true));
 
-        const caseBtn = row.createEl('button', { cls: 'sl-manuscript-search-toggle', attr: { 'aria-label': 'Match case', title: 'Match case' } });
-        caseBtn.setText('Aa');
+        const caseBtn = row.createEl('button', { cls: 'sl-manuscript-search-toggle', attr: { 'aria-label': tr('Match case'), title: tr('Match case') } });
+        caseBtn.setText(tr('Aa'));
         caseBtn.addEventListener('click', () => {
             this.searchCaseSensitive = !this.searchCaseSensitive;
             caseBtn.toggleClass('is-active', this.searchCaseSensitive);
             this.runSearch();
         });
 
-        const wordBtn = row.createEl('button', { cls: 'sl-manuscript-search-toggle', attr: { 'aria-label': 'Whole word', title: 'Whole word' } });
+        const wordBtn = row.createEl('button', { cls: 'sl-manuscript-search-toggle', attr: { 'aria-label': tr('Whole word'), title: tr('Whole word') } });
         setIcon(wordBtn, 'whole-word');
         wordBtn.addEventListener('click', () => {
             this.searchWholeWord = !this.searchWholeWord;
@@ -1005,7 +1006,7 @@ export class ManuscriptView extends ItemView {
             this.runSearch();
         });
 
-        const regexBtn = row.createEl('button', { cls: 'sl-manuscript-search-toggle', attr: { 'aria-label': 'Regular expression', title: 'Regex' } });
+        const regexBtn = row.createEl('button', { cls: 'sl-manuscript-search-toggle', attr: { 'aria-label': tr('Regular expression'), title: tr('Regex') } });
         regexBtn.setText('.*');
         regexBtn.addEventListener('click', () => {
             this.searchRegex = !this.searchRegex;
@@ -1013,7 +1014,7 @@ export class ManuscriptView extends ItemView {
             this.runSearch();
         });
 
-        const closeBtn = row.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': 'Close', title: 'Close (esc)' } });
+        const closeBtn = row.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': tr('Close'), title: tr('Close (esc)') } });
         setIcon(closeBtn, 'x');
         closeBtn.addEventListener('click', () => this.closeSearch());
 
@@ -1024,15 +1025,15 @@ export class ManuscriptView extends ItemView {
 
         const replaceInput = replaceRow.createEl('input', {
             cls: 'sl-manuscript-search-input',
-            attr: { type: 'text', placeholder: 'Replace…', 'aria-label': 'Replace' },
+            attr: { type: 'text', placeholder: tr('Replace…'), 'aria-label': tr('Replace') },
         });
         this.replaceInput = replaceInput;
 
-        const replaceBtn = replaceRow.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': 'Replace this match', title: 'Replace' } });
+        const replaceBtn = replaceRow.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': tr('Replace this match'), title: tr('Replace') } });
         setIcon(replaceBtn, 'replace');
         replaceBtn.addEventListener('click', () => runAsyncCallback(() => this.replaceCurrent()));
 
-        const replaceAllBtn = replaceRow.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': 'Replace all matches', title: 'Replace all' } });
+        const replaceAllBtn = replaceRow.createEl('button', { cls: 'sl-manuscript-search-btn', attr: { 'aria-label': tr('Replace all matches'), title: tr('Replace all') } });
         setIcon(replaceAllBtn, 'check-check');
         replaceAllBtn.addEventListener('click', () => runAsyncCallback(() => this.replaceAll()));
 
@@ -1200,9 +1201,9 @@ export class ManuscriptView extends ItemView {
         const el = this.searchPanel?.querySelector('.sl-manuscript-search-count') as HTMLElement | null;
         if (!el) return;
         if (this.searchMatchTotal === 0) {
-            el.setText(this.searchInput?.value ? 'No results' : '');
+            el.setText(this.searchInput?.value ? tr('No results') : '');
         } else {
-            el.setText(`${this.searchMatchIndex + 1} of ${this.searchMatchTotal}`);
+            el.setText(tr('{n} of {searchMatchTotal}', { n: this.searchMatchIndex + 1, searchMatchTotal: this.searchMatchTotal }));
         }
     }
 
@@ -1354,7 +1355,7 @@ export class ManuscriptView extends ItemView {
             }
         }
 
-        new Notice(`Replaced ${totalReplaced} occurrence${totalReplaced === 1 ? '' : 's'}`);
+        new Notice(tr('Replaced {totalReplaced} occurrence{s}', { totalReplaced, s: totalReplaced === 1 ? '' : 's' }));
         // Wait for file modify events to propagate, then re-run search.
         await new Promise(r => window.setTimeout(r, 300));
         this.runSearch();
@@ -1382,7 +1383,7 @@ export class ManuscriptView extends ItemView {
         const useChars = this.plugin.settings.countUnit === 'chars';
         const value = useChars ? totalChars : totalWords;
         const unitLabel = useChars ? 'chars' : (value === 1 ? 'word' : 'words');
-        this.footerEl.setText(`${scenes.length} scenes · ${value.toLocaleString()} ${unitLabel}`);
+        this.footerEl.setText(tr('{count} scenes · {value} {unitLabel}', { count: scenes.length, value: value.toLocaleString(), unitLabel }));
     }
 
     /** Apply focus-mode effects via CSS custom properties; static rules live in styles.css. */

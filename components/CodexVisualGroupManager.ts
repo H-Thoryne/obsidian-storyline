@@ -1,5 +1,6 @@
 import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
 import type { CodexVisualGroup } from '../settings';
+import { tr } from '../i18n';
 
 interface VisualGroupStore {
     codexVisualGroups: Record<string, CodexVisualGroup[]>;
@@ -31,7 +32,7 @@ export function attachCodexVisualGroupReorder(
     visualGroupPointerStates.set(container, state);
     section.dataset.codexVisualGroupId = group.id;
     handle.addClass('codex-visual-group-reorder-handle');
-    handle.setAttribute('title', `Reorder ${group.name}`);
+    handle.setAttribute('title', tr('Reorder {name}', { name: group.name }));
 
     const clearDrag = (): void => {
         state.sourceSection?.removeClass('codex-group-dragging');
@@ -102,7 +103,7 @@ export function openCodexVisualGroupManager(
     onDone: () => void,
 ): void {
     const modal = new Modal(app);
-    modal.titleEl.setText(`Visual groups - ${categoryLabel}`);
+    modal.titleEl.setText(tr('Visual groups - {categoryLabel}', { categoryLabel }));
     let draggedGroupId: string | null = null;
     let draggedRow: HTMLElement | null = null;
     let dropTargetRow: HTMLElement | null = null;
@@ -118,18 +119,18 @@ export function openCodexVisualGroupManager(
         modal.contentEl.addClass('codex-category-manager');
         modal.contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: `Create named display groups for ${categoryLabel.toLowerCase()}. Groups only change the codex view and do not modify entry files.`,
+            text: tr('Create named display groups for {categoryLabel}. Groups only change the codex view and do not modify entry files.', { categoryLabel: categoryLabel.toLowerCase() }),
         });
 
         const groups = getCodexVisualGroups(store, categoryKey);
         if (groups.length > 0) {
-            modal.contentEl.createEl('h4', { text: 'Groups' });
+            modal.contentEl.createEl('h4', { text: tr('Groups') });
             for (const group of groups) {
                 const row = modal.contentEl.createDiv('codex-category-manager-row');
                 row.dataset.groupId = group.id;
                 const dragHandle = row.createSpan({
                     cls: 'codex-category-manager-drag-handle clickable-icon',
-                    attr: { 'aria-label': `Reorder ${group.name}`, title: `Reorder ${group.name}` },
+                    attr: { 'aria-label': tr('Reorder {name}', { name: group.name }), title: tr('Reorder {name}', { name: group.name }) },
                 });
                 setIcon(dragHandle, 'grip-vertical');
                 dragHandle.addEventListener('pointerdown', event => {
@@ -174,7 +175,7 @@ export function openCodexVisualGroupManager(
                 dragHandle.addEventListener('pointercancel', finishPointerDrag);
                 const input = row.createEl('input', {
                     cls: 'codex-visual-group-name-input',
-                    attr: { type: 'text', 'aria-label': `Rename ${group.name}`, draggable: 'false' },
+                    attr: { type: 'text', 'aria-label': tr('Rename {name}', { name: group.name }), draggable: 'false' },
                 });
                 input.value = group.name;
                 input.addEventListener('change', () => {
@@ -188,11 +189,11 @@ export function openCodexVisualGroupManager(
                 });
                 row.createSpan({
                     cls: 'codex-visual-group-count',
-                    text: `${group.entryPaths.length} entr${group.entryPaths.length === 1 ? 'y' : 'ies'}`,
+                    text: tr('{count} entr{s}', { count: group.entryPaths.length, s: group.entryPaths.length === 1 ? 'y' : 'ies' }),
                 });
                 const deleteBtn = row.createEl('button', {
                     cls: 'codex-category-delete-btn clickable-icon',
-                    attr: { 'aria-label': `Delete ${group.name}`, draggable: 'false' },
+                    attr: { 'aria-label': tr('Delete {name}', { name: group.name }), draggable: 'false' },
                 });
                 deleteBtn.setText('×');
                 deleteBtn.addEventListener('click', () => {
@@ -204,26 +205,26 @@ export function openCodexVisualGroupManager(
             }
         }
 
-        modal.contentEl.createEl('h4', { text: 'Add group' });
+        modal.contentEl.createEl('h4', { text: tr('Add group') });
         let groupInput: HTMLInputElement | null = null;
         new Setting(modal.contentEl)
-            .setName('Group name')
+            .setName(tr('Group name'))
             .addText(text => {
-                text.setPlaceholder('Friends');
+                text.setPlaceholder(tr('Friends'));
                 groupInput = text.inputEl;
             });
         new Setting(modal.contentEl)
             .addButton(button => button
-                .setButtonText('Create group')
+                .setButtonText(tr('Create group'))
                 .setCta()
                 .onClick(() => {
                     const name = groupInput?.value.trim() ?? '';
                     if (!name) {
-                        new Notice('Enter a group name.');
+                        new Notice(tr('Enter a group name.'));
                         return;
                     }
                     if (groups.some(group => group.name.toLowerCase() === name.toLowerCase())) {
-                        new Notice('A group with that name already exists.');
+                        new Notice(tr('A group with that name already exists.'));
                         return;
                     }
                     groups.push({ id: `${categoryKey}-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, entryPaths: [] });
@@ -232,7 +233,7 @@ export function openCodexVisualGroupManager(
                 }));
         new Setting(modal.contentEl)
             .addButton(button => button
-                .setButtonText('Done')
+                .setButtonText(tr('Done'))
                 .onClick(() => {
                     modal.close();
                     onDone();

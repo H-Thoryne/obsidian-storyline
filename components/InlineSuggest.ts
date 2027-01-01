@@ -1,5 +1,6 @@
 
-import { applyStaticStyleClasses } from '../utils/staticStyles'; 
+import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n'; 
 /**
  * InlineSuggest — a lightweight inline autocomplete dropdown.
  *
@@ -77,7 +78,7 @@ export class InlineSuggest {
         this.onSelect = opts.onSelect;
         this.onDismiss = opts.onDismiss;
         this.allowNew = opts.allowNew ?? true;
-        this.newLabel = opts.newLabel ?? ((q) => `Add "${q}"`);
+        this.newLabel = opts.newLabel ?? ((q) => tr('Add "{q}"', { q }));
         this.maxVisible = opts.maxVisible ?? 200;
         this.minChars = opts.minChars ?? 0;
         this.getDisplayLabel = opts.getDisplayLabel;
@@ -443,7 +444,7 @@ export function renderTagPillInput(opts: TagPillInputOptions): { refresh: (value
             onDismiss: () => {
                 // Do nothing — keep the input
             },
-            placeholder: placeholder ?? 'Type to add…',
+            placeholder: placeholder ?? tr('Type to add…'),
             allowNew: true,
             keepOpenOnSelect: opts.keepOpenOnSelect ?? true,
             getDisplayLabel: opts.getDisplayLabel,
@@ -544,7 +545,7 @@ export function renderAutocompleteInput(opts: AutocompleteInputOptions): { refre
             onDismiss: () => {
                 render();
             },
-            placeholder: placeholder ?? 'Type to search…',
+            placeholder: placeholder ?? tr('Type to search…'),
             allowNew: true,
             getDisplayLabel,
         });

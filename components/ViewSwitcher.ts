@@ -20,6 +20,7 @@ import { getBuiltinCodexCategory, makeCustomCodexCategory } from '../models/Code
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { getVolumeScopeId, setVolumeScopeId } from '../utils/volumeScope';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 export interface ViewSwitcherEntry {
     type: string;
@@ -68,10 +69,10 @@ export function renderViewSwitcher(
         const tab = switcher.createEl('button', {
             cls: `story-line-view-tab ${isActive ? 'active' : ''}`,
         });
-        attachTooltip(tab, entry.label);
+        attachTooltip(tab, tr(entry.label));
         const iconSpan = tab.createSpan({ cls: 'view-tab-icon' });
         obsidian.setIcon(iconSpan, entry.icon);
-        tab.createSpan({ cls: 'view-tab-label', text: entry.label });
+        tab.createSpan({ cls: 'view-tab-label', text: tr(entry.label) });
 
         if (isCodexEntry) {
             // Dropdown chevron
@@ -113,14 +114,14 @@ export function renderViewSwitcher(
     if (project && project.volumes.length > 0 && volumeScopedViews.has(activeViewType)) {
         const volumeSelect = switcher.createEl('select', {
             cls: 'dropdown storyline-volume-scope',
-            attr: { 'aria-label': 'Volume scope' },
+            attr: { 'aria-label': tr('Volume scope') },
         });
-        volumeSelect.createEl('option', { text: 'All volumes', value: '' });
+        volumeSelect.createEl('option', { text: tr('All volumes'), value: '' });
         for (const volume of project.volumes) {
             volumeSelect.createEl('option', { text: volume.title || volume.id, value: volume.id });
         }
         volumeSelect.value = getVolumeScopeId(plugin.app, project);
-        attachTooltip(volumeSelect, 'Filter scene views by volume');
+        attachTooltip(volumeSelect, tr('Filter scene views by volume'));
         volumeSelect.addEventListener('change', () => {
             if (setVolumeScopeId(plugin.app, project, volumeSelect.value)) {
                 void plugin.refreshOpenViews();
@@ -134,8 +135,8 @@ export function renderViewSwitcher(
     });
     const exportIcon = exportBtn.createSpan({ cls: 'view-tab-icon' });
     obsidian.setIcon(exportIcon, 'download');
-    exportBtn.createSpan({ cls: 'view-tab-label', text: 'Export' });
-    attachTooltip(exportBtn, 'Export');
+    exportBtn.createSpan({ cls: 'view-tab-label', text: tr('Export') });
+    attachTooltip(exportBtn, tr('Export'));
     exportBtn.addEventListener('click', (e) => {
         e.preventDefault();
         new ExportModal(plugin).open();
@@ -230,7 +231,7 @@ function showCodexDropdown(
     };
 
     // "Codex" hub item — reset to hub (no category selected)
-    addDropdownItem(menu, 'book-open', 'Codex', activeViewType === CODEX_VIEW_TYPE,  () => runAsyncCallback(async () => {
+    addDropdownItem(menu, 'book-open', tr('Codex'), activeViewType === CODEX_VIEW_TYPE,  () => runAsyncCallback(async () => {
         menu.remove();
         removeClickOutside();
         try {
@@ -248,10 +249,10 @@ function showCodexDropdown(
     menu.createDiv('codex-dropdown-divider');
 
     // Characters
-    addDropdownItem(menu, 'users', 'Characters', activeViewType === CHARACTER_VIEW_TYPE, () => runAsyncCallback(() => switchTo(CHARACTER_VIEW_TYPE)));
+    addDropdownItem(menu, 'users', tr('Characters'), activeViewType === CHARACTER_VIEW_TYPE, () => runAsyncCallback(() => switchTo(CHARACTER_VIEW_TYPE)));
 
     // Locations
-    addDropdownItem(menu, 'map-pin', 'Locations', activeViewType === LOCATION_VIEW_TYPE, () => runAsyncCallback(() => switchTo(LOCATION_VIEW_TYPE)));
+    addDropdownItem(menu, 'map-pin', tr('Locations'), activeViewType === LOCATION_VIEW_TYPE, () => runAsyncCallback(() => switchTo(LOCATION_VIEW_TYPE)));
 
     // Enabled codex categories
     const enabledIds = plugin.settings.codexEnabledCategories || [];
@@ -264,7 +265,7 @@ function showCodexDropdown(
         const def = builtin || custom;
         if (def) {
             // Codex category — navigate to CodexView with this category active
-            addDropdownItem(menu, def.icon, def.label, false,  () => runAsyncCallback(async () => {
+            addDropdownItem(menu, def.icon, tr(def.label), false,  () => runAsyncCallback(async () => {
                 menu.remove();
                 removeClickOutside();
                 // Switch to CodexView, then set active category via the view instance

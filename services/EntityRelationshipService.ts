@@ -5,6 +5,7 @@ import { normalizeEntityRelations } from '../models/EntityRelation';
 import type { CharacterManager } from './CharacterManager';
 import type { CodexManager } from './CodexManager';
 import { Notice } from 'obsidian';
+import { tr } from '../i18n';
 
 export type RelationshipEntity = Character | CodexEntry;
 
@@ -47,8 +48,8 @@ export class EntityRelationshipService {
 
         const labels = new Map(entities.map(entity => {
             const category = entity.type === 'character'
-                ? 'Characters'
-                : this.codexManager.getCategoryDef(entity.type)?.label || entity.type;
+                ? tr('Characters')
+                : tr(this.codexManager.getCategoryDef(entity.type)?.label || entity.type);
             const basename = entity.filePath.split('/').pop()?.replace(/\.md$/i, '') ?? entity.filePath;
             const name = nameCounts.get(entity.name.toLowerCase())! > 1
                 ? `${entity.name} (${basename})`
@@ -175,7 +176,7 @@ export class EntityRelationshipService {
                 try {
                     await this.saveEntity(target);
                 } catch (error) {
-                    new Notice('The relationship was saved, but its reciprocal link could not be updated. Save again to retry.');
+                    new Notice(tr('The relationship was saved, but its reciprocal link could not be updated. Save again to retry.'));
                     throw error;
                 }
             }
@@ -215,8 +216,8 @@ export class EntityRelationshipService {
         if (entity.entityId) {
             const matches = this.getEntities().filter(candidate => candidate.entityId === entity.entityId);
             if (matches.length > 1) {
-                new Notice(`Cannot link to "${entity.name}" because its entity ID is duplicated.`);
-                throw new Error(`Duplicate entity ID: ${entity.entityId}`);
+                new Notice(tr('Cannot link to "{name}" because its entity ID is duplicated.', { name: entity.name }));
+                throw new Error(tr('Duplicate entity ID: {entityId}', { entityId: entity.entityId }));
             }
             return entity.entityId;
         }

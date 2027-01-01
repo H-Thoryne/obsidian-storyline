@@ -1,5 +1,6 @@
 import { App } from 'obsidian';
 import type { Scene } from '../models/Scene';
+import { tr } from '../i18n';
 
 export interface ArcRecord {
     id?: string;
@@ -235,7 +236,7 @@ export class ArcManager {
 
     async save(): Promise<void> {
         if (!this.dirty) return;
-        if (!this.writable) throw new Error('The existing arcs.json file could not be read and was not overwritten.');
+        if (!this.writable) throw new Error(tr('The existing arcs.json file could not be read and was not overwritten.'));
 
         const folder = this.getSystemFolder();
         const adapter = this.app.vault.adapter;

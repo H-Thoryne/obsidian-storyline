@@ -21,6 +21,7 @@ import {
 } from '../constants';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses, setInlineStyleProperty } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 type InspectorTab = 'synopsis' | 'notes' | 'comments' | 'details' | 'research' | 'help';
 
@@ -80,7 +81,7 @@ export class SceneInspectorView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'Scene details';
+        return tr('Scene details');
     }
 
     getIcon(): string {
@@ -109,7 +110,7 @@ export class SceneInspectorView extends ItemView {
         // ── Tab bar ──
         this.tabBarEl = container.createDiv('sl-inspector-tabbar');
         for (const def of TAB_DEFS) {
-            this.createTabButton(def.id, def.label, def.icon);
+            this.createTabButton(def.id, tr(def.label), def.icon);
         }
 
         // ── Tab panels host ──
@@ -143,7 +144,7 @@ export class SceneInspectorView extends ItemView {
 
         // Empty state (shared across Info + Details)
         this.emptyEl = panelsHost.createDiv('sl-scene-inspector-empty');
-        this.emptyEl.createEl('p', { text: 'Open a scene file to see its details here.' });
+        this.emptyEl.createEl('p', { text: tr('Open a scene file to see its details here.') });
 
         // Research tab — embed the full Research view
         const researchPanelEl = panelsHost.createDiv('sl-inspector-panel sl-inspector-embed');
@@ -307,7 +308,7 @@ export class SceneInspectorView extends ItemView {
         const iconEl = btn.createSpan({ cls: 'sl-inspector-tab-icon' });
         setIcon(iconEl, icon);
         const def = TAB_DEFS.find(d => d.id === id);
-        attachTooltip(btn, def?.popOutType ? `${label}  —  right-click to open in own pane` : label);
+        attachTooltip(btn, def?.popOutType ? tr('{label}  —  right-click to open in own pane', { label }) : label);
         btn.addEventListener('click', () => this.setActiveTab(id));
 
         // Right-click → "Open in own pane" (uses Obsidian's native Menu).
@@ -317,7 +318,7 @@ export class SceneInspectorView extends ItemView {
                 e.stopPropagation();
                 const menu = new Menu();
                 menu.addItem((item) => {
-                    item.setTitle(`Open ${label} in own pane`)
+                    item.setTitle(tr('Open {label} in own pane', { label }))
                         .setIcon('panel-right-open')
                         .onClick(() => this.popOutTab(def.popOutType as string));
                 });

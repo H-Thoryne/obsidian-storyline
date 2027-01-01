@@ -38,6 +38,7 @@ import { Scene, isWrittenLikeStatus, resolveStatusCfg } from '../models/Scene';
 import { mergeEntityRelations } from '../models/EntityRelation';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Character View - rich character cards with full profile editing.
@@ -131,7 +132,7 @@ export class CharacterView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'StoryLine';
+        return title ? tr('StoryLine - {title}', { title }) : 'StoryLine';
     }
 
     getIcon(): string {
@@ -196,7 +197,7 @@ export class CharacterView extends ItemView {
             });
             const gridIcon = gridBtn.createSpan();
             obsidian.setIcon(gridIcon, 'layout-grid');
-            gridBtn.createSpan({ text: ' Grid' });
+            gridBtn.createSpan({ text: tr(' Grid') });
             gridBtn.addEventListener('click', () => {
                 if (this.viewMode !== 'grid') {
                     this.viewMode = 'grid';
@@ -211,7 +212,7 @@ export class CharacterView extends ItemView {
             });
             const mapIcon = mapBtn.createSpan();
             obsidian.setIcon(mapIcon, 'waypoints');
-            mapBtn.createSpan({ text: ' Map' });
+            mapBtn.createSpan({ text: tr(' Map') });
             mapBtn.addEventListener('click', () => {
                 if (this.viewMode !== 'map') {
                     this.viewMode = 'map';
@@ -224,7 +225,7 @@ export class CharacterView extends ItemView {
             });
             const graphIcon = graphBtn.createSpan();
             obsidian.setIcon(graphIcon, 'share-2');
-            graphBtn.createSpan({ text: ' Story graph' });
+            graphBtn.createSpan({ text: tr(' Story graph') });
             graphBtn.addEventListener('click', () => {
                 if (this.viewMode !== 'story-graph') {
                     this.viewMode = 'story-graph';
@@ -242,13 +243,13 @@ export class CharacterView extends ItemView {
         // New character button
         const addBtn = controls.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(addBtn, 'user-round-plus');
-        attachTooltip(addBtn, 'New Character');
+        attachTooltip(addBtn, tr('New Character'));
         addBtn.addEventListener('click', () => this.promptNewCharacter());
 
         if (!this.selectedCharacter && this.viewMode === 'grid') {
             const groupBtn = controls.createEl('button', { cls: 'clickable-icon' });
             obsidian.setIcon(groupBtn, 'folder-tree');
-            attachTooltip(groupBtn, 'Manage visual groups');
+            attachTooltip(groupBtn, tr('Manage visual groups'));
             groupBtn.addEventListener('click', () => this.openCharacterVisualGroupManager());
         }
 
@@ -279,13 +280,13 @@ export class CharacterView extends ItemView {
 
     private renderCharacterOverview(container: HTMLElement): void {
         container.empty();
-        container.createEl('h3', { text: 'Characters' });
+        container.createEl('h3', { text: tr('Characters') });
 
         // Search + Sort
         const searchRow = container.createDiv('codex-search-row');
         const searchInput = searchRow.createEl('input', {
             cls: 'codex-search-input',
-            attr: { type: 'text', placeholder: 'Search characters…' },
+            attr: { type: 'text', placeholder: tr('Search characters…') },
         });
         searchInput.value = this.searchText;
         // Track whether the search field (or any element inside this view)
@@ -305,14 +306,14 @@ export class CharacterView extends ItemView {
             }, 0);
         }
 
-        searchRow.createSpan({ cls: 'codex-sort-label', text: 'Sort by' });
+        searchRow.createSpan({ cls: 'codex-sort-label', text: tr('Sort by') });
         const sortSelect = searchRow.createEl('select', { cls: 'codex-sort-select' });
         for (const opt of [
-            { value: 'name', label: 'Name' },
-            { value: 'modified', label: 'Last edited' },
-            { value: 'created', label: 'Date created' },
-            { value: 'role', label: 'Role' },
-            { value: 'manual', label: 'Manual' },
+            { value: 'name', label: tr('Name') },
+            { value: 'modified', label: tr('Last edited') },
+            { value: 'created', label: tr('Date created') },
+            { value: 'role', label: tr('Role') },
+            { value: 'manual', label: tr('Manual') },
         ]) {
             const el = sortSelect.createEl('option', { text: opt.label, value: opt.value });
             if (this.sortBy === opt.value) el.selected = true;
@@ -326,9 +327,9 @@ export class CharacterView extends ItemView {
 
         const visualGroups = this.getCharacterVisualGroups();
         if (visualGroups.length > 0) {
-            searchRow.createSpan({ cls: 'codex-sort-label', text: 'Group by' });
+            searchRow.createSpan({ cls: 'codex-sort-label', text: tr('Group by') });
             const groupSelect = searchRow.createEl('select', { cls: 'codex-sort-select' });
-            groupSelect.createEl('option', { text: 'None', value: 'none' });
+            groupSelect.createEl('option', { text: tr('None'), value: 'none' });
             for (const group of visualGroups) {
                 const option = groupSelect.createEl('option', { text: group.name, value: group.id });
                 if (this.groupingMode === 'named' && this.activeVisualGroupId === group.id) option.selected = true;
@@ -349,11 +350,11 @@ export class CharacterView extends ItemView {
         if (inSeries && currentBook) {
             const filterToggle = searchRow.createEl('button', {
                 cls: `codex-book-filter${this.bookFilterActive ? ' active' : ''}`,
-                text: this.bookFilterActive ? `Showing: ${currentBook}` : 'All books',
+                text: this.bookFilterActive ? tr('Showing: {currentBook}', { currentBook }) : tr('All books'),
             });
             attachTooltip(filterToggle, this.bookFilterActive
-                ? `Click to show all series characters`
-                : `Click to hide characters not in “${currentBook}”`);
+                ? tr('Click to show all series characters')
+                : tr('Click to hide characters not in “{currentBook}”', { currentBook }));
             filterToggle.addEventListener('click', () => {
                 this.bookFilterActive = !this.bookFilterActive;
                 this.renderCharacterOverview(container);
@@ -462,7 +463,7 @@ export class CharacterView extends ItemView {
                 const ungrouped = fileCharacters.filter(char => !visualGroups.some(group => group.entryPaths.includes(char.filePath)));
                 if (ungrouped.length > 0) {
                     const section = container.createDiv('codex-visual-group');
-                    section.createDiv({ cls: 'codex-entry-group-heading', text: 'Ungrouped' });
+                    section.createDiv({ cls: 'codex-entry-group-heading', text: tr('Ungrouped') });
                     this.attachCharacterGroupDropTarget(section, undefined, visualGroups);
                     const sectionGrid = section.createDiv('character-overview-grid codex-visual-group-items');
                     for (const char of ungrouped) this.renderOverviewCard(sectionGrid, char, scenes, aliasMap, visibleOrder, visualGroups);
@@ -499,7 +500,7 @@ export class CharacterView extends ItemView {
                 // Divider
                 if (fileCharacters.length > 0) {
                     const divider = container.createDiv('character-unlinked-divider');
-                    divider.createSpan({ text: 'Characters from scenes (no profile yet)' });
+                    divider.createSpan({ text: tr('Characters from scenes (no profile yet)') });
                 }
                 const ugrid = container.createDiv('character-overview-grid');
                 for (const name of deduped) {
@@ -510,8 +511,8 @@ export class CharacterView extends ItemView {
             const empty = container.createDiv('character-empty-state');
             const emptyIcon = empty.createDiv('character-empty-icon');
             obsidian.setIcon(emptyIcon, 'user-plus');
-            empty.createEl('h4', { text: 'No characters yet' });
-            empty.createEl('p', { text: 'Click "+ new character" to create your first character profile, or add characters to your scene frontmatter.' });
+            empty.createEl('h4', { text: tr('No characters yet') });
+            empty.createEl('p', { text: tr('Click "+ new character" to create your first character profile, or add characters to your scene frontmatter.') });
         }
     }
 
@@ -549,8 +550,8 @@ export class CharacterView extends ItemView {
                 if (statsDiv && !statsDiv.querySelector('.character-plotgrid-badge')) {
                     statsDiv.createSpan({ cls: 'character-stat-sep', text: '\u00b7' });
                     const badge = statsDiv.createSpan({ cls: 'character-plotgrid-badge' });
-                    badge.textContent = `${pgRows.size} plotgrid`;
-                    badge.title = `Mentioned in plotgrid rows: ${[...pgRows].join(', ')}`;
+                    badge.textContent = tr('{count} plotgrid', { count: pgRows.size });
+                    badge.title = tr('Mentioned in plotgrid rows: {value}', { value: [...pgRows].join(', ') });
                     applyStaticStyleClasses(badge, [{ property: "color", className: "sl-generated-style-color-var-text-accent" }]);
                 }
             }
@@ -593,7 +594,7 @@ export class CharacterView extends ItemView {
             const wrap = card.createDiv('character-role-badges');
             for (const r of roleList) {
                 const badge = wrap.createDiv('character-role-badge');
-                badge.textContent = r;
+                badge.textContent = tr(r);
                 badge.addClass(this.roleClass(r));
             }
         }
@@ -626,7 +627,7 @@ export class CharacterView extends ItemView {
 
         // Short description snippet — per-character tagline field selector, with auto fallback
         const taglineKey = char.tagline; // a field key like 'personality', 'occupation', etc.
-        const autoSnippet = char.personality || char.occupation || getRoleDisplay(char) || '';
+        const autoSnippet = char.personality || char.occupation || getRoleList(char).map(role => tr(role)).join(', ') || '';
         // Issue #233 discussion — support custom (universal) fields as the
         // tagline source. Universal-field tagline keys are stored with the
         // `uf:` prefix so they never collide with built-in field keys.
@@ -667,11 +668,11 @@ export class CharacterView extends ItemView {
 
         const stats = card.createDiv('character-card-stats');
         if (total > 0) {
-            stats.createSpan({ text: `${povCount} POV` });
+            stats.createSpan({ text: tr('{povCount} POV', { povCount }) });
             stats.createSpan({ cls: 'character-stat-sep', text: '\u00b7' });
-            stats.createSpan({ text: `${total} scenes` });
+            stats.createSpan({ text: tr('{total} scenes', { total }) });
         } else {
-            stats.createSpan({ cls: 'character-stat-none', text: 'No scenes yet' });
+            stats.createSpan({ cls: 'character-stat-none', text: tr('No scenes yet') });
         }
 
         if (!this.plugin.settings.hideCharacterCompletionBar) {
@@ -686,7 +687,7 @@ export class CharacterView extends ItemView {
             const bar = completeness.createDiv('character-completeness-bar');
             const fill = bar.createDiv('character-completeness-fill');
             applyStaticStyleClasses(fill, [], { width: `${pct}%` });
-            completeness.createSpan({ cls: 'character-completeness-label', text: `${pct}% complete` });
+            completeness.createSpan({ cls: 'character-completeness-label', text: tr('{pct}% complete', { pct }) });
         }
 
         // Prop & location tags extracted from character fields
@@ -859,23 +860,23 @@ export class CharacterView extends ItemView {
         }
 
         const stats = card.createDiv('character-card-stats');
-        stats.createSpan({ text: `${povCount} POV \u00b7 ${povCount + presentCount} scenes` });
+        stats.createSpan({ text: tr('{povCount} POV · {n} scenes', { povCount, n: povCount + presentCount }) });
 
         const btnRow = card.createDiv('character-unlinked-actions');
 
-        const createBtn = btnRow.createEl('button', { cls: 'character-create-profile-btn', text: 'Create profile' });
+        const createBtn = btnRow.createEl('button', { cls: 'character-create-profile-btn', text: tr('Create profile') });
         createBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
             e.stopPropagation();
             await this.createCharacterFromName(name);
         }));
 
-        const linkBtn = btnRow.createEl('button', { cls: 'character-link-btn', text: 'Link to\u2026' });
+        const linkBtn = btnRow.createEl('button', { cls: 'character-link-btn', text: tr('Link to…') });
         linkBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             this.promptLinkCharacter(name);
         });
 
-        const ignoreBtn = btnRow.createEl('button', { cls: 'character-ignore-btn', text: 'Ignore' });
+        const ignoreBtn = btnRow.createEl('button', { cls: 'character-ignore-btn', text: tr('Ignore') });
         ignoreBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
             e.stopPropagation();
             await this.ignoreCharacter(name);
@@ -888,7 +889,7 @@ export class CharacterView extends ItemView {
     private promptLinkCharacter(aliasName: string): void {
         const characters = this.characterManager.getAllCharacters();
         if (characters.length === 0) {
-            new Notice('No character profiles to link to. Create a profile first.');
+            new Notice(tr('No character profiles to link to. Create a profile first.'));
             return;
         }
 
@@ -898,7 +899,7 @@ export class CharacterView extends ItemView {
             // Rebuild lookups so the alias is immediately recognised
             this.plugin.linkScanner.invalidateAll();
             this.plugin.linkScanner.rebuildLookups(this.plugin.settings.characterAliases);
-            new Notice(`"${aliasName}" linked to ${canonical}`);
+            new Notice(tr('"{aliasName}" linked to {canonical}', { aliasName, canonical }));
             if (this.rootContainer) this.renderView(this.rootContainer);
         }));
         modal.open();
@@ -913,7 +914,7 @@ export class CharacterView extends ItemView {
             this.plugin.settings.ignoredCharacters.push(lower);
             await this.plugin.saveSettings();
         }
-        new Notice(`"${name}" ignored`);
+        new Notice(tr('"{name}" ignored', { name }));
         if (this.rootContainer) this.renderView(this.rootContainer);
     }
 
@@ -921,7 +922,7 @@ export class CharacterView extends ItemView {
 
     private renderRelationshipMap(container: HTMLElement): void {
         container.empty();
-        container.createEl('h3', { text: 'Relationship map' });
+        container.createEl('h3', { text: tr('Relationship map') });
 
         const characters = this.characterManager.getAllCharacters();
         const mapContainer = container.createDiv('relationship-map-container');
@@ -970,7 +971,7 @@ export class CharacterView extends ItemView {
 
     private renderStoryGraph(container: HTMLElement): void {
         container.empty();
-        container.createEl('h3', { text: 'Story graph' });
+        container.createEl('h3', { text: tr('Story graph') });
 
         const scenes = this.sceneManager.getAllScenes().filter(scene => !scene.inactive);
         const characters = this.characterManager.getAllCharacters();
@@ -1023,7 +1024,7 @@ export class CharacterView extends ItemView {
         const backBtn = header.createSpan({ cls: 'codex-nav-back-link' });
         const backIcon = backBtn.createSpan();
         obsidian.setIcon(backIcon, 'circle-arrow-left');
-        backBtn.createSpan({ text: ' All characters' });
+        backBtn.createSpan({ text: tr(' All characters') });
         backBtn.addEventListener('click', () => {
             this.selectedCharacter = null;
             this.renderView(this.rootContainer!);
@@ -1034,21 +1035,21 @@ export class CharacterView extends ItemView {
         // Open file button
         const openBtn = headerRight.createEl('button', {
             cls: 'codex-detail-action-btn',
-            attr: { 'aria-label': 'Open character file' },
+            attr: { 'aria-label': tr('Open character file') },
         });
         const openIcon = openBtn.createSpan();
         obsidian.setIcon(openIcon, 'file');
-        attachTooltip(openBtn, 'Open character file');
+        attachTooltip(openBtn, tr('Open character file'));
         openBtn.addEventListener('click', () => runAsyncCallback(() => this.openCharacterFile(character)));
 
         // Delete button
         const deleteBtn = headerRight.createEl('button', {
             cls: 'codex-detail-action-btn codex-detail-delete-btn',
-            attr: { 'aria-label': 'Delete character' },
+            attr: { 'aria-label': tr('Delete character') },
         });
         const deleteIcon = deleteBtn.createSpan();
         obsidian.setIcon(deleteIcon, 'trash');
-        attachTooltip(deleteBtn, 'Delete character');
+        attachTooltip(deleteBtn, tr('Delete character'));
         deleteBtn.addEventListener('click', () => this.confirmDeleteCharacter(character));
 
         // Portrait area (detail view — larger, clickable to change)
@@ -1076,7 +1077,7 @@ export class CharacterView extends ItemView {
                 obsidian.setIcon(ph, 'circle-user-round');
             }
             const changeLabel = portraitArea.createDiv('character-portrait-change-label');
-            changeLabel.textContent = draft.image ? 'Change image' : 'Add image';
+            changeLabel.textContent = draft.image ? tr('Change image') : tr('Add image');
         };
         renderPortrait();
         portraitArea.addEventListener('click', () => {
@@ -1156,14 +1157,14 @@ export class CharacterView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('character-section-icon');
         obsidian.setIcon(icon, category.icon);
-        sectionHeader.createSpan({ text: category.title });
+        sectionHeader.createSpan({ text: tr(category.title) });
 
         // ── Hide/unhide entire category button ──
         const hideCatBtn = sectionHeader.createSpan({
             cls: 'character-section-hide-cat-btn',
             attr: {
-                title: 'Hide this category',
-                'aria-label': 'Hide this category',
+                title: tr('Hide this category'),
+                'aria-label': tr('Hide this category'),
                 role: 'button',
             },
         });
@@ -1183,7 +1184,7 @@ export class CharacterView extends ItemView {
         // ── '+' button to add a universal field to this section ──
         const addFieldBtn = sectionHeader.createEl('button', {
             cls: 'character-section-add-field-btn',
-            attr: { title: 'Add universal field to this section', 'aria-label': 'Add universal field' },
+            attr: { title: tr('Add universal field to this section'), 'aria-label': tr('Add universal field') },
         });
         obsidian.setIcon(addFieldBtn, 'plus');
         addFieldBtn.addEventListener('click', (e) => {
@@ -1266,7 +1267,7 @@ export class CharacterView extends ItemView {
         if (hiddenFieldsInCat.length > 0) {
             const toggleEl = sectionBody.createDiv('hidden-fields-toggle');
             toggleEl.createEl('a', {
-                text: `Show ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`,
+                text: tr('Show {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' }),
                 cls: 'hidden-fields-toggle-link',
             });
             const hiddenContainer = sectionBody.createDiv('hidden-fields-container');
@@ -1279,8 +1280,8 @@ export class CharacterView extends ItemView {
                 showing = !showing;
                 applyStaticStyleClasses(hiddenContainer, [], { display: showing ? '' : 'none' });
                 toggleEl.querySelector('a')!.textContent = showing
-                    ? `Hide ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`
-                    : `Show ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`;
+                    ? tr('Hide {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' })
+                    : tr('Show {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' });
             });
         }
     }
@@ -1301,7 +1302,7 @@ export class CharacterView extends ItemView {
         const toggleEl = parent.createDiv('hidden-fields-toggle');
         const count = hiddenCategoryList.length;
         toggleEl.createEl('a', {
-            text: `Show ${count} hidden categor${count > 1 ? 'ies' : 'y'}`,
+            text: tr('Show {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' }),
             cls: 'hidden-fields-toggle-link',
         });
         const hiddenContainer = parent.createDiv('hidden-categories-container');
@@ -1314,8 +1315,8 @@ export class CharacterView extends ItemView {
             showing = !showing;
             applyStaticStyleClasses(hiddenContainer, [], { display: showing ? '' : 'none' });
             toggleEl.querySelector('a')!.textContent = showing
-                ? `Hide ${count} hidden categor${count > 1 ? 'ies' : 'y'}`
-                : `Show ${count} hidden categor${count > 1 ? 'ies' : 'y'}`;
+                ? tr('Hide {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' })
+                : tr('Show {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' });
         });
     }
 
@@ -1338,14 +1339,14 @@ export class CharacterView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('character-section-icon');
         obsidian.setIcon(icon, category.icon);
-        sectionHeader.createSpan({ text: category.title });
+        sectionHeader.createSpan({ text: tr(category.title) });
 
         // Eye button to un-hide this category
         const showCatBtn = sectionHeader.createSpan({
             cls: 'character-section-hide-cat-btn',
             attr: {
-                title: 'Show this category',
-                'aria-label': 'Show this category',
+                title: tr('Show this category'),
+                'aria-label': tr('Show this category'),
                 role: 'button',
             },
         });
@@ -1404,7 +1405,7 @@ export class CharacterView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('character-section-icon');
         obsidian.setIcon(icon, 'link');
-        sectionHeader.createSpan({ text: title });
+        sectionHeader.createSpan({ text: tr(title) });
 
         const sectionBody = section.createDiv('character-section-body');
         if (isCollapsed) applyStaticStyleClasses(sectionBody, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -1431,7 +1432,7 @@ export class CharacterView extends ItemView {
 
     private renderField(parent: HTMLElement, field: CharacterFieldDef, draft: Character, sectionTitle?: string, builtInKeys?: string[]): void {
         const row = parent.createDiv('character-field-row');
-        const labelEl = row.createEl('label', { cls: 'character-field-label', text: field.label });
+        const labelEl = row.createEl('label', { cls: 'character-field-label', text: tr(field.label) });
 
         // Up/down chevrons — reorder this built-in field within the section.
         if (sectionTitle && builtInKeys) {
@@ -1444,7 +1445,7 @@ export class CharacterView extends ItemView {
             const isHidden = hiddenKeys.includes(field.key);
             const hideBtn = labelEl.createSpan({
                 cls: 'field-hide-btn',
-                attr: { 'aria-label': isHidden ? 'Show this field' : 'Hide this field' },
+                attr: { 'aria-label': isHidden ? tr('Show this field') : tr('Hide this field') },
             });
             obsidian.setIcon(hideBtn, isHidden ? 'eye' : 'eye-off');
             hideBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1497,12 +1498,12 @@ export class CharacterView extends ItemView {
         if (field.key === 'tagline') {
             // Tagline is a dropdown that picks which other field to show on the card
             const select = row.createEl('select', { cls: 'character-field-input dropdown' });
-            select.createEl('option', { text: 'Auto (personality → occupation → role)', value: '' });
+            select.createEl('option', { text: tr('Auto (personality → occupation → role)'), value: '' });
             const taglineOptions: { key: string; label: string }[] = [];
             for (const cat of CHARACTER_CATEGORIES) {
                 for (const f of cat.fields) {
                     if (['name', 'tagline', 'relations', 'locations', 'image'].includes(f.key)) continue;
-                    taglineOptions.push({ key: f.key, label: f.label });
+                    taglineOptions.push({ key: f.key, label: tr(f.label) });
                 }
             }
             // Issue #233 discussion — also list custom (universal) fields so
@@ -1510,7 +1511,7 @@ export class CharacterView extends ItemView {
             // + template id so they never collide with built-in field keys.
             const universalTaglineFields = this.plugin.fieldTemplates.getAll()
                 .filter(t => (t.category || 'character') === 'character')
-                .map(t => ({ key: `uf:${t.id}`, label: `${t.label} (custom)` }));
+                .map(t => ({ key: `uf:${t.id}`, label: tr('{label} (custom)', { label: t.label }) }));
             taglineOptions.push(...universalTaglineFields);
             for (const opt of taglineOptions) {
                 const el = select.createEl('option', { text: opt.label, value: opt.key });
@@ -1532,19 +1533,19 @@ export class CharacterView extends ItemView {
 
             const select = row.createEl('select', {
                 cls: 'character-field-input dropdown',
-                attr: { 'aria-label': 'Role' },
+                attr: { 'aria-label': tr('Role') },
             });
-            select.createEl('option', { text: 'Select role', value: '' });
+            select.createEl('option', { text: tr('Select role'), value: '' });
             for (const role of CHARACTER_ROLES) {
-                select.createEl('option', { text: role, value: role });
+                select.createEl('option', { text: tr(role), value: role });
             }
-            select.createEl('option', { text: 'Custom role...', value: customRoleValue });
+            select.createEl('option', { text: tr('Custom role...'), value: customRoleValue });
             select.value = builtInRole || customRoleValue;
 
             const customInput = row.createEl('input', {
                 cls: 'character-field-input',
                 type: 'text',
-                attr: { placeholder: 'Enter custom role(s)' },
+                attr: { placeholder: tr('Enter custom role(s)') },
             });
             customInput.value = builtInRole ? '' : value;
             customInput.hidden = Boolean(builtInRole);
@@ -1580,7 +1581,7 @@ export class CharacterView extends ItemView {
         } else if (field.multiline) {
             const textarea = row.createEl('textarea', {
                 cls: 'character-field-textarea',
-                attr: { placeholder: field.placeholder, rows: '2' },
+                attr: { placeholder: tr(field.placeholder ?? ''), rows: '2' },
             });
             textarea.value = value;
             // Auto-grow: fit content, shrink back when empty
@@ -1601,7 +1602,7 @@ export class CharacterView extends ItemView {
             const input = row.createEl('input', {
                 cls: 'character-field-input',
                 type: 'text',
-                attr: { placeholder: field.placeholder },
+                attr: { placeholder: tr(field.placeholder ?? '') },
             });
             input.value = value;
             input.addEventListener('input', () => {
@@ -1634,7 +1635,7 @@ export class CharacterView extends ItemView {
         const names = Array.from(new Set([...entityNames, ...selected])).sort((a, b) => a.localeCompare(b));
         const select = row.createEl('select', {
             cls: 'character-field-input dropdown storyline-entity-select',
-            attr: { 'aria-label': field.label, size: field.multiSelect ? '4' : '1' },
+            attr: { 'aria-label': tr(field.label), size: field.multiSelect ? '4' : '1' },
         });
         select.multiple = !!field.multiSelect;
         for (const name of names) {
@@ -1674,7 +1675,7 @@ export class CharacterView extends ItemView {
     ): void {
         const upBtn = labelEl.createSpan({
             cls: 'field-move-btn',
-            attr: { title: 'Move field up', 'aria-label': 'Move field up' },
+            attr: { title: tr('Move field up'), 'aria-label': tr('Move field up') },
         });
         obsidian.setIcon(upBtn, 'chevron-up');
         upBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1685,7 +1686,7 @@ export class CharacterView extends ItemView {
 
         const downBtn = labelEl.createSpan({
             cls: 'field-move-btn',
-            attr: { title: 'Move field down', 'aria-label': 'Move field down' },
+            attr: { title: tr('Move field down'), 'aria-label': tr('Move field down') },
         });
         obsidian.setIcon(downBtn, 'chevron-down');
         downBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1720,7 +1721,7 @@ export class CharacterView extends ItemView {
 
         const editBtn = labelWrap.createSpan({
             cls: 'character-universal-edit-btn',
-            attr: { title: 'Edit or remove this universal field', 'aria-label': 'Edit field' },
+            attr: { title: tr('Edit or remove this universal field'), 'aria-label': tr('Edit field') },
         });
         obsidian.setIcon(editBtn, 'pencil');
         editBtn.addEventListener('click', () => {
@@ -1759,7 +1760,7 @@ export class CharacterView extends ItemView {
         // Issue #92 — up/down move buttons (revealed on hover)
         const moveUpBtn = labelWrap.createSpan({
             cls: 'character-universal-move-btn',
-            attr: { title: 'Move field up', 'aria-label': 'Move field up' },
+            attr: { title: tr('Move field up'), 'aria-label': tr('Move field up') },
         });
         obsidian.setIcon(moveUpBtn, 'chevron-up');
         moveUpBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1772,7 +1773,7 @@ export class CharacterView extends ItemView {
 
         const moveDownBtn = labelWrap.createSpan({
             cls: 'character-universal-move-btn',
-            attr: { title: 'Move field down', 'aria-label': 'Move field down' },
+            attr: { title: tr('Move field down'), 'aria-label': tr('Move field down') },
         });
         obsidian.setIcon(moveDownBtn, 'chevron-down');
         moveDownBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1807,7 +1808,7 @@ export class CharacterView extends ItemView {
             const msInput = inputRow.createEl('input', {
                 cls: 'universal-multi-input',
                 type: 'text',
-                attr: { placeholder: tpl.placeholder || 'Type to add\u2026' },
+                attr: { placeholder: tpl.placeholder || tr('Type to add…') },
             });
             // Issue #102 — portal dropdown to <body> so position:fixed coords are
             // viewport-relative even when an ancestor uses transform/contain.
@@ -1893,7 +1894,7 @@ export class CharacterView extends ItemView {
             });
         } else if (tpl.type === 'dropdown') {
             const select = row.createEl('select', { cls: 'character-field-input dropdown' });
-            select.createEl('option', { text: tpl.placeholder || 'Select…', value: '' });
+            select.createEl('option', { text: tpl.placeholder || tr('Select…'), value: '' });
 
             const dropdownOptions = [...tpl.options];
             if (tpl.folderSource) {
@@ -1986,10 +1987,10 @@ export class CharacterView extends ItemView {
         const container = row.createDiv('character-role-history');
 
         const header = container.createDiv('character-role-history-header');
-        header.createSpan({ cls: 'character-role-history-title', text: 'Role history (optional)' });
+        header.createSpan({ cls: 'character-role-history-title', text: tr('Role history (optional)') });
         header.createSpan({
             cls: 'character-role-history-hint',
-            text: 'Track role changes across scenes, plotlines and books.',
+            text: tr('Track role changes across scenes, plotlines and books.'),
         });
 
         const list = container.createDiv('character-role-history-list');
@@ -2007,11 +2008,11 @@ export class CharacterView extends ItemView {
                 const roleInput = r.createEl('input', {
                     cls: 'character-role-history-input character-role-history-role',
                     type: 'text',
-                    attr: { placeholder: 'Role', list: roleListId },
+                    attr: { placeholder: tr('Role'), list: roleListId },
                 });
                 roleInput.value = entry.role || '';
                 const dl = r.createEl('datalist', { attr: { id: roleListId } });
-                for (const opt of CHARACTER_ROLES) dl.createEl('option', { attr: { value: opt } });
+                for (const opt of CHARACTER_ROLES) dl.createEl('option', { text: tr(opt), attr: { value: opt } });
                 roleInput.addEventListener('input', () => {
                     entry.role = roleInput.value;
                     persist();
@@ -2020,7 +2021,7 @@ export class CharacterView extends ItemView {
                 const fromInput = r.createEl('input', {
                     cls: 'character-role-history-input character-role-history-from',
                     type: 'text',
-                    attr: { placeholder: 'From (scene or [[wikilink]])' },
+                    attr: { placeholder: tr('From (scene or [[wikilink]])') },
                 });
                 fromInput.value = entry.from || '';
                 fromInput.addEventListener('input', () => {
@@ -2031,7 +2032,7 @@ export class CharacterView extends ItemView {
                 const plotInput = r.createEl('input', {
                     cls: 'character-role-history-input character-role-history-plotline',
                     type: 'text',
-                    attr: { placeholder: 'Plotline' },
+                    attr: { placeholder: tr('Plotline') },
                 });
                 plotInput.value = entry.plotline || '';
                 plotInput.addEventListener('input', () => {
@@ -2042,7 +2043,7 @@ export class CharacterView extends ItemView {
                 const bookInput = r.createEl('input', {
                     cls: 'character-role-history-input character-role-history-book',
                     type: 'text',
-                    attr: { placeholder: 'Book label' },
+                    attr: { placeholder: tr('Book label') },
                 });
                 bookInput.value = entry.book || '';
                 bookInput.addEventListener('input', () => {
@@ -2053,7 +2054,7 @@ export class CharacterView extends ItemView {
                 const removeBtn = r.createEl('button', {
                     cls: 'character-role-history-remove',
                     text: '×',
-                    attr: { title: 'Remove this entry', type: 'button' },
+                    attr: { title: tr('Remove this entry'), type: 'button' },
                 });
                 removeBtn.addEventListener('click', () => {
                     (draft.roles || []).splice(idx, 1);
@@ -2065,14 +2066,14 @@ export class CharacterView extends ItemView {
             if (!entries.length) {
                 list.createDiv({
                     cls: 'character-role-history-empty',
-                    text: 'No role history entries yet.',
+                    text: tr('No role history entries yet.'),
                 });
             }
         };
 
         const addBtn = container.createEl('button', {
             cls: 'character-role-history-add',
-            text: '+ add role entry',
+            text: tr('+ add role entry'),
             attr: { type: 'button' },
         });
         addBtn.addEventListener('click', () => {
@@ -2171,14 +2172,14 @@ export class CharacterView extends ItemView {
                 const types = RELATION_TYPES_BY_CATEGORY[category.value];
                 if (types.length === 0) continue;
                 // createEl helpers (obsidianmd/prefer-create-el)
-                const group = select.createEl('optgroup', { attr: { label: category.label } });
+                const group = select.createEl('optgroup', { attr: { label: tr(category.label) } });
                 for (const type of types) {
-                    const opt = group.createEl('option', { text: type, value: type });
+                    const opt = group.createEl('option', { text: tr(type), value: type });
                     if (currentType === type) opt.selected = true;
                 }
             }
 
-            const customGroup = select.createEl('optgroup', { attr: { label: 'Custom' } });
+            const customGroup = select.createEl('optgroup', { attr: { label: tr('Custom') } });
             const customOptions = getCustomRelationOptions();
             if (currentType && !customOptions.some(option => option.type === currentType)) {
                 customOptions.push({ type: currentType, label: currentType, category: 'custom' });
@@ -2187,7 +2188,7 @@ export class CharacterView extends ItemView {
                 const opt = customGroup.createEl('option', { text: option.label, value: option.type });
                 if (currentType === option.type) opt.selected = true;
             }
-            customGroup.createEl('option', { text: 'New', value: NEW_CUSTOM_TYPE_VALUE });
+            customGroup.createEl('option', { text: tr('New'), value: NEW_CUSTOM_TYPE_VALUE });
 
             if (!select.value) {
                 const fallback = RELATION_TYPES_BY_CATEGORY.family[0] || 'sibling';
@@ -2213,13 +2214,13 @@ export class CharacterView extends ItemView {
                 const customTypeInput = typeControls.createEl('input', {
                     cls: 'character-field-input relation-builder-type relation-builder-custom-input',
                     type: 'text',
-                    attr: { placeholder: 'Custom relation type (e.g. Bodyguard)' },
+                    attr: { placeholder: tr('Custom relation type (e.g. Bodyguard)') },
                 });
                 applyStaticStyleClasses(customTypeInput, [{ property: "display", className: "sl-generated-style-display-none" }]);
                 const inverseTypeInput = typeControls.createEl('input', {
                     cls: 'character-field-input relation-builder-inverse-input',
                     type: 'text',
-                    attr: { placeholder: 'Inverse type (optional)' },
+                    attr: { placeholder: tr('Inverse type (optional)') },
                 });
                 inverseTypeInput.value = relation.inverseType || '';
                 applyStaticStyleClasses(inverseTypeInput, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -2233,21 +2234,21 @@ export class CharacterView extends ItemView {
                 applyStaticStyleClasses(customCategorySelect, [{ property: "display", className: "sl-generated-style-display-none" }]);
                 for (const category of RELATION_CATEGORIES) {
                     const opt = customCategorySelect.createEl('option', {
-                        text: category.label,
+                        text: tr(category.label),
                         value: category.value,
                     });
                     if (relation.category === category.value) opt.selected = true;
                 }
                 const dragHandle = inlineRow.createDiv('relation-builder-drag-handle');
                 dragHandle.draggable = true;
-                dragHandle.ariaLabel = 'Drag to reorder relation';
-                dragHandle.title = 'Drag to reorder';
+                dragHandle.ariaLabel = tr('Drag to reorder relation');
+                dragHandle.title = tr('Drag to reorder');
                 obsidian.setIcon(dragHandle, 'ellipsis-vertical');
 
                 const targetInput = inlineRow.createEl('input', {
                     cls: 'character-field-input relation-builder-target',
                     type: 'text',
-                    attr: { placeholder: entityRelationships ? 'Search Codex entities' : 'Search characters' },
+                    attr: { placeholder: entityRelationships ? tr('Search Codex entities') : tr('Search characters') },
                 });
                 const selectedEntity = relation.targetId
                     ? this.relationshipService.getTarget(relation)
@@ -2256,13 +2257,13 @@ export class CharacterView extends ItemView {
                         : undefined;
                 let selectedTargetLabel = selectedEntity
                     ? targetLabels.get(selectedEntity.filePath) || selectedEntity.name
-                    : relation.target ? `${relation.target} (unresolved)` : '';
+                    : relation.target ? tr('{target} (unresolved)', { target: relation.target }) : '';
                 targetInput.value = selectedTargetLabel;
                 targetSuggests.push(new InlineSuggest({
                     inputEl: targetInput,
                     getSuggestions: () => relationEntities.map(entity => entity.filePath),
                     getDisplayLabel: filePath => targetLabels.get(filePath) || filePath,
-                    placeholder: entityRelationships ? 'Search Codex entities' : 'Search characters',
+                    placeholder: entityRelationships ? tr('Search Codex entities') : tr('Search characters'),
                     allowNew: false,
                     minChars: 1,
                     maxVisible: 40,
@@ -2291,16 +2292,16 @@ export class CharacterView extends ItemView {
                     onDismiss: () => { targetInput.value = selectedTargetLabel; },
                 }));
 
-                const removeBtn = inlineRow.createEl('button', { cls: 'character-custom-remove relation-builder-remove', text: '×', attr: { title: 'Remove relation' } });
+                const removeBtn = inlineRow.createEl('button', { cls: 'character-custom-remove relation-builder-remove', text: '×', attr: { title: tr('Remove relation') } });
 
                 const relationOptions = relRow.createDiv('relation-builder-options');
                 const twoWayLabel = relationOptions.createEl('label', {
                     cls: 'relation-builder-two-way',
-                    attr: { title: 'Also create the reverse relationship' },
+                    attr: { title: tr('Also create the reverse relationship') },
                 });
                 const twoWayCheckbox = twoWayLabel.createEl('input', { type: 'checkbox' });
                 twoWayCheckbox.checked = relation.twoWay !== false;
-                twoWayLabel.createSpan({ text: 'Two-way relationship' });
+                twoWayLabel.createSpan({ text: tr('Two-way relationship') });
 
                 const setCustomMode = (enabled: boolean, focus = false) => {
                     applyStaticStyleClasses(typeSelect, [], { display: enabled ? 'none' : '' });
@@ -2432,7 +2433,7 @@ export class CharacterView extends ItemView {
 
         const addBtn = addRow.createEl('button', {
             cls: 'character-custom-add-btn',
-            text: entityRelationships ? 'Add entity relationship' : '+ add relation',
+            text: entityRelationships ? tr('Add entity relationship') : tr('+ add relation'),
         });
         addBtn.addEventListener('click', () => {
             if (entityRelationships) {
@@ -2456,7 +2457,7 @@ export class CharacterView extends ItemView {
 
             applyStaticStyleClasses(addBtn, [{ property: "display", className: "sl-generated-style-display-none" }]);
             const tempSelect = addRow.createEl('select', { cls: 'character-field-input dropdown relation-builder-add-type relation-builder-add-picker' });
-            tempSelect.createEl('option', { value: '', text: 'Choose relation type…' });
+            tempSelect.createEl('option', { value: '', text: tr('Choose relation type…') });
             buildTypeOptions(tempSelect);
             tempSelect.value = '';
 
@@ -2514,10 +2515,10 @@ export class CharacterView extends ItemView {
     ): void {
         const container = parent.createDiv('relation-history-editor');
         const header = container.createDiv('relation-history-header');
-        header.createSpan({ cls: 'relation-history-title', text: 'Relationship history (optional)' });
+        header.createSpan({ cls: 'relation-history-title', text: tr('Relationship history (optional)') });
         header.createSpan({
             cls: 'relation-history-hint',
-            text: 'Record each relationship period without changing current relations.',
+            text: tr('Record each relationship period without changing current relations.'),
         });
 
         const list = container.createDiv('relation-history-list');
@@ -2542,12 +2543,12 @@ export class CharacterView extends ItemView {
                 const primaryRow = row.createDiv('relation-history-primary-row');
                 const typeSelect = primaryRow.createEl('select', {
                     cls: 'relation-history-input relation-history-type',
-                    attr: { 'aria-label': 'Role' },
+                    attr: { 'aria-label': tr('Role') },
                 });
-                typeSelect.createEl('option', { text: 'Select role', value: '' });
+                typeSelect.createEl('option', { text: tr('Select role'), value: '' });
                 for (const category of RELATION_CATEGORIES) {
                     for (const type of RELATION_TYPES_BY_CATEGORY[category.value]) {
-                        const option = typeSelect.createEl('option', { text: type, value: type });
+                        const option = typeSelect.createEl('option', { text: tr(type), value: type });
                         if (entry.type === type) option.selected = true;
                     }
                 }
@@ -2557,12 +2558,12 @@ export class CharacterView extends ItemView {
 
                 const categorySelect = primaryRow.createEl('select', { cls: 'relation-history-input relation-history-category' });
                 for (const category of RELATION_CATEGORIES) {
-                    const option = categorySelect.createEl('option', { text: category.label, value: category.value });
+                    const option = categorySelect.createEl('option', { text: tr(category.label), value: category.value });
                     if (entry.category === category.value) option.selected = true;
                 }
 
                 const targetSelect = primaryRow.createEl('select', { cls: 'relation-history-input relation-history-target' });
-                targetSelect.createEl('option', { value: '', text: 'Select character' });
+                targetSelect.createEl('option', { value: '', text: tr('Select character') });
                 for (const name of mergedNames) {
                     const option = targetSelect.createEl('option', { value: name, text: name });
                     if (name === entry.target) option.selected = true;
@@ -2571,21 +2572,21 @@ export class CharacterView extends ItemView {
                     targetSelect.createEl('option', { value: entry.target, text: entry.target, attr: { selected: 'true' } });
                 }
 
-                const twoWayLabel = primaryRow.createEl('label', { cls: 'relation-history-two-way', attr: { title: 'Also create the reverse relationship if this history entry is applied later' } });
+                const twoWayLabel = primaryRow.createEl('label', { cls: 'relation-history-two-way', attr: { title: tr('Also create the reverse relationship if this history entry is applied later') } });
                 const twoWayCheckbox = twoWayLabel.createEl('input', { type: 'checkbox' });
                 twoWayCheckbox.checked = entry.twoWay !== false;
-                twoWayLabel.createSpan({ text: 'Two-way' });
+                twoWayLabel.createSpan({ text: tr('Two-way') });
 
                 const removeBtn = primaryRow.createEl('button', {
                     cls: 'relation-history-remove relation-builder-remove',
                     text: '×',
-                    attr: { title: 'Remove history entry', type: 'button' },
+                    attr: { title: tr('Remove history entry'), type: 'button' },
                 });
 
                 const anchorRow = row.createDiv('relation-history-anchor-row');
                 const anchorMode = anchorRow.createEl('select', { cls: 'relation-history-input relation-history-anchor-mode' });
-                anchorMode.createEl('option', { text: 'Scene range', value: 'scene' });
-                anchorMode.createEl('option', { text: 'Date/time range', value: 'date' });
+                anchorMode.createEl('option', { text: tr('Scene range'), value: 'scene' });
+                anchorMode.createEl('option', { text: tr('Date/time range'), value: 'date' });
                 anchorMode.value = entry.anchorMode || 'scene';
 
                 const createSceneField = (currentValue: string | undefined, label: string) => {
@@ -2609,11 +2610,11 @@ export class CharacterView extends ItemView {
                         }
                     }
                     const customValue = '__custom_scene__';
-                    select.createEl('option', { text: 'Custom scene...', value: customValue });
+                    select.createEl('option', { text: tr('Custom scene...'), value: customValue });
                     const customInput = wrap.createEl('input', {
                         cls: 'relation-history-input relation-history-scene-custom',
                         type: 'text',
-                        attr: { placeholder: 'Enter scene or [[wikilink]]', 'aria-label': `${label} custom value` },
+                        attr: { placeholder: tr('Enter scene or [[wikilink]]'), 'aria-label': tr('{label} custom value', { label }) },
                     });
                     customInput.value = matched ? '' : current;
                     if (!matched && current) select.value = customValue;
@@ -2621,19 +2622,19 @@ export class CharacterView extends ItemView {
                     return { wrap, select, customInput, customValue };
                 };
 
-                const fromSceneField = createSceneField(entry.fromScene, 'From scene');
-                const toSceneField = createSceneField(entry.toScene, 'To scene');
+                const fromSceneField = createSceneField(entry.fromScene, tr('From scene'));
+                const toSceneField = createSceneField(entry.toScene, tr('To scene'));
 
                 const fromDate = anchorRow.createEl('input', {
                     cls: 'relation-history-input relation-history-date',
                     type: 'datetime-local',
-                    attr: { title: 'From date and time', 'aria-label': 'From date and time' },
+                    attr: { title: tr('From date and time'), 'aria-label': tr('From date and time') },
                 });
                 fromDate.value = entry.fromDate || '';
                 const toDate = anchorRow.createEl('input', {
                     cls: 'relation-history-input relation-history-date',
                     type: 'datetime-local',
-                    attr: { title: 'To date and time', 'aria-label': 'To date and time' },
+                    attr: { title: tr('To date and time'), 'aria-label': tr('To date and time') },
                 });
                 toDate.value = entry.toDate || '';
 
@@ -2698,13 +2699,13 @@ export class CharacterView extends ItemView {
             });
 
             if (!entries.length) {
-                list.createDiv({ cls: 'relation-history-empty', text: 'No relationship history entries yet.' });
+                list.createDiv({ cls: 'relation-history-empty', text: tr('No relationship history entries yet.') });
             }
         };
 
         const addBtn = container.createEl('button', {
             cls: 'relation-history-add',
-            text: '+ add period',
+            text: tr('+ add period'),
             attr: { type: 'button' },
         });
         addBtn.addEventListener('click', () => {
@@ -2733,7 +2734,7 @@ export class CharacterView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('character-section-icon');
         obsidian.setIcon(icon, 'plus-circle');
-        sectionHeader.createSpan({ text: title });
+        sectionHeader.createSpan({ text: tr(title) });
 
         const sectionBody = section.createDiv('character-section-body');
         if (isCollapsed) applyStaticStyleClasses(sectionBody, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -2759,18 +2760,18 @@ export class CharacterView extends ItemView {
                 const keyInput = row.createEl('input', {
                     cls: 'character-field-input character-custom-key',
                     type: 'text',
-                    attr: { placeholder: 'Field name' },
+                    attr: { placeholder: tr('Field name') },
                 });
                 keyInput.value = key;
 
                 const valInput = row.createEl('input', {
                     cls: 'character-field-input character-custom-value',
                     type: 'text',
-                    attr: { placeholder: 'Value' },
+                    attr: { placeholder: tr('Value') },
                 });
                 valInput.value = String(val);
 
-                const removeBtn = row.createEl('button', { cls: 'character-custom-remove', attr: { title: 'Remove field' } });
+                const removeBtn = row.createEl('button', { cls: 'character-custom-remove', attr: { title: tr('Remove field') } });
                 obsidian.setIcon(removeBtn, 'x');
 
                 keyInput.addEventListener('change', () => {
@@ -2799,7 +2800,7 @@ export class CharacterView extends ItemView {
 
             // Add button
             const addRow = sectionBody.createDiv('character-custom-add-row');
-            const addBtn = addRow.createEl('button', { cls: 'character-custom-add-btn', text: '+ add field' });
+            const addBtn = addRow.createEl('button', { cls: 'character-custom-add-btn', text: tr('+ add field') });
             addBtn.addEventListener('click', () => {
                 if (!draft.custom) draft.custom = {};
                 const n = Object.keys(draft.custom).length + 1;
@@ -2862,13 +2863,13 @@ export class CharacterView extends ItemView {
         const header = wrapper.createDiv('character-gallery-header');
         const chevron = header.createSpan('character-section-chevron');
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
-        header.createEl('h4', { text: 'Gallery' });
+        header.createEl('h4', { text: tr('Gallery') });
 
         // Add button in header (like section add-field buttons)
         if (gallery.length < MAX_GALLERY) {
             const addBtn = header.createEl('button', {
                 cls: 'character-section-add-field-btn',
-                attr: { title: `Add image (${gallery.length}/${MAX_GALLERY})`, 'aria-label': 'Add gallery image' }
+                attr: { title: tr('Add image ({count}/{MAX_GALLERY})', { count: gallery.length, MAX_GALLERY }), 'aria-label': tr('Add gallery image') }
             });
             obsidian.setIcon(addBtn, 'plus');
             addBtn.addEventListener('click', (e) => {
@@ -2921,7 +2922,7 @@ export class CharacterView extends ItemView {
                 if (src) {
                     const img = viewer.createEl('img', {
                         cls: 'character-gallery-img',
-                        attr: { src, alt: entry.caption || 'Gallery image' }
+                        attr: { src, alt: entry.caption || tr('Gallery image') }
                     });
                     applyStaticStyleClasses(img, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
                     img.addEventListener('click', () => {
@@ -2941,7 +2942,7 @@ export class CharacterView extends ItemView {
                 // Editable caption
                 const captionInput = captionEl.createEl('input', {
                     cls: 'character-gallery-caption-input',
-                    attr: { type: 'text', placeholder: 'Add caption\u2026', value: entry.caption || '' }
+                    attr: { type: 'text', placeholder: tr('Add caption…'), value: entry.caption || '' }
                 });
                 const idx = activeIndex;
                 captionInput.addEventListener('input', () => {
@@ -2953,7 +2954,7 @@ export class CharacterView extends ItemView {
                 // Remove button for active image
                 const removeBtn = captionEl.createEl('button', {
                     cls: 'character-gallery-remove-btn',
-                    attr: { title: 'Remove this image' }
+                    attr: { title: tr('Remove this image') }
                 });
                 obsidian.setIcon(removeBtn, 'x');
                 removeBtn.addEventListener('click', () => {
@@ -2966,13 +2967,13 @@ export class CharacterView extends ItemView {
                 });
             } else {
                 const ph = viewer.createDiv('character-gallery-empty');
-                ph.textContent = 'No images yet';
+                ph.textContent = tr('No images yet');
             }
         };
 
         // Navigation row: prev | thumbs | next
         const nav = body.createDiv('character-gallery-nav');
-        const prevBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: 'Previous' } });
+        const prevBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: tr('Previous') } });
         obsidian.setIcon(prevBtn, 'chevron-left');
         prevBtn.addEventListener('click', () => {
             if (gallery.length === 0) return;
@@ -2983,7 +2984,7 @@ export class CharacterView extends ItemView {
 
         const thumbStrip = nav.createDiv('character-gallery-thumbs');
 
-        const nextBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: 'Next' } });
+        const nextBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: tr('Next') } });
         obsidian.setIcon(nextBtn, 'chevron-right');
         nextBtn.addEventListener('click', () => {
             if (gallery.length === 0) return;
@@ -3029,11 +3030,11 @@ export class CharacterView extends ItemView {
     /** Free-form notes, stored as the Markdown body of the entity's file. */
     private renderNotesSection(container: HTMLElement, draft: Character): void {
         const section = container.createDiv('codex-side-section');
-        section.createEl('h4', { text: 'Notes' });
+        section.createEl('h4', { text: tr('Notes') });
 
         const textarea = section.createEl('textarea', {
             cls: 'codex-notes-textarea',
-            attr: { placeholder: 'Free-form notes (Markdown)…', rows: '8', 'aria-label': 'Notes' },
+            attr: { placeholder: tr('Free-form notes (Markdown)…'), rows: '8', 'aria-label': tr('Notes') },
         });
         textarea.value = draft.notes || '';
         textarea.addEventListener('input', () => {
@@ -3070,12 +3071,12 @@ export class CharacterView extends ItemView {
 
         // Stats summary
         const statsBox = container.createDiv('character-side-stats');
-        statsBox.createEl('h4', { text: 'Scene presence' });
+        statsBox.createEl('h4', { text: tr('Scene presence') });
 
         const statGrid = statsBox.createDiv('character-stat-grid');
-        this.renderStat(statGrid, String(povScenes.length), 'POV');
-        this.renderStat(statGrid, String(presentScenes.length), 'Supporting');
-        this.renderStat(statGrid, String(allCharScenes.length), 'Total');
+        this.renderStat(statGrid, String(povScenes.length), tr('POV'));
+        this.renderStat(statGrid, String(presentScenes.length), tr('Supporting'));
+        this.renderStat(statGrid, String(allCharScenes.length), tr('Total'));
 
         // Plotgrid stat (patched async)
         const pgStatEl = statGrid.createDiv('character-stat-item');
@@ -3090,14 +3091,14 @@ export class CharacterView extends ItemView {
 
         if (totalScenes > 0) {
             const progressSection = container.createDiv('character-progress');
-            progressSection.createEl('h4', { text: 'Writing progress' });
+            progressSection.createEl('h4', { text: tr('Writing progress') });
             const progressBar = progressSection.createDiv('character-progress-bar');
             const filled = progressBar.createDiv('character-progress-filled');
             const percent = Math.round((completedScenes / totalScenes) * 100);
             applyStaticStyleClasses(filled, [], { width: `${percent}%` });
             progressSection.createSpan({
                 cls: 'character-progress-label',
-                text: `${completedScenes} of ${totalScenes} scenes written (${percent}%)`
+                text: tr('{completedScenes} of {totalScenes} scenes written ({percent}%)', { completedScenes, totalScenes, percent })
             });
         }
 
@@ -3110,7 +3111,7 @@ export class CharacterView extends ItemView {
             if (totalPovScenes > 0) {
                 const distBox = container.createDiv('character-side-pov-dist');
                 distBox.createEl('p', {
-                    text: `${charPovPercent}% of all POV scenes`
+                    text: tr('{charPovPercent}% of all POV scenes', { charPovPercent })
                 });
             }
         }
@@ -3118,7 +3119,7 @@ export class CharacterView extends ItemView {
         // Scene list
         if (allCharScenes.length > 0) {
             const listSection = container.createDiv('character-side-scenes');
-            listSection.createEl('h4', { text: 'Scenes' });
+            listSection.createEl('h4', { text: tr('Scenes') });
             for (const scene of allCharScenes) {
                 const item = listSection.createDiv('character-side-scene-item');
                 const isPov = scene.pov && charAliases.has(scene.pov.toLowerCase());
@@ -3132,7 +3133,7 @@ export class CharacterView extends ItemView {
                 item.createSpan({ cls: 'scene-title', text: ` ${scene.title}` });
 
                 if (isPov) {
-                    item.createSpan({ cls: 'character-pov-badge', text: 'POV' });
+                    item.createSpan({ cls: 'character-pov-badge', text: tr('POV') });
                 }
 
                 const statusCfg = resolveStatusCfg(scene.status || 'idea');
@@ -3166,7 +3167,7 @@ export class CharacterView extends ItemView {
 
                     // Show section
                     applyStaticStyleClasses(pgSection, [], { display: '' });
-                    pgSection.createEl('h4', { text: 'Plotgrid appearances' });
+                    pgSection.createEl('h4', { text: tr('Plotgrid appearances') });
                     const sortedRows = [...pgRows].sort();
                     for (const rowLabel of sortedRows) {
                         const item = pgSection.createDiv('character-side-scene-item');
@@ -3210,11 +3211,11 @@ export class CharacterView extends ItemView {
         if (linked.length === 0) return;
 
         const section = container.createDiv('character-linked-aliases-panel');
-        section.createEl('h3', { text: 'Linked aliases' });
+        section.createEl('h3', { text: tr('Linked aliases') });
 
         const desc = section.createEl('p', {
             cls: 'setting-item-description',
-            text: 'These names are linked to this character. They appear in scenes as this character and no longer show up as separate entries.',
+            text: tr('These names are linked to this character. They appear in scenes as this character and no longer show up as separate entries.'),
         });
 
         const list = section.createEl('ul', { cls: 'linked-aliases-list' });
@@ -3227,8 +3228,8 @@ export class CharacterView extends ItemView {
 
             const unlinkBtn = li.createEl('button', {
                 cls: 'linked-alias-unlink-btn',
-                text: 'Unlink',
-                attr: { 'aria-label': `Unlink "${aliasLower}" from ${canonical}` },
+                text: tr('Unlink'),
+                attr: { 'aria-label': tr('Unlink "{aliasLower}" from {canonical}', { aliasLower, canonical }) },
             });
             unlinkBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
                 e.stopPropagation();
@@ -3237,7 +3238,7 @@ export class CharacterView extends ItemView {
                 // Rebuild lookups so the alias is treated as standalone again
                 this.plugin.linkScanner.invalidateAll();
                 this.plugin.linkScanner.rebuildLookups(this.plugin.settings.characterAliases);
-                new Notice(`Unlinked "${aliasLower}"`);
+                new Notice(tr('Unlinked "{aliasLower}"', { aliasLower }));
                 if (this.rootContainer) this.renderView(this.rootContainer);
             }));
         }
@@ -3280,7 +3281,7 @@ export class CharacterView extends ItemView {
                         draft.filePath,
                         this.undoSnapshot as unknown as unknown as Record<string, unknown>,
                         draft as unknown as unknown as Record<string, unknown>,
-                        `Update character "${draft.name}"`,
+                        tr('Update character "{name}"', { name: draft.name }),
                         'character'
                     );
                     // Update snapshot so next edit diffs from the saved state
@@ -3410,7 +3411,7 @@ export class CharacterView extends ItemView {
                 await service.cascadeCharacterRename(oldName, newName);
                 await this.updateManualAliasTargets(oldName, newName);
                 this.originalCharacterName = newName;
-                new Notice(`Updated ${total} reference${total !== 1 ? 's' : ''} from "${oldName}" to "${newName}"`);
+                new Notice(tr('Updated {total} reference{s} from "{oldName}" to "{newName}"', { total, s: total !== 1 ? 's' : '', oldName, newName }));
             },
             () => {
                 // User cancelled — revert the name back
@@ -3456,24 +3457,24 @@ export class CharacterView extends ItemView {
 
     private promptNewCharacter(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('New character');
+        modal.titleEl.setText(tr('New character'));
 
         let name = '';
         new Setting(modal.contentEl)
-            .setName('Character name')
+            .setName(tr('Character name'))
             .addText(text => {
-                text.setPlaceholder('Enter character name\u2026')
+                text.setPlaceholder(tr('Enter character name…'))
                     .onChange(v => (name = v));
                 window.setTimeout(() => text.inputEl.focus(), 50);
             });
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Create')
+                btn.setButtonText(tr('Create'))
                     .setCta()
                     .onClick(async () => {
                         if (!name.trim()) {
-                            new Notice('Please enter a name.');
+                            new Notice(tr('Please enter a name.'));
                             return;
                         }
                         try {
@@ -3484,7 +3485,7 @@ export class CharacterView extends ItemView {
                             this.selectedCharacter = char.filePath;
                             modal.close();
                             this.renderView(this.rootContainer!);
-                            new Notice(`Character "${name.trim()}" created`);
+                            new Notice(tr('Character "{name}" created', { name: name.trim() }));
                         } catch (e) {
                             new Notice(String(e));
                         }
@@ -3502,7 +3503,7 @@ export class CharacterView extends ItemView {
             );
             this.selectedCharacter = char.filePath;
             this.renderView(this.rootContainer!);
-            new Notice(`Character profile created for "${name}"`);
+            new Notice(tr('Character profile created for "{name}"', { name }));
         } catch (e) {
             new Notice(String(e));
         }
@@ -3510,14 +3511,14 @@ export class CharacterView extends ItemView {
 
     private confirmDeleteCharacter(character: Character): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Delete character');
+        modal.titleEl.setText(tr('Delete character'));
         modal.contentEl.createEl('p', {
-            text: `Are you sure you want to delete "${character.name}"? The file will be moved to trash.`
+            text: tr('Are you sure you want to delete "{name}"? The file will be moved to trash.', { name: character.name })
         });
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Delete')
+                btn.setButtonText(tr('Delete'))
                     .setClass('mod-warning')
                     .onClick(async () => {
                         // Record undo before deleting
@@ -3526,18 +3527,18 @@ export class CharacterView extends ItemView {
                             const file = this.app.vault.getAbstractFileByPath(character.filePath);
                             if (file instanceof TFile) {
                                 const content = await this.app.vault.read(file);
-                                undoMgr.recordDelete(character.filePath, content, `Delete character "${character.name}"`, 'character');
+                                undoMgr.recordDelete(character.filePath, content, tr('Delete character "{name}"', { name: character.name }), 'character');
                             }
                         }
                         await this.characterManager.deleteCharacter(character.filePath);
                         this.selectedCharacter = null;
                         modal.close();
                         this.renderView(this.rootContainer!);
-                        new Notice(`"${character.name}" deleted`);
+                        new Notice(tr('"{name}" deleted', { name: character.name }));
                     });
             })
             .addButton(btn => {
-                btn.setButtonText('Cancel')
+                btn.setButtonText(tr('Cancel'))
                     .onClick(() => modal.close());
             });
 
@@ -3565,7 +3566,7 @@ export class CharacterView extends ItemView {
             const leaf = this.app.workspace.getLeaf('tab');
             await leaf.openFile(file, { state: { mode: 'source', source: false } });
         } else {
-            new Notice(`Could not find file: ${scene.filePath}`);
+            new Notice(tr('Could not find file: {filePath}', { filePath: scene.filePath }));
         }
     }
 
@@ -3602,13 +3603,13 @@ export class CharacterView extends ItemView {
         const scenesAfter = sortedAll.filter(s => (s.sequence ?? 0) > lastCharSeq).length;
 
         const section = container.createDiv('character-gaps-section');
-        section.createEl('h4', { text: 'Presence gaps' });
+        section.createEl('h4', { text: tr('Presence gaps') });
 
         if (gaps.length === 0 && scenesBefore < GAP_THRESHOLD && scenesAfter < GAP_THRESHOLD) {
             const okDiv = section.createDiv('character-gap-ok');
             const okIcon = okDiv.createSpan();
             obsidian.setIcon(okIcon, 'check-circle');
-            okDiv.createSpan({ text: ` ${character} appears regularly throughout the story` });
+            okDiv.createSpan({ text: tr(' {character} appears regularly throughout the story', { character }) });
             return;
         }
 
@@ -3620,35 +3621,35 @@ export class CharacterView extends ItemView {
             const isPresent = scene.pov?.toLowerCase() === charLower ||
                 scene.characters?.some(c => c.toLowerCase() === charLower);
             cell.addClass(isPresent ? 'presence-active' : 'presence-absent');
-            cell.setAttribute('title', `${scene.title} (seq ${scene.sequence ?? '?'}) \u2014 ${isPresent ? 'Present' : 'Absent'}`);
+            cell.setAttribute('title', tr('{title} (seq {sequence}) — {part}', { title: scene.title, sequence: scene.sequence ?? '?', part: isPresent ? tr('Present') : tr('Absent') }));
         });
-        section.createDiv({ cls: 'character-presence-legend', text: 'Each cell = one scene. Colored = present, dim = absent.' });
+        section.createDiv({ cls: 'character-presence-legend', text: tr('Each cell = one scene. Colored = present, dim = absent.') });
 
         if (scenesBefore >= GAP_THRESHOLD) {
             const gapDiv = section.createDiv('character-gap-item');
             const gapIcon = gapDiv.createSpan();
             obsidian.setIcon(gapIcon, 'alert-triangle');
-            gapDiv.createSpan({ text: ` Absent for first ${scenesBefore} scenes (appears first in scene ${firstCharSeq})` });
+            gapDiv.createSpan({ text: tr(' Absent for first {scenesBefore} scenes (appears first in scene {firstCharSeq})', { scenesBefore, firstCharSeq }) });
         }
 
         gaps.forEach(gap => {
             const gapDiv = section.createDiv('character-gap-item');
             const gapIcon = gapDiv.createSpan();
             obsidian.setIcon(gapIcon, 'alert-triangle');
-            gapDiv.createSpan({ text: ` Gone for ${gap.missedCount} scenes between "${gap.from.title}" and "${gap.to.title}"` });
+            gapDiv.createSpan({ text: tr(' Gone for {missedCount} scenes between "{title}" and "{title2}"', { missedCount: gap.missedCount, title: gap.from.title, title2: gap.to.title }) });
         });
 
         if (scenesAfter >= GAP_THRESHOLD) {
             const gapDiv = section.createDiv('character-gap-item');
             const gapIcon = gapDiv.createSpan();
             obsidian.setIcon(gapIcon, 'alert-triangle');
-            gapDiv.createSpan({ text: ` Absent for last ${scenesAfter} scenes (last appears at scene ${lastCharSeq})` });
+            gapDiv.createSpan({ text: tr(' Absent for last {scenesAfter} scenes (last appears at scene {lastCharSeq})', { scenesAfter, lastCharSeq }) });
         }
     }
 
     private renderIntensityCurve(container: HTMLElement, _character: string, scenes: Scene[]): void {
         const section = container.createDiv('character-arc-section');
-        section.createEl('h4', { text: 'Character arc (intensity)' });
+        section.createEl('h4', { text: tr('Character arc (intensity)') });
 
         const width = 400;
         const height = 120;
@@ -3729,7 +3730,7 @@ export class CharacterView extends ItemView {
             circle.setAttribute('class', 'arc-dot');
 
             const title = activeDocument.createElementNS(svgNS, 'title');
-            title.textContent = `${p.scene.title} \u2014 intensity: ${p.scene.intensity}`;
+            title.textContent = tr('{title} — intensity: {intensity}', { title: p.scene.title, intensity: p.scene.intensity });
             circle.appendChild(title);
             svg.appendChild(circle);
 
@@ -3762,7 +3763,7 @@ export class CharacterView extends ItemView {
         await this.plugin.reloadEntities();
         const char = this.characterManager.getCharacter(filePath);
         if (!char) {
-            new Notice('Character not found in the active project.');
+            new Notice(tr('Character not found in the active project.'));
             return;
         }
         this.selectedCharacter = filePath;
@@ -3813,12 +3814,12 @@ export class CharacterView extends ItemView {
             const inSeries = char.filePath.startsWith(seriesCharFolder + '/');
             if (inSeries) {
                 menu.addItem(item =>
-                    item.setTitle('Demote to project (book-only)')
+                    item.setTitle(tr('Demote to project (book-only)'))
                         .setIcon('arrow-down-from-line')
                         .onClick(() => this.demoteCharacterToProject(char, projectCharFolder)));
             } else {
                 menu.addItem(item =>
-                    item.setTitle('Promote to series (shared)')
+                    item.setTitle(tr('Promote to series (shared)'))
                         .setIcon('arrow-up-from-line')
                         .onClick(() => this.promoteCharacterToSeries(char, seriesCharFolder)));
             }
@@ -3835,24 +3836,24 @@ export class CharacterView extends ItemView {
 
             if (allBooks) {
                 menu.addItem(item =>
-                    item.setTitle(`Restrict to "${currentBook}" only`)
+                    item.setTitle(tr('Restrict to "{currentBook}" only', { currentBook }))
                         .setIcon('book-marked')
                         .onClick(() => this.setCharacterBooks(char, [currentBook])));
             } else if (inBook) {
                 menu.addItem(item =>
-                    item.setTitle(`Remove from "${currentBook}"`)
+                    item.setTitle(tr('Remove from "{currentBook}"', { currentBook }))
                         .setIcon('book-x')
                         .onClick(() => this.setCharacterBooks(char,
                             (char.books || []).filter(b => b.toLowerCase() !== lower))));
             } else {
                 menu.addItem(item =>
-                    item.setTitle(`Add to "${currentBook}"`)
+                    item.setTitle(tr('Add to "{currentBook}"', { currentBook }))
                         .setIcon('book-plus')
                         .onClick(() => this.setCharacterBooks(char,
                             [...(char.books || []), currentBook])));
             }
             menu.addItem(item =>
-                item.setTitle('Share across all books')
+                item.setTitle(tr('Share across all books'))
                     .setIcon('books')
                     .setDisabled(allBooks)
                     .onClick(() => this.setCharacterBooks(char, [])));
@@ -3864,20 +3865,20 @@ export class CharacterView extends ItemView {
     private async promoteCharacterToSeries(char: Character, seriesCharFolder: string): Promise<void> {
         try {
             await this.characterManager.moveCharacter(char, seriesCharFolder);
-            new Notice(`"${char.name}" promoted to series`);
+            new Notice(tr('"{name}" promoted to series', { name: char.name }));
             await this.plugin.refreshOpenViews();
         } catch (err) {
-            new Notice(`Could not promote: ${(err as Error).message}`);
+            new Notice(tr('Could not promote: {message}', { message: (err as Error).message }));
         }
     }
 
     private async demoteCharacterToProject(char: Character, projectCharFolder: string): Promise<void> {
         try {
             await this.characterManager.moveCharacter(char, projectCharFolder);
-            new Notice(`"${char.name}" demoted to project`);
+            new Notice(tr('"{name}" demoted to project', { name: char.name }));
             await this.plugin.refreshOpenViews();
         } catch (err) {
-            new Notice(`Could not demote: ${(err as Error).message}`);
+            new Notice(tr('Could not demote: {message}', { message: (err as Error).message }));
         }
     }
 
@@ -3898,7 +3899,7 @@ export class CharacterView extends ItemView {
             await this.characterManager.saveCharacter(updated);
             await this.plugin.refreshOpenViews();
         } catch (err) {
-            new Notice(`Could not update book membership: ${(err as Error).message}`);
+            new Notice(tr('Could not update book membership: {message}', { message: (err as Error).message }));
         }
     }
 
@@ -3913,11 +3914,11 @@ export class CharacterView extends ItemView {
             const current = this.plugin.settings.tagTypeOverrides[low];
 
             const types: { label: string; value: TagType | null; icon: string }[] = [
-                { label: 'Prop', value: 'prop', icon: 'gem' },
-                { label: 'Location', value: 'location', icon: 'map-pin' },
-                { label: 'Character', value: 'character', icon: 'user' },
-                { label: 'Other', value: 'other', icon: 'file-text' },
-                { label: 'Reset to Auto', value: null, icon: 'rotate-ccw' },
+                { label: tr('Prop'), value: 'prop', icon: 'gem' },
+                { label: tr('Location'), value: 'location', icon: 'map-pin' },
+                { label: tr('Character'), value: 'character', icon: 'user' },
+                { label: tr('Other'), value: 'other', icon: 'file-text' },
+                { label: tr('Reset to Auto'), value: null, icon: 'rotate-ccw' },
             ];
 
             const menu = new obsidian.Menu();
@@ -3975,14 +3976,14 @@ export class CharacterView extends ItemView {
         // Titlebar (draggable)
         const titlebar = win.createDiv('gallery-lightbox-titlebar');
         const titleText = titlebar.createSpan({ cls: 'gallery-lightbox-title' });
-        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: 'Close' } });
+        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: tr('Close') } });
         obsidian.setIcon(closeBtn, 'x');
         closeBtn.addEventListener('click', () => { cleanup(); win.remove(); });
 
         // Content area with nav + image
         const contentRow = win.createDiv('gallery-lightbox-content-row');
 
-        const prevBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: 'Previous' } });
+        const prevBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: tr('Previous') } });
         obsidian.setIcon(prevBtn, 'chevron-left');
         prevBtn.addEventListener('click', () => {
             currentIndex = (currentIndex - 1 + gallery.length) % gallery.length;
@@ -3991,7 +3992,7 @@ export class CharacterView extends ItemView {
 
         const imgContainer = contentRow.createDiv('gallery-lightbox-content');
 
-        const nextBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: 'Next' } });
+        const nextBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: tr('Next') } });
         obsidian.setIcon(nextBtn, 'chevron-right');
         nextBtn.addEventListener('click', () => {
             currentIndex = (currentIndex + 1) % gallery.length;
@@ -4010,10 +4011,10 @@ export class CharacterView extends ItemView {
         const renderContent = () => {
             const entry = gallery[currentIndex];
             const src = resolveImagePath(this.app, entry.path, this.sceneManager.getSceneFolder());
-            titleText.textContent = entry.caption || `Image ${currentIndex + 1} of ${gallery.length}`;
+            titleText.textContent = entry.caption || tr('Image {n} of {count}', { n: currentIndex + 1, count: gallery.length });
             imgContainer.empty();
             if (src) {
-                const img = imgContainer.createEl('img', { attr: { src, alt: entry.caption || 'Gallery image' } });
+                const img = imgContainer.createEl('img', { attr: { src, alt: entry.caption || tr('Gallery image') } });
                 applyStaticStyleClasses(img, [{ property: "transform-origin", className: "sl-generated-style-transform-origin-center-center" }]);
                 const z = getZoom();
                 if (z !== 1) applyStaticStyleClasses(img, [], { transform: `scale(${z})` });
@@ -4144,10 +4145,10 @@ class LinkCharacterModal extends Modal {
     onOpen(): void {
         const { contentEl } = this;
         contentEl.empty();
-        contentEl.createEl('h3', { text: `Link "${this.aliasName}" to\u2026` });
+        contentEl.createEl('h3', { text: tr('Link "{aliasName}" to…', { aliasName: this.aliasName }) });
         contentEl.createEl('p', {
             cls: 'setting-item-description',
-            text: `Choose which character "${this.aliasName}" refers to. This alias will be remembered and the name will no longer appear as a separate character.`,
+            text: tr('Choose which character "{aliasName}" refers to. This alias will be remembered and the name will no longer appear as a separate character.', { aliasName: this.aliasName }),
         });
 
         const list = contentEl.createDiv('link-character-list');

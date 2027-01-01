@@ -17,6 +17,8 @@
  *  - turn a value into a safe folder name or filename prefix.
  */
 
+import { trStructureLabel } from '../i18n';
+
 export type ActChapterValue = number | string | undefined | null;
 
 // ── Prologue / Epilogue conventions ────────────────────────────────
@@ -51,23 +53,31 @@ export function isEpilogueAct(act: ActChapterValue): boolean {
 }
 
 /**
- * Returns a human-friendly display label for an act value.
+ * Returns the English label for an act value. It is the stable form: board
+ * columns use it as their key and parse the act back out of it, and exports
+ * write it to files. Use {@link getActDisplayLabel} to show an act on screen.
  *
  * - 0 / "Prologue" → "Prologue"
  * - 99 / "Epilogue" → "Epilogue"
  * - 1–98 → "Act N"
  * - Any other string → the string itself (e.g. "1.1")
  *
- * Use this everywhere an act label is shown to the user instead of
- * raw `Act ${act}` concatenation.
  */
-export function getActDisplayLabel(act: ActChapterValue): string {
+export function getActKeyLabel(act: ActChapterValue): string {
     if (isPrologueAct(act)) return 'Prologue';
     if (isEpilogueAct(act)) return 'Epilogue';
     if (act === undefined || act === null || act === '') return '';
     const n = toActChapterNumber(act);
     if (!isNaN(n) && n >= 1 && n <= 98) return `Act ${n}`;
     return String(act);
+}
+
+/**
+ * Returns an act label in the interface language. Use this everywhere an act
+ * is shown to the user instead of raw `Act ${act}` concatenation.
+ */
+export function getActDisplayLabel(act: ActChapterValue): string {
+    return trStructureLabel(getActKeyLabel(act));
 }
 
 /**
@@ -80,11 +90,16 @@ export function getActLabelWithSubtitle(act: ActChapterValue, subtitle?: string)
     return subtitle ? `${label}: ${subtitle}` : label;
 }
 
-/** Returns a chapter heading, including its optional display label. */
-export function getChapterDisplayLabel(chapter: ActChapterValue, subtitle?: string): string {
+/** Returns an English chapter heading with its optional label, as written to exports. */
+export function getChapterHeading(chapter: ActChapterValue, subtitle?: string): string {
     if (chapter === undefined || chapter === null || chapter === '') return '';
     const label = subtitle?.replace(/^Ch(?:apter)?\s*\d+\s*[—:]\s*/i, '').trim();
     return label ? `Chapter ${chapter}: ${label}` : `Chapter ${chapter}`;
+}
+
+/** Returns a chapter heading in the interface language. */
+export function getChapterDisplayLabel(chapter: ActChapterValue, subtitle?: string): string {
+    return trStructureLabel(getChapterHeading(chapter, subtitle));
 }
 
 /**

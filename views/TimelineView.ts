@@ -16,7 +16,7 @@ import { applyMobileClass } from '../components/MobileAdapter';
 import { attachTooltip } from '../components/Tooltip';
 import { ButtonComponent, DropdownComponent, ItemView, Menu, Modal, Notice, Setting, TFile, TextComponent, WorkspaceLeaf } from 'obsidian';
 import * as obsidian from 'obsidian';
-import { BUILTIN_BEAT_SHEETS, getTimelineGroupKey, Scene, SceneStatus, TIMELINE_MODES, TIMELINE_MODE_ICONS, TIMELINE_MODE_LABELS, TimelineMode, formatSceneLength, getStatusOrder, resolveStatusCfg } from '../models/Scene';
+import { getBuiltinBeatSheets, getTimelineGroupKey, Scene, SceneStatus, TIMELINE_MODES, TIMELINE_MODE_ICONS, TIMELINE_MODE_LABELS, TimelineMode, formatSceneLength, getStatusOrder, resolveStatusCfg } from '../models/Scene';
 import { getActDisplayLabel, getChapterDisplayLabel } from '../utils/actChapter';
 import { parseSceneLocations } from '../services/MetadataParser';
 import { runAsyncCallback } from '../utils/asyncCallback';
@@ -25,6 +25,7 @@ import { filterScenesByVolume } from '../utils/volumeScope';
 import { renderArcPointFilter, type ArcPointFilterMode } from '../components/Filters';
 import { applyPlotlineStripe, makePlotlineColorResolver, type PlotlineColorResolver } from '../utils/plotlineColor';
 import { isSectionCollapsed, rememberSectionState } from '../settings';
+import { tr } from '../i18n';
 
 /**
  * Timeline ordering mode
@@ -82,7 +83,7 @@ export class TimelineView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'StoryLine';
+        return title ? tr('StoryLine - {title}', { title }) : 'StoryLine';
     }
 
     getIcon(): string {
@@ -131,7 +132,7 @@ export class TimelineView extends ItemView {
         // Add scene button
         const addBtn = controls.createEl('button', {
             cls: 'mod-cta story-line-add-btn',
-            text: '+ new scene'
+            text: tr('+ new scene')
         });
         addBtn.addEventListener('click', () => this.openQuickAdd());
 
@@ -140,7 +141,7 @@ export class TimelineView extends ItemView {
             cls: 'clickable-icon',
         });
         obsidian.setIcon(structBtn, 'columns-3');
-        attachTooltip(structBtn, 'Add acts or chapters');
+        attachTooltip(structBtn, tr('Add acts or chapters'));
         structBtn.addEventListener('click', () => this.openStructureModal());
 
         // Swimlane toggle
@@ -148,7 +149,7 @@ export class TimelineView extends ItemView {
             cls: `clickable-icon${this.swimlaneMode ? ' is-active' : ''}`,
         });
         obsidian.setIcon(swimToggle, 'columns-2');
-        attachTooltip(swimToggle, this.swimlaneMode ? 'Switch to linear' : 'Switch to swimlanes');
+        attachTooltip(swimToggle, this.swimlaneMode ? tr('Switch to linear') : tr('Switch to swimlanes'));
         swimToggle.addEventListener('click', () => {
             this.swimlaneMode = !this.swimlaneMode;
             this.plugin.settings.timelineSwimlaneMode = this.swimlaneMode;
@@ -159,12 +160,12 @@ export class TimelineView extends ItemView {
         // Reading order / Chronological order toggle
         const orderSelect = controls.createEl('select', {
             cls: 'dropdown story-line-order-select',
-            attr: { 'aria-label': 'Scene ordering' },
+            attr: { 'aria-label': tr('Scene ordering') },
         });
         orderSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
         const orderOptions: { value: TimelineOrder; label: string }[] = [
-            { value: 'reading', label: 'Reading Order' },
-            { value: 'chronological', label: 'Chronological Order' },
+            { value: 'reading', label: tr('Reading Order') },
+            { value: 'chronological', label: tr('Chronological Order') },
         ];
         for (const opt of orderOptions) {
             const el = orderSelect.createEl('option', { text: opt.label });
@@ -189,15 +190,15 @@ export class TimelineView extends ItemView {
         if (this.swimlaneMode) {
             const groupSelect = controls.createEl('select', {
                 cls: 'dropdown story-line-swimlane-group-select',
-                attr: { 'aria-label': 'Group lanes by' },
+                attr: { 'aria-label': tr('Group lanes by') },
             });
             groupSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
             const options: { value: SwimlaneGroupBy; label: string }[] = [
-                { value: 'pov', label: 'By POV' },
-                { value: 'character', label: 'By Character' },
-                { value: 'location', label: 'By Location' },
-                { value: 'plotline', label: 'By Plotline' },
-                { value: 'tag', label: 'By Tag' },
+                { value: 'pov', label: tr('By POV') },
+                { value: 'character', label: tr('By Character') },
+                { value: 'location', label: tr('By Location') },
+                { value: 'plotline', label: tr('By Plotline') },
+                { value: 'tag', label: tr('By Tag') },
             ];
             for (const opt of options) {
                 const el = groupSelect.createEl('option', { text: opt.label });
@@ -217,7 +218,7 @@ export class TimelineView extends ItemView {
             cls: 'clickable-icon',
             text: '−'
         });
-        attachTooltip(zoomOut, 'Zoom out');
+        attachTooltip(zoomOut, tr('Zoom out'));
         zoomOut.addEventListener('click', () => {
             this.zoomLevel = Math.max(0.5, this.zoomLevel - 0.25);
             this.refreshTimeline(container);
@@ -232,7 +233,7 @@ export class TimelineView extends ItemView {
             cls: 'clickable-icon',
             text: '+'
         });
-        attachTooltip(zoomIn, 'Zoom in');
+        attachTooltip(zoomIn, tr('Zoom in'));
         zoomIn.addEventListener('click', () => {
             this.zoomLevel = Math.min(3, this.zoomLevel + 0.25);
             this.refreshTimeline(container);
@@ -243,7 +244,7 @@ export class TimelineView extends ItemView {
             cls: 'clickable-icon',
         });
         obsidian.setIcon(refreshBtn, 'refresh-cw');
-        attachTooltip(refreshBtn, 'Refresh');
+        attachTooltip(refreshBtn, tr('Refresh'));
         refreshBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await this.sceneManager.initialize();
             this.refresh();
@@ -367,8 +368,8 @@ export class TimelineView extends ItemView {
 
         if (scenes.length === 0 && definedActs.length === 0) {
             const empty = timelineEl.createDiv('story-line-empty');
-            empty.createEl('p', { text: 'No scenes found.' });
-            empty.createEl('p', { text: 'Click "+ new scene" to create your first scene, or use the structure button to set up acts and chapters.' });
+            empty.createEl('p', { text: tr('No scenes found.') });
+            empty.createEl('p', { text: tr('Click "+ new scene" to create your first scene, or use the structure button to set up acts and chapters.') });
             return;
         }
 
@@ -514,7 +515,7 @@ export class TimelineView extends ItemView {
                 const actDisplay = getActDisplayLabel(currentAct);
                 const actLabel = currentAct !== undefined
                     ? (cleanBeat ? `${actDisplay} — ${cleanBeat}` : actDisplay)
-                    : 'No Act';
+                    : tr('No Act');
                 tlItems.push({ kind: 'divider', actLabel, actNum: currentAct });
                 lastRenderedAct = currentAct;
                 lastRenderedChapter = undefined;
@@ -525,9 +526,9 @@ export class TimelineView extends ItemView {
                 const chapterDisplayLabel = getChapterDisplayLabel(scene.chapter, chapterLabel);
                 tlItems.push({
                     kind: 'chapter-divider',
-                    label: `CHAPTER ${scene.chapter}`,
+                    label: tr('CHAPTER {chapter}', { chapter: scene.chapter }),
                     chapterLabel: chapterLabel
-                        ? chapterDisplayLabel.slice(`Chapter ${scene.chapter}: `.length)
+                        ? chapterDisplayLabel.slice(tr('Chapter {chapter}: ', { chapter: scene.chapter }).length)
                         : undefined,
                     chapterNum: Number.isFinite(chapterNum) ? chapterNum : undefined,
                 });
@@ -554,7 +555,7 @@ export class TimelineView extends ItemView {
                 if (item.actNum !== undefined) {
                     const addInAct = divider.createEl('button', {
                         cls: 'timeline-act-add-btn clickable-icon',
-                        attr: { 'aria-label': `Add scene to ${item.actLabel}` }
+                        attr: { 'aria-label': tr('Add scene to {actLabel}', { actLabel: item.actLabel }) }
                     });
                     obsidian.setIcon(addInAct, 'plus');
                     const actForClosure = item.actNum;
@@ -574,7 +575,7 @@ export class TimelineView extends ItemView {
                         event.preventDefault();
                         const menu = new Menu();
                         menu.addItem(menuItem => menuItem
-                            .setTitle('Rename chapter')
+                            .setTitle(tr('Rename chapter'))
                             .setIcon('pencil')
                             .onClick(() => openStructureLabelModal(
                                 this.app,
@@ -597,7 +598,7 @@ export class TimelineView extends ItemView {
                 divider.createSpan({ cls: 'timeline-act-label', text: item.actLabel });
                 const addInAct = divider.createEl('button', {
                     cls: 'timeline-act-add-btn clickable-icon',
-                    attr: { 'aria-label': `Add scene to ${item.actLabel}` }
+                    attr: { 'aria-label': tr('Add scene to {actLabel}', { actLabel: item.actLabel }) }
                 });
                 obsidian.setIcon(addInAct, 'plus');
                 const actForClosure = item.actNum;
@@ -608,8 +609,8 @@ export class TimelineView extends ItemView {
                 const emptyEntry = track.createDiv('timeline-entry timeline-entry-empty');
                 const emptyCard = emptyEntry.createDiv('timeline-entry-card');
                 const card = emptyCard.createDiv('timeline-card timeline-card-empty');
-                card.createDiv({ cls: 'timeline-card-title', text: `No scenes in ${item.actLabel}` });
-                card.createEl('p', { cls: 'timeline-card-hint', text: 'Click + to add a scene' });
+                card.createDiv({ cls: 'timeline-card-title', text: tr('No scenes in {actLabel}', { actLabel: item.actLabel }) });
+                card.createEl('p', { cls: 'timeline-card-hint', text: tr('Click + to add a scene') });
                 card.addEventListener('click', () => this.openQuickAdd(actForClosure));
             }
         };
@@ -665,8 +666,8 @@ export class TimelineView extends ItemView {
 
         if (scenes.length === 0) {
             const empty = timelineEl.createDiv('story-line-empty');
-            empty.createEl('p', { text: 'No scenes found.' });
-            empty.createEl('p', { text: 'Click "+ new scene" to create your first scene.' });
+            empty.createEl('p', { text: tr('No scenes found.') });
+            empty.createEl('p', { text: tr('Click "+ new scene" to create your first scene.') });
             return;
         }
 
@@ -707,7 +708,7 @@ export class TimelineView extends ItemView {
                 const actDisplay = getActDisplayLabel(currentAct);
                 const label = currentAct !== undefined
                     ? (cleanBeat ? `${actDisplay} — ${cleanBeat}` : actDisplay)
-                    : 'No Act';
+                    : tr('No Act');
                 rows.push({ type: 'act-divider', actLabel: label, actNum: currentAct });
                 lastAct = currentAct;
             }
@@ -728,8 +729,10 @@ export class TimelineView extends ItemView {
         // Lane headers
         for (const lane of laneKeys) {
             const header = grid.createDiv('swimlane-lane-header');
-            header.textContent = lane;
-            header.setAttribute('title', lane);
+            // Lanes without a value use keys such as "(no location)".
+            const laneLabel = lane.startsWith('(no') ? tr(lane) : lane;
+            header.textContent = laneLabel;
+            header.setAttribute('title', laneLabel);
             if (usesPlotlineLanes && this.plugin.arcManager.getByName(lane)?.offPage === true) {
                 header.addClass('swimlane-lane-off-page');
             }
@@ -744,7 +747,7 @@ export class TimelineView extends ItemView {
                 if (row.actNum !== undefined) {
                     const addBtn = divider.createEl('button', {
                         cls: 'timeline-act-add-btn clickable-icon',
-                        attr: { 'aria-label': `Add scene to ${row.actLabel}` },
+                        attr: { 'aria-label': tr('Add scene to {actLabel}', { actLabel: row.actLabel }) },
                     });
                     obsidian.setIcon(addBtn, 'plus');
                     const actForClosure = row.actNum;
@@ -768,7 +771,7 @@ export class TimelineView extends ItemView {
             // Show chronological order badge when it differs from reading order
             if (chronoSeq !== null && scene.chronologicalOrder !== scene.sequence) {
                 const chronoBadge = seqCell.createSpan({ cls: 'timeline-chrono-badge', text: `C${chronoSeq}` });
-                chronoBadge.setAttribute('title', `Chronological order: ${chronoSeq}`);
+                chronoBadge.setAttribute('title', tr('Chronological order: {chronoSeq}', { chronoSeq }));
             }
             if (scene.storyDate) {
                 seqCell.createSpan({ cls: 'timeline-date-badge', text: scene.storyDate });
@@ -776,7 +779,7 @@ export class TimelineView extends ItemView {
             if (scene.storyTime) {
                 seqCell.createSpan({ cls: 'timeline-time-badge', text: scene.storyTime });
             }
-            seqCell.setAttribute('title', 'Click to edit date/time');
+            seqCell.setAttribute('title', tr('Click to edit date/time'));
             seqCell.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.openTimeEditModal(scene);
@@ -860,12 +863,12 @@ export class TimelineView extends ItemView {
         }
         card.dataset.path = scene.filePath;
 
-        card.createDiv({ cls: 'timeline-card-title', text: scene.title || 'Untitled' });
+        card.createDiv({ cls: 'timeline-card-title', text: scene.title || tr('Untitled') });
 
         if (scene.arcAnchor) {
             const arcBadge = card.createDiv({ cls: 'scene-card-arc-point-badge' });
             obsidian.setIcon(arcBadge.createSpan(), 'diamond');
-            arcBadge.createSpan({ text: ' Arc point' });
+            arcBadge.createSpan({ text: tr(' Arc point') });
         }
 
         // Timeline mode badge (for non-linear scenes)
@@ -874,7 +877,7 @@ export class TimelineView extends ItemView {
             const modeBadge = card.createDiv({ cls: `timeline-mode-badge timeline-mode-${slMode}` });
             const modeIcon = modeBadge.createSpan();
             obsidian.setIcon(modeIcon, TIMELINE_MODE_ICONS[slMode] || 'clock');
-            modeBadge.createSpan({ text: ` ${TIMELINE_MODE_LABELS[slMode]}` });
+            modeBadge.createSpan({ text: ` ${tr(TIMELINE_MODE_LABELS[slMode])}` });
             if (scene.timeline_strand) {
                 modeBadge.createSpan({ cls: 'timeline-strand-label', text: ` · ${scene.timeline_strand}` });
             }
@@ -883,7 +886,7 @@ export class TimelineView extends ItemView {
         const meta = card.createDiv('timeline-card-meta');
         // Show the field that is NOT the grouping field (avoid redundancy)
         if (this.swimlaneGroupBy !== 'pov' && scene.pov) {
-            meta.createSpan({ cls: 'timeline-card-pov', text: `POV: ${scene.pov}` });
+            meta.createSpan({ cls: 'timeline-card-pov', text: tr('POV: {pov}', { pov: scene.pov }) });
         }
         if (this.swimlaneGroupBy !== 'character' && scene.characters?.length) {
             const povName = scene.pov?.trim().toLowerCase();
@@ -1012,7 +1015,7 @@ export class TimelineView extends ItemView {
         // Show chronological order badge when it differs from reading order
         if (chronoSeq !== null && scene.chronologicalOrder !== scene.sequence) {
             const chronoBadge = seqCol.createSpan({ cls: 'timeline-chrono-badge', text: `C${chronoSeq}` });
-            chronoBadge.setAttribute('title', `Chronological order: ${chronoSeq}`);
+            chronoBadge.setAttribute('title', tr('Chronological order: {chronoSeq}', { chronoSeq }));
         }
 
         const dateBadge = scene.storyDate ? seqCol.createSpan({ cls: 'timeline-date-badge', text: scene.storyDate }) : null;
@@ -1022,7 +1025,7 @@ export class TimelineView extends ItemView {
             obsidian.setIcon(addHint, 'clock');
         }
 
-        seqCol.setAttribute('title', 'Click to edit date/time');
+        seqCol.setAttribute('title', tr('Click to edit date/time'));
         seqCol.addEventListener('click', (e) => {
             e.stopPropagation();
             this.openTimeEditModal(scene);
@@ -1044,7 +1047,7 @@ export class TimelineView extends ItemView {
             card.style.setProperty('--sl-scene-bg', scene.color);
         }
 
-        card.createDiv({ cls: 'timeline-card-title', text: scene.title || 'Untitled' });
+        card.createDiv({ cls: 'timeline-card-title', text: scene.title || tr('Untitled') });
 
         // Timeline mode badge (for non-linear scenes)
         const tlMode = scene.timeline_mode || 'linear';
@@ -1052,7 +1055,7 @@ export class TimelineView extends ItemView {
             const modeBadge = card.createDiv({ cls: `timeline-mode-badge timeline-mode-${tlMode}` });
             const modeIcon = modeBadge.createSpan();
             obsidian.setIcon(modeIcon, TIMELINE_MODE_ICONS[tlMode] || 'clock');
-            modeBadge.createSpan({ text: ` ${TIMELINE_MODE_LABELS[tlMode]}` });
+            modeBadge.createSpan({ text: ` ${tr(TIMELINE_MODE_LABELS[tlMode])}` });
             if (scene.timeline_strand) {
                 modeBadge.createSpan({ cls: 'timeline-strand-label', text: ` · ${scene.timeline_strand}` });
             }
@@ -1060,7 +1063,7 @@ export class TimelineView extends ItemView {
 
         const meta = card.createDiv('timeline-card-meta');
         if (scene.pov) {
-            meta.createSpan({ cls: 'timeline-card-pov', text: `POV: ${scene.pov}` });
+            meta.createSpan({ cls: 'timeline-card-pov', text: tr('POV: {pov}', { pov: scene.pov }) });
         }
         const sceneLocations = parseSceneLocations(scene.location);
         if (sceneLocations.length > 0) {
@@ -1081,11 +1084,11 @@ export class TimelineView extends ItemView {
 
         if (dateInvalid && dateBadge) {
             dateBadge.addClass('timeline-date-invalid');
-            dateBadge.setAttr('title', 'Date out of order');
+            dateBadge.setAttr('title', tr('Date out of order'));
         }
         if (timeInvalid && timeBadge) {
             timeBadge.addClass('timeline-time-invalid');
-            timeBadge.setAttr('title', 'Time out of order');
+            timeBadge.setAttr('title', tr('Time out of order'));
         }
 
         if (scene.conflict) {
@@ -1253,13 +1256,13 @@ export class TimelineView extends ItemView {
         const menu = new Menu();
 
         menu.addItem(item => {
-            item.setTitle('Edit scene')
+            item.setTitle(tr('Edit scene'))
                 .setIcon('pencil')
                 .onClick(() => this.openScene(scene));
         });
 
         menu.addItem(item => {
-            item.setTitle('Edit date/time')
+            item.setTitle(tr('Edit date/time'))
                 .setIcon('clock')
                 .onClick(() => this.openTimeEditModal(scene));
         });
@@ -1270,7 +1273,7 @@ export class TimelineView extends ItemView {
         // if it isn't already, so the action always has a sensible anchor.
         if (this.selectedScenes.size > 1) {
             menu.addItem(item => {
-                item.setTitle(`Shift dates (${this.selectedScenes.size} scenes)…`)
+                item.setTitle(tr('Shift dates ({count} scenes)…', { count: this.selectedScenes.size }))
                     .setIcon('calendar-range')
                     .onClick(() => this.openShiftDatesModal());
             });
@@ -1278,7 +1281,7 @@ export class TimelineView extends ItemView {
 
         // Scene color picker
         menu.addItem(item => {
-            item.setTitle(scene.color ? 'Change Color' : 'Set Color')
+            item.setTitle(scene.color ? tr('Change Color') : tr('Set Color'))
                 .setIcon('palette')
                 .onClick(() => {
                     SceneCardComponent.openColorPicker(this.app, scene, this.sceneManager, () => this.refresh());
@@ -1286,7 +1289,7 @@ export class TimelineView extends ItemView {
         });
 
         menu.addItem(item => {
-            item.setTitle('Duplicate scene')
+            item.setTitle(tr('Duplicate scene'))
                 .setIcon('copy')
                 .onClick(async () => {
                     await this.sceneManager.duplicateScene(scene.filePath);
@@ -1300,7 +1303,7 @@ export class TimelineView extends ItemView {
         const statuses = getStatusOrder();
         statuses.forEach(status => {
             menu.addItem(item => {
-                item.setTitle(`Status: ${resolveStatusCfg(status).label}`)
+                item.setTitle(tr('Status: {label}', { label: resolveStatusCfg(status).label }))
                     .setChecked(scene.status === status)
                     .onClick(async () => {
                         await this.sceneManager.updateScene(scene.filePath, { status });
@@ -1312,13 +1315,13 @@ export class TimelineView extends ItemView {
         menu.addSeparator();
 
         menu.addItem(item => {
-            item.setTitle('Delete scene')
+            item.setTitle(tr('Delete scene'))
                 .setIcon('trash')
                 .onClick(async () => {
                     openConfirmModal(this.app, {
-                        title: 'Delete Scene',
-                        message: `Delete scene "${scene.title || 'Untitled'}"?`,
-                        confirmLabel: 'Delete',
+                        title: tr('Delete Scene'),
+                        message: tr('Delete scene "{title}"?', { title: scene.title || tr('Untitled') }),
+                        confirmLabel: tr('Delete'),
                         onConfirm: () => this.deleteScene(scene),
                     });
                 });
@@ -1379,15 +1382,15 @@ export class TimelineView extends ItemView {
      */
     openStructureModal(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('Manage story structure');
+        modal.titleEl.setText(tr('Manage story structure'));
         modal.modalEl.addClass('storyline-structure-modal');
 
         const { contentEl } = modal;
 
         new Setting(contentEl)
-            .setName('Volumes')
-            .setDesc('Group acts into book volumes.')
-            .addButton(button => button.setButtonText('Manage volumes').onClick(() => {
+            .setName(tr('Volumes'))
+            .setDesc(tr('Group acts into book volumes.'))
+            .addButton(button => button.setButtonText(tr('Manage volumes')).onClick(() => {
                 modal.close();
                 openVolumesEditor(this.plugin);
             }));
@@ -1406,22 +1409,22 @@ export class TimelineView extends ItemView {
         };
 
         // ── Beat Sheet Templates section ──
-        const templatesSection = createSection('Beat sheet templates', 'beat-sheets', true);
+        const templatesSection = createSection(tr('Beat sheet templates'), 'beat-sheets', true);
         templatesSection.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Apply a template to pre-populate your act/chapter structure with named beats.'
+            text: tr('Apply a template to pre-populate your act/chapter structure with named beats.')
         });
 
         const templateGrid = templatesSection.createDiv('beat-sheet-list');
-        for (const template of BUILTIN_BEAT_SHEETS) {
+        for (const template of getBuiltinBeatSheets()) {
             const row = templateGrid.createDiv('beat-sheet-row');
 
             const textWrap = row.createDiv('beat-sheet-row-text');
             const headerLine = textWrap.createDiv('beat-sheet-row-header');
             headerLine.createSpan({ cls: 'beat-sheet-row-name', text: template.name });
             const info = headerLine.createSpan({ cls: 'beat-sheet-row-info' });
-            const parts = [`${template.beats.length} beats`, `${template.acts.length} acts`];
-            if (template.chapters.length > 0) parts.push(`${template.chapters.length} chapters`);
+            const parts = [tr('{count} beats', { count: template.beats.length }), tr('{count} acts', { count: template.acts.length })];
+            if (template.chapters.length > 0) parts.push(tr('{count} chapters', { count: template.chapters.length }));
             info.textContent = parts.join(' · ');
             textWrap.createDiv({ cls: 'beat-sheet-row-summary', text: template.summary });
 
@@ -1434,7 +1437,7 @@ export class TimelineView extends ItemView {
                 beatItem.createSpan({ cls: 'beat-sheet-beat-desc', text: beat.description });
             }
 
-            const expandBtn = row.createEl('button', { cls: 'beat-sheet-expand-btn clickable-icon', attr: { 'aria-label': 'Show beats' } });
+            const expandBtn = row.createEl('button', { cls: 'beat-sheet-expand-btn clickable-icon', attr: { 'aria-label': tr('Show beats') } });
             expandBtn.textContent = '▸';
             expandBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -1450,20 +1453,20 @@ export class TimelineView extends ItemView {
                 }
             });
 
-            const applyBtn = row.createEl('button', { text: 'Apply', cls: 'mod-cta beat-sheet-apply-btn' });
+            const applyBtn = row.createEl('button', { text: tr('Apply'), cls: 'mod-cta beat-sheet-apply-btn' });
             applyBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 await this.sceneManager.applyBeatSheet(template);
                 renderActsList();
                 renderChaptersList();
-                new Notice(`Applied "${template.name}" template`);
+                new Notice(tr('Applied "{name}" template', { name: template.name }));
             }));
         }
 
         // ── Acts section ──
-        const actsSection = createSection('Acts', 'acts', true);
+        const actsSection = createSection(tr('Acts'), 'acts', true);
         actsSection.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Define acts for your story. Empty acts appear on the timeline even without scenes.'
+            text: tr('Define acts for your story. Empty acts appear on the timeline even without scenes.')
         });
 
         const actsList = actsSection.createDiv('structure-list');
@@ -1481,7 +1484,7 @@ export class TimelineView extends ItemView {
             const actLabels = this.sceneManager.getActLabels();
             const actDescriptions = this.sceneManager.getActDescriptions();
             if (acts.length === 0) {
-                actsList.createEl('p', { cls: 'structure-empty', text: 'No acts defined yet.' });
+                actsList.createEl('p', { cls: 'structure-empty', text: tr('No acts defined yet.') });
             }
             for (const act of acts) {
                 const count = scenesPerAct.get(act) || 0;
@@ -1493,12 +1496,12 @@ export class TimelineView extends ItemView {
                 const actDisplay = getActDisplayLabel(act);
                 const labelText = cleanLabel ? `${actDisplay} — ${cleanLabel}` : actDisplay;
                 row.createSpan({ cls: 'structure-label', text: labelText });
-                row.createSpan({ cls: 'structure-count', text: `${count} scene${count !== 1 ? 's' : ''}` });
+                row.createSpan({ cls: 'structure-count', text: tr('{count} scene{s}', { count, s: count !== 1 ? 's' : '' }) });
 
                 // Edit label button
                 const editBtn = row.createEl('button', {
                     cls: 'clickable-icon structure-edit',
-                    attr: { 'aria-label': `Edit label for ${actDisplay}` }
+                    attr: { 'aria-label': tr('Edit label for {actDisplay}', { actDisplay }) }
                 });
                 editBtn.textContent = '✎';
                 editBtn.addEventListener('click', () => {
@@ -1510,7 +1513,7 @@ export class TimelineView extends ItemView {
                     applyStaticStyleClasses(labelSpan, [{ property: "display", className: "sl-generated-style-display-none" }]);
                     const editInput = row.createEl('input', { type: 'text', cls: 'structure-label-input' });
                     editInput.value = label || '';
-                    editInput.placeholder = 'E.g. Setup, confrontation???';
+                    editInput.placeholder = tr('E.g. Setup, confrontation???');
                     row.insertBefore(editInput, labelSpan.nextSibling);
                     editInput.focus();
                     const commitEdit = () => runAsyncCallback(async () => {
@@ -1526,7 +1529,7 @@ export class TimelineView extends ItemView {
 
                 const removeBtn = row.createEl('button', {
                     cls: 'clickable-icon structure-remove',
-                    attr: { 'aria-label': `Remove Act ${act}` }
+                    attr: { 'aria-label': tr('Remove Act {act}', { act }) }
                 });
                 removeBtn.textContent = '×';
                 removeBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -1537,7 +1540,7 @@ export class TimelineView extends ItemView {
                 // Description textarea
                 const descArea = wrapper.createEl('textarea', {
                     cls: 'structure-description',
-                    attr: { placeholder: 'Description / notes for this act…', rows: '2' }
+                    attr: { placeholder: tr('Description / notes for this act…'), rows: '2' }
                 });
                 descArea.value = desc;
                 let descCommitTimer: number | null = null;
@@ -1564,35 +1567,35 @@ export class TimelineView extends ItemView {
 
         const addActRow = actsSection.createDiv('structure-add-row');
         new Setting(addActRow)
-            .setName('Add acts')
-            .setDesc('Enter act numbers (e.g. "1,2,3,4,5")')
+            .setName(tr('Add acts'))
+            .setDesc(tr('Enter act numbers (e.g. "1,2,3,4,5")'))
             .addText(text => {
                 text.setPlaceholder('1,2,3,4,5');
                 text.inputEl.addClass('structure-input');
             })
             .addButton(btn => {
-                btn.setButtonText('Add').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add')).setCta().onClick(async () => {
                     const input = addActRow.querySelector('.structure-input') as HTMLInputElement;
                     if (!input?.value) return;
                     const nums = input.value.split(',')
                         .map(s => parseInt(s.trim()))
                         .filter(n => !isNaN(n) && n > 0);
                     if (nums.length === 0) {
-                        new Notice('Enter valid act numbers (e.g. 1,2,3)');
+                        new Notice(tr('Enter valid act numbers (e.g. 1,2,3)'));
                         return;
                     }
                     await this.sceneManager.addActs(nums);
                     input.value = '';
                     renderActsList();
-                    new Notice(`Added ${nums.length} act(s)`);
+                    new Notice(tr('Added {count} act(s)', { count: nums.length }));
                 });
             });
 
         // ── Chapters section ──
-        const chaptersSection = createSection('Chapters', 'chapters', true);
+        const chaptersSection = createSection(tr('Chapters'), 'chapters', true);
         chaptersSection.createEl('p', {
             cls: 'setting-item-description',
-            text: 'Define chapters. Empty chapters appear when grouping by chapter.'
+            text: tr('Define chapters. Empty chapters appear when grouping by chapter.')
         });
 
         const chaptersList = chaptersSection.createDiv('structure-list');
@@ -1612,7 +1615,7 @@ export class TimelineView extends ItemView {
             const chapterLabels = this.sceneManager.getChapterLabels();
             const chapterDescriptions = this.sceneManager.getChapterDescriptions();
             if (chapters.length === 0) {
-                chaptersList.createEl('p', { cls: 'structure-empty', text: 'No chapters defined yet.' });
+                chaptersList.createEl('p', { cls: 'structure-empty', text: tr('No chapters defined yet.') });
             }
             for (const ch of chapters) {
                 const count = scenesPerChapter.get(ch) || 0;
@@ -1620,14 +1623,14 @@ export class TimelineView extends ItemView {
                 const desc = chapterDescriptions[ch] || '';
                 const wrapper = chaptersList.createDiv('structure-item-wrapper');
                 const row = wrapper.createDiv('structure-row');
-                const labelText = label ? `Chapter ${ch} — ${label}` : `Chapter ${ch}`;
+                const labelText = label ? tr('Chapter {ch} — {label}', { ch, label }) : tr('Chapter {ch}', { ch });
                 row.createSpan({ cls: 'structure-label', text: labelText });
-                row.createSpan({ cls: 'structure-count', text: `${count} scene${count !== 1 ? 's' : ''}` });
+                row.createSpan({ cls: 'structure-count', text: tr('{count} scene{s}', { count, s: count !== 1 ? 's' : '' }) });
 
                 // Edit label button
                 const editBtn = row.createEl('button', {
                     cls: 'clickable-icon structure-edit',
-                    attr: { 'aria-label': `Edit label for Chapter ${ch}` }
+                    attr: { 'aria-label': tr('Edit label for Chapter {ch}', { ch }) }
                 });
                 editBtn.textContent = '✎';
                 editBtn.addEventListener('click', () => {
@@ -1638,7 +1641,7 @@ export class TimelineView extends ItemView {
                     applyStaticStyleClasses(labelSpan, [{ property: "display", className: "sl-generated-style-display-none" }]);
                     const editInput = row.createEl('input', { type: 'text', cls: 'structure-label-input' });
                     editInput.value = label || '';
-                    editInput.placeholder = 'E.g. The journey begins???';
+                    editInput.placeholder = tr('E.g. The journey begins???');
                     row.insertBefore(editInput, labelSpan.nextSibling);
                     editInput.focus();
                     const commitEdit = () => runAsyncCallback(async () => {
@@ -1654,7 +1657,7 @@ export class TimelineView extends ItemView {
 
                 const removeBtn = row.createEl('button', {
                     cls: 'clickable-icon structure-remove',
-                    attr: { 'aria-label': `Remove Chapter ${ch}` }
+                    attr: { 'aria-label': tr('Remove Chapter {ch}', { ch }) }
                 });
                 removeBtn.textContent = '×';
                 removeBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -1666,7 +1669,7 @@ export class TimelineView extends ItemView {
                 // Description textarea
                 const descArea = wrapper.createEl('textarea', {
                     cls: 'structure-description',
-                    attr: { placeholder: 'Description / notes for this chapter…', rows: '2' }
+                    attr: { placeholder: tr('Description / notes for this chapter…'), rows: '2' }
                 });
                 descArea.value = desc;
                 let descCommitTimer: number | null = null;
@@ -1691,14 +1694,14 @@ export class TimelineView extends ItemView {
         const addChapterRow = chaptersSection.createDiv('structure-add-row');
         let createScenesForChapters = false;
         new Setting(addChapterRow)
-            .setName('Add chapters')
-            .setDesc('Enter chapter numbers (e.g. "1-10" or "1,2,3")')
+            .setName(tr('Add chapters'))
+            .setDesc(tr('Enter chapter numbers (e.g. "1-10" or "1,2,3")'))
             .addText(text => {
                 text.setPlaceholder('1-10');
                 text.inputEl.addClass('structure-input');
             })
             .addButton(btn => {
-                btn.setButtonText('Add').setCta().onClick(async () => {
+                btn.setButtonText(tr('Add')).setCta().onClick(async () => {
                     const input = addChapterRow.querySelector('.structure-input') as HTMLInputElement;
                     if (!input?.value) return;
                     let nums: number[] = [];
@@ -1714,7 +1717,7 @@ export class TimelineView extends ItemView {
                             .filter(n => !isNaN(n) && n > 0);
                     }
                     if (nums.length === 0) {
-                        new Notice('Enter valid chapter numbers (e.g. 1-10 or 1,2,3)');
+                        new Notice(tr('Enter valid chapter numbers (e.g. 1-10 or 1,2,3)'));
                         return;
                     }
                     await this.sceneManager.addChapters(nums);
@@ -1724,7 +1727,7 @@ export class TimelineView extends ItemView {
                         const chapterLabels = this.sceneManager.getChapterLabels();
                         for (const ch of nums) {
                             const label = chapterLabels[ch];
-                            const title = label ? `Chapter ${ch} — ${label}` : `Chapter ${ch}`;
+                            const title = label ? tr('Chapter {ch} — {label}', { ch, label }) : tr('Chapter {ch}', { ch });
                             await this.sceneManager.createScene({
                                 title,
                                 chapter: ch,
@@ -1737,15 +1740,15 @@ export class TimelineView extends ItemView {
                     input.value = '';
                     renderChaptersList();
                     const msg = createScenesForChapters
-                        ? `Added ${nums.length} chapter(s) with empty scenes — visible in all views.`
-                        : `Added ${nums.length} chapter(s). Switch to Board view → Kanban → Group by Chapter to see them.`;
+                        ? tr('Added {count} chapter(s) with empty scenes — visible in all views.', { count: nums.length })
+                        : tr('Added {count} chapter(s). Switch to Board view → Kanban → Group by Chapter to see them.', { count: nums.length });
                     new Notice(msg);
                 });
             });
 
         new Setting(addChapterRow)
-            .setName('Create an empty scene per chapter')
-            .setDesc('Makes new chapters immediately visible in all views.')
+            .setName(tr('Create an empty scene per chapter'))
+            .setDesc(tr('Makes new chapters immediately visible in all views.'))
             .addToggle(toggle => {
                 toggle.setValue(false);
                 toggle.onChange(v => { createScenesForChapters = v; });
@@ -1753,7 +1756,7 @@ export class TimelineView extends ItemView {
 
         // Close button
         const closeRow = contentEl.createDiv('structure-close-row');
-        const closeBtn = closeRow.createEl('button', { text: 'Done', cls: 'mod-cta' });
+        const closeBtn = closeRow.createEl('button', { text: tr('Done'), cls: 'mod-cta' });
         closeBtn.addEventListener('click', () => {
             modal.close();
             this.refresh();
@@ -1767,7 +1770,7 @@ export class TimelineView extends ItemView {
      */
     private openTimeEditModal(scene: Scene): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Time & Order — ${scene.title || 'Untitled'}`);
+        modal.titleEl.setText(tr('Time & Order — {title}', { title: scene.title || tr('Untitled') }));
 
         let storyDate = scene.storyDate || '';
         let storyTime = scene.storyTime || '';
@@ -1778,38 +1781,38 @@ export class TimelineView extends ItemView {
 
         // Date field (free text: "2026-02-17", "Day 1", "Monday", etc.)
         new Setting(modal.contentEl)
-            .setName('Date / day')
-            .setDesc('E.g. 2026-02-17, day 1, monday, chapter 3???')
+            .setName(tr('Date / day'))
+            .setDesc(tr('E.g. 2026-02-17, day 1, monday, chapter 3???'))
             .addText((text: TextComponent) => {
                 text.setValue(storyDate)
-                    .setPlaceholder('E.g. Day 1')
+                    .setPlaceholder(tr('E.g. Day 1'))
                     .onChange((v: string) => (storyDate = v));
             });
 
         // Time field
         new Setting(modal.contentEl)
-            .setName('Time')
-            .setDesc('E.g. 14:00, morning, evening, night…')
+            .setName(tr('Time'))
+            .setDesc(tr('E.g. 14:00, morning, evening, night…'))
             .addText((text: TextComponent) => {
                 text.setValue(storyTime)
-                    .setPlaceholder('E.g. Evening')
+                    .setPlaceholder(tr('E.g. Evening'))
                     .onChange((v: string) => (storyTime = v));
             });
 
         // Legacy timeline field
         new Setting(modal.contentEl)
-            .setName('Timeline note')
-            .setDesc('Free-form note about when this happens in the story')
+            .setName(tr('Timeline note'))
+            .setDesc(tr('Free-form note about when this happens in the story'))
             .addText((text: TextComponent) => {
                 text.setValue(timeline)
-                    .setPlaceholder('E.g. After the party')
+                    .setPlaceholder(tr('E.g. After the party'))
                     .onChange((v: string) => (timeline = v));
             });
 
         // Chronological order field
         new Setting(modal.contentEl)
-            .setName('Chronological order')
-            .setDesc('The order this event happens in story time (for non-linear narratives)')
+            .setName(tr('Chronological order'))
+            .setDesc(tr('The order this event happens in story time (for non-linear narratives)'))
             .addText((text: TextComponent) => {
                 text.setValue(chronoOrder)
                     .setPlaceholder('E.g. 5')
@@ -1821,11 +1824,11 @@ export class TimelineView extends ItemView {
         // ── Timeline Mode dropdown ──
         const modeSection = modal.contentEl.createDiv('time-edit-mode-section');
         new Setting(modeSection)
-            .setName('Timeline mode')
-            .setDesc('How the plugin handles this scene\'s temporal position')
+            .setName(tr('Timeline mode'))
+            .setDesc(tr('How the plugin handles this scene\'s temporal position'))
             .addDropdown((dd: DropdownComponent) => {
                 for (const m of TIMELINE_MODES) {
-                    dd.addOption(m, TIMELINE_MODE_LABELS[m]);
+                    dd.addOption(m, tr(TIMELINE_MODE_LABELS[m]));
                 }
                 dd.setValue(timelineMode);
                 dd.onChange((v: string) => {
@@ -1837,8 +1840,8 @@ export class TimelineView extends ItemView {
 
         // ── Timeline Strand field (only for parallel/frame) ──
         const strandSetting = new Setting(modeSection)
-            .setName('Timeline strand')
-            .setDesc('Name for this timeline strand (e.g. "1943", "outer frame", "sarah\'s past")')
+            .setName(tr('Timeline strand'))
+            .setDesc(tr('Name for this timeline strand (e.g. "1943", "outer frame", "sarah\'s past")'))
             .addText((text: TextComponent) => {
                 text.setValue(timelineStrand)
                     .setPlaceholder('E.g. 1943')
@@ -1849,7 +1852,7 @@ export class TimelineView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton((btn: ButtonComponent) => {
-                btn.setButtonText('Save').setCta().onClick(async () => {
+                btn.setButtonText(tr('Save')).setCta().onClick(async () => {
                     const updates: Partial<Scene> = {};
                     updates.storyDate = storyDate.trim() || undefined;
                     updates.storyTime = storyTime.trim() || undefined;
@@ -1880,7 +1883,7 @@ export class TimelineView extends ItemView {
             if (scene) scenes.push(scene);
         }
         if (scenes.length < 2) {
-            new Notice('Select at least two scenes (ctrl/Cmd-click) to shift dates.');
+            new Notice(tr('Select at least two scenes (ctrl/Cmd-click) to shift dates.'));
             return;
         }
         const modal = new ShiftDatesModal(this.app, this.sceneManager, scenes);
@@ -1903,7 +1906,7 @@ export class TimelineView extends ItemView {
             const leaf = this.app.workspace.getLeaf('tab');
             await leaf.openFile(file, { state: { mode: 'source', source: false } });
         } else {
-            new Notice(`Could not find file: ${scene.filePath}`);
+            new Notice(tr('Could not find file: {filePath}', { filePath: scene.filePath }));
         }
     }
 

@@ -9,6 +9,7 @@ import { parseSceneLocations } from '../services/MetadataParser';
 import { ColorCodingMode, Scene, SceneStatus, TIMELINE_MODE_ICONS, TIMELINE_MODE_LABELS, formatSceneLength, getStatusOrder, resolveStatusCfg } from '../models/Scene';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses, removeInlineStyleProperty } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Renders a single scene card element
@@ -42,7 +43,7 @@ export class SceneCardComponent {
         });
         if (scene.inactive) {
             card.addClass('scene-card-inactive');
-            card.setAttribute('aria-label', `${scene.title || 'Untitled'} inactive scene`);
+            card.setAttribute('aria-label', tr('{title} inactive scene', { title: scene.title || tr('Untitled') }));
         }
 
         // Corkboard notes get sticky-note styling instead of the scene look
@@ -84,7 +85,7 @@ export class SceneCardComponent {
             text: displayTitle
         });
         if (scene.inactive) {
-            titleEl.createSpan({ cls: 'scene-card-inactive-badge', text: 'Inactive' });
+            titleEl.createSpan({ cls: 'scene-card-inactive-badge', text: tr('Inactive') });
         }
 
         // Subtitle (optional, shown below title)
@@ -119,7 +120,7 @@ export class SceneCardComponent {
             const modeBadge = card.createDiv({ cls: `scene-card-timeline-mode timeline-mode-${cardTlMode}` });
             const modeIcon = modeBadge.createSpan();
             obsidian.setIcon(modeIcon, TIMELINE_MODE_ICONS[cardTlMode] || 'clock');
-            modeBadge.createSpan({ text: ` ${TIMELINE_MODE_LABELS[cardTlMode]}` });
+            modeBadge.createSpan({ text: ` ${tr(TIMELINE_MODE_LABELS[cardTlMode])}` });
             if (scene.timeline_strand) {
                 modeBadge.createSpan({ cls: 'scene-card-strand', text: ` · ${scene.timeline_strand}` });
             }
@@ -130,7 +131,7 @@ export class SceneCardComponent {
             const arcBadge = card.createDiv({ cls: 'scene-card-arc-point-badge' });
             const arcIcon = arcBadge.createSpan();
             obsidian.setIcon(arcIcon, 'diamond');
-            arcBadge.createSpan({ text: ' Arc point' });
+            arcBadge.createSpan({ text: tr(' Arc point') });
         }
 
         if (!options?.compact) {
@@ -163,7 +164,7 @@ export class SceneCardComponent {
                 if (povName) {
                     charList.createSpan({
                         cls: 'scene-card-char-tag',
-                        text: `POV: ${povName}`,
+                        text: tr('POV: {povName}', { povName }),
                     });
                     renderedCount += 1;
                 }
@@ -201,7 +202,7 @@ export class SceneCardComponent {
                     const badgeIcon = badge.createSpan();
                     obsidian.setIcon(badgeIcon, 'scan-search');
                     badge.createSpan({ text: String(novelCount) });
-                    badge.setAttribute('title', `${novelCount} link${novelCount > 1 ? 's' : ''} detected in text`);
+                    badge.setAttribute('title', tr('{novelCount} link{s} detected in text', { novelCount, s: novelCount > 1 ? 's' : '' }));
                 }
             }
 
@@ -394,11 +395,11 @@ export class SceneCardComponent {
                 }
             }
 
-            return 'Note';
+            return tr('Note');
         }
 
         const title = (scene.title || '').trim();
-        return title || 'Untitled';
+        return title || tr('Untitled');
     }
 
     /**
@@ -547,7 +548,7 @@ export class SceneCardComponent {
      */
     static openColorPicker(app: App, scene: Scene, sceneManager: SceneManager, onDone: () => void): void {
         const modal = new Modal(app);
-        modal.titleEl.setText('Scene color');
+        modal.titleEl.setText(tr('Scene color'));
         const colorInput = modal.contentEl.createEl('input', {
             type: 'color',
         });
@@ -557,7 +558,7 @@ export class SceneCardComponent {
         const btnRow = modal.contentEl.createDiv();
         applyStaticStyleClasses(btnRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "gap", className: "sl-generated-style-gap-8px" }, { property: "margin-top", className: "sl-generated-style-margin-top-12px" }]);
 
-        const saveBtn = btnRow.createEl('button', { text: 'Save', cls: 'mod-cta' });
+        const saveBtn = btnRow.createEl('button', { text: tr('Save'), cls: 'mod-cta' });
         saveBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             await sceneManager.updateScene(scene.filePath, { color: colorInput.value } as Partial<Scene>);
             modal.close();
@@ -565,7 +566,7 @@ export class SceneCardComponent {
         }));
 
         if (scene.color) {
-            const clearBtn = btnRow.createEl('button', { text: 'Clear color' });
+            const clearBtn = btnRow.createEl('button', { text: tr('Clear color') });
             clearBtn.addEventListener('click',  () => runAsyncCallback(async () => {
                 await sceneManager.updateScene(scene.filePath, { color: undefined } as Partial<Scene>);
                 modal.close();

@@ -7,6 +7,7 @@ import { renderAutocompleteInput, renderTagPillInput } from './InlineSuggest';
 import { parseSceneLocations } from '../services/MetadataParser';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr, trCapitalized } from '../i18n';
 
 /**
  * Lightweight "Info" side panel — a planning-focused mini Inspector.
@@ -118,7 +119,7 @@ export class InfoPanelComponent {
             this.container.addClass('sl-info-panel-mode-synopsis');
             // Title kept small for context
             const titleEl = this.container.createDiv('sl-info-title');
-            titleEl.setText(scene.title || 'Untitled');
+            titleEl.setText(scene.title || tr('Untitled'));
             this.renderSynopsis(scene);
             return;
         }
@@ -126,14 +127,14 @@ export class InfoPanelComponent {
         if (this.mode === 'notes') {
             this.container.addClass('sl-info-panel-mode-notes');
             const titleEl = this.container.createDiv('sl-info-title');
-            titleEl.setText(scene.title || 'Untitled');
+            titleEl.setText(scene.title || tr('Untitled'));
             this.renderNotes(scene);
             return;
         }
 
         // Title
         const titleEl = this.container.createDiv('sl-info-title');
-        titleEl.setText(scene.title || 'Untitled');
+        titleEl.setText(scene.title || tr('Untitled'));
 
         // ── Status ──
         this.renderStatusRow(scene);
@@ -150,7 +151,7 @@ export class InfoPanelComponent {
 
     private renderStatusRow(scene: Scene): void {
         const row = this.container.createDiv('sl-info-row');
-        row.createSpan({ cls: 'sl-info-label', text: 'Status' });
+        row.createSpan({ cls: 'sl-info-label', text: tr('Status') });
 
         const dropdown = row.createDiv('sl-info-status-dropdown');
         const currentStatus = scene.status || 'idea';
@@ -199,7 +200,7 @@ export class InfoPanelComponent {
 
     private renderPovRow(scene: Scene): void {
         const row = this.container.createDiv('sl-info-row');
-        row.createSpan({ cls: 'sl-info-label', text: 'POV' });
+        row.createSpan({ cls: 'sl-info-label', text: tr('POV') });
         const field = row.createDiv('sl-info-field');
         renderAutocompleteInput({
             container: field,
@@ -209,13 +210,13 @@ export class InfoPanelComponent {
                 await this.sceneManager.updateScene(scene.filePath, { pov: val });
                 scene.pov = val;
             }),
-            placeholder: 'Search characters…',
+            placeholder: tr('Search characters…'),
         });
     }
 
     private renderLocationRow(scene: Scene): void {
         const row = this.container.createDiv('sl-info-row');
-        row.createSpan({ cls: 'sl-info-label', text: 'Location' });
+        row.createSpan({ cls: 'sl-info-label', text: tr('Location') });
         const field = row.createDiv('sl-info-field');
         renderTagPillInput({
             container: field,
@@ -226,14 +227,14 @@ export class InfoPanelComponent {
                 await this.sceneManager.updateScene(scene.filePath, { location: value || undefined });
                 scene.location = value || undefined;
             }),
-            placeholder: 'Search locations…',
+            placeholder: tr('Search locations…'),
         });
     }
 
     private renderWordCountRow(scene: Scene): void {
         const row = this.container.createDiv('sl-info-row');
         const useChars = this.plugin.settings.countUnit === 'chars';
-        row.createSpan({ cls: 'sl-info-label', text: useChars ? 'Characters' : 'Words' });
+        row.createSpan({ cls: 'sl-info-label', text: useChars ? trCapitalized('characters') : tr('Words') });
         const value = row.createSpan({ cls: 'sl-info-value' });
         const current = useChars ? scene.charcount ?? 0 : scene.wordcount ?? 0;
         const target = useChars ? scene.target_charcount : scene.target_wordcount;
@@ -242,11 +243,11 @@ export class InfoPanelComponent {
 
     private renderSynopsis(scene: Scene): void {
         const section = this.container.createDiv('sl-info-section');
-        section.createDiv({ cls: 'sl-info-section-label', text: 'Synopsis' });
+        section.createDiv({ cls: 'sl-info-section-label', text: tr('Synopsis') });
 
         const textarea = section.createEl('textarea', {
             cls: 'sl-info-synopsis-textarea',
-            attr: { placeholder: 'Brief scene synopsis…' },
+            attr: { placeholder: tr('Brief scene synopsis…') },
         });
         textarea.value = scene.synopsis || '';
         textarea.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -258,7 +259,7 @@ export class InfoPanelComponent {
 
     private renderNotes(scene: Scene): void {
         const section = this.container.createDiv('sl-info-section');
-        section.createDiv({ cls: 'sl-info-section-label', text: 'Notes' });
+        section.createDiv({ cls: 'sl-info-section-label', text: tr('Notes') });
         const notesContainer = section.createDiv('sl-info-notes-container sl-info-notes-editor-host');
         void this.mountNotesEditor(notesContainer, scene);
     }
@@ -277,7 +278,7 @@ export class InfoPanelComponent {
         if (!(file instanceof obsidian.TFile)) {
             // No notes file yet — show a clickable placeholder that creates
             // the file on first input instead of eagerly on render.
-            const placeholder = container.createDiv({ cls: 'sl-info-notes-placeholder', text: 'Click to add notes…' });
+            const placeholder = container.createDiv({ cls: 'sl-info-notes-placeholder', text: tr('Click to add notes…') });
             placeholder.addEventListener('click', () => {
                 void this.sceneManager.getOrCreateSceneNotesFile(scene).then((path) => {
                     this.notesPath = path;
@@ -394,7 +395,7 @@ export class InfoPanelComponent {
         if (!scene.notes) {
             // Empty state — show a clickable placeholder that opens the editor
             const placeholder = container.createDiv('sl-info-notes-live is-empty');
-            placeholder.createDiv({ cls: 'sl-info-notes-placeholder', text: 'Click to add notes…' });
+            placeholder.createDiv({ cls: 'sl-info-notes-placeholder', text: tr('Click to add notes…') });
             placeholder.addEventListener('click', () => {
                 this.renderNotesEditor(container, scene);
             });
@@ -458,7 +459,7 @@ export class InfoPanelComponent {
 
         const textarea = editorEl.createEl('textarea', {
             cls: 'sl-info-notes-textarea',
-            attr: { placeholder: 'Write notes in Markdown — use - [ ] for checkboxes, **bold**, [[wikilinks]]' },
+            attr: { placeholder: tr('Write notes in Markdown — use - [ ] for checkboxes, **bold**, [[wikilinks]]') },
         });
         textarea.value = scene.notes || '';
 

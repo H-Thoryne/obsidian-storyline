@@ -3,6 +3,7 @@ import type SceneCardsPlugin from '../main';
 import type { EntityReference } from '../services/LinkScanner';
 import { hydrateUniversalFieldsFromTopLevel, mirrorUniversalFieldsToTopLevel } from '../services/FieldTemplateService';
 import { CUSTOM_SECTION_KEY_SEP, normalizeField, type CustomSection } from './CustomSectionsRenderer';
+import { tr } from '../i18n';
 
 type EntityKind = 'character' | 'location' | 'codex';
 type FieldKind = 'universal' | 'custom';
@@ -42,20 +43,20 @@ function getRelationSources(plugin: SceneCardsPlugin): RelationSource[] {
     const sources: RelationSource[] = [
         ...plugin.characterManager.getAllCharacters().map(character => ({
             name: character.name, filePath: character.filePath, kind: 'character' as const,
-            categoryId: 'character', categoryLabel: 'Character',
+            categoryId: 'character', categoryLabel: tr('Character'),
         })),
         ...plugin.locationManager.getAllLocations().map(location => ({
             name: location.name, filePath: location.filePath, kind: 'location' as const,
-            categoryId: 'location', categoryLabel: 'Location',
+            categoryId: 'location', categoryLabel: tr('Location'),
         })),
         ...plugin.locationManager.getAllWorlds().map(world => ({
             name: world.name, filePath: world.filePath, kind: 'location' as const,
-            categoryId: 'location', categoryLabel: 'World',
+            categoryId: 'location', categoryLabel: tr('World'),
         })),
         ...plugin.codexManager.getAllEntries().map(entry => ({
             name: entry.name, filePath: entry.filePath, kind: 'codex' as const,
             categoryId: entry.type,
-            categoryLabel: plugin.codexManager.getCategoryDef(entry.type)?.label ?? entry.type,
+            categoryLabel: tr(plugin.codexManager.getCategoryDef(entry.type)?.label ?? entry.type),
         })),
     ];
     const uniqueSources = new Map<string, RelationSource>();
@@ -184,14 +185,14 @@ function openAddRelationModal(options: EntityReferencesPanelOptions): void {
         .map(source => ({ source, fields: getRelationFields(plugin, source, entityPath) }))
         .filter(candidate => candidate.fields.length > 0);
     if (candidates.length === 0) {
-        new Notice('No linked fields can target this entry.');
+        new Notice(tr('No linked fields can target this entry.'));
         return;
     }
     const modal = new Modal(plugin.app);
-    modal.titleEl.setText('Add linked relationship');
+    modal.titleEl.setText(tr('Add linked relationship'));
     modal.contentEl.createEl('p', {
         cls: 'setting-item-description',
-        text: `Choose an entity and field that should link to "${entityName}".`,
+        text: tr('Choose an entity and field that should link to "{entityName}".', { entityName }),
     });
     const sourceSelect = modal.contentEl.createEl('select', { cls: 'codex-relation-modal-select' });
     for (const candidate of candidates) {
@@ -205,26 +206,26 @@ function openAddRelationModal(options: EntityReferencesPanelOptions): void {
         fieldSelect.empty();
         const candidate = candidates.find(item => item.source.filePath === sourceSelect.value);
         for (const field of candidate?.fields ?? []) {
-            fieldSelect.createEl('option', { text: `${field.label} (${field.type})`, value: `${field.kind}:${field.key}` });
+            fieldSelect.createEl('option', { text: `${field.label} (${tr(field.type)})`, value: `${field.kind}:${field.key}` });
         }
     };
     sourceSelect.addEventListener('change', renderFields);
     renderFields();
     new Setting(modal.contentEl)
-        .addButton(button => button.setButtonText('Add link').setCta().onClick(async () => {
+        .addButton(button => button.setButtonText(tr('Add link')).setCta().onClick(async () => {
             const candidate = candidates.find(item => item.source.filePath === sourceSelect.value);
             const field = candidate?.fields.find(item => `${item.kind}:${item.key}` === fieldSelect.value);
             if (!candidate || !field) return;
             const changed = await updateRelation(plugin, candidate.source.filePath, entityPath, field, true);
             if (!changed) {
-                new Notice('That relationship already exists.');
+                new Notice(tr('That relationship already exists.'));
                 return;
             }
             modal.close();
             await plugin.reloadEntities();
             options.onRefresh();
         }))
-        .addButton(button => button.setButtonText('Cancel').onClick(() => modal.close()));
+        .addButton(button => button.setButtonText(tr('Cancel')).onClick(() => modal.close()));
     modal.open();
 }
 
@@ -233,16 +234,16 @@ export function renderEntityReferencesPanel(options: EntityReferencesPanelOption
     const references = plugin.linkScanner.buildEntityPathIndex().get(normalizePath(entityPath)) ?? [];
     const section = container.createDiv(panelClass);
     const header = section.createDiv('codex-references-header');
-    header.createEl('h3', { text: 'Referenced by' });
+    header.createEl('h3', { text: tr('Referenced by') });
     const addButton = header.createEl('button', {
         cls: 'codex-reference-add-btn clickable-icon',
-        attr: { 'aria-label': 'Add linked relationship', title: 'Add linked relationship' },
+        attr: { 'aria-label': tr('Add linked relationship'), title: tr('Add linked relationship') },
     });
     setIcon(addButton, 'link-2');
     addButton.addEventListener('click', () => openAddRelationModal(options));
 
     if (references.length === 0) {
-        section.createEl('p', { cls: 'codex-references-empty', text: 'No linked entities yet.' });
+        section.createEl('p', { cls: 'codex-references-empty', text: tr('No linked entities yet.') });
         return;
     }
     const groups: Record<string, EntityReference[]> = {};
@@ -255,7 +256,7 @@ export function renderEntityReferencesPanel(options: EntityReferencesPanelOption
     }
     for (const [groupLabel, groupReferences] of Object.entries(groups)) {
         const group = section.createDiv('reference-group');
-        group.createEl('h4', { text: groupLabel.charAt(0).toUpperCase() + groupLabel.slice(1) });
+        group.createEl('h4', { text: tr(groupLabel.charAt(0).toUpperCase() + groupLabel.slice(1)) });
         const list = group.createEl('ul', { cls: 'reference-list' });
         for (const reference of groupReferences) {
             const item = list.createEl('li', { cls: 'reference-item' });
@@ -269,7 +270,7 @@ export function renderEntityReferencesPanel(options: EntityReferencesPanelOption
             if (fields.length === 0) continue;
             const removeButton = item.createEl('button', {
                 cls: 'codex-reference-remove-btn clickable-icon',
-                attr: { 'aria-label': `Remove link from ${reference.name}`, title: 'Remove relationship' },
+                attr: { 'aria-label': tr('Remove link from {name}', { name: reference.name }), title: tr('Remove relationship') },
             });
             setIcon(removeButton, 'unlink');
             removeButton.addEventListener('click', () => {

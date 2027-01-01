@@ -1,6 +1,6 @@
  
 import { Scene, SceneFilter, SortConfig, getStatusOrder } from '../models/Scene';
-import { compareActChapter, getActDisplayLabel } from '../utils/actChapter';
+import { compareActChapter, getActKeyLabel } from '../utils/actChapter';
 import { parseSceneLocations } from './MetadataParser';
 
 /**
@@ -105,7 +105,7 @@ export class SceneQueryService {
             let key: string;
             switch (fieldStr) {
                 case 'act':
-                    key = scene.act !== undefined ? getActDisplayLabel(scene.act) : 'No Act';
+                    key = scene.act !== undefined ? getActKeyLabel(scene.act) : 'No Act';
                     break;
                 case 'chapter':
                     key = scene.chapter !== undefined ? `Chapter ${scene.chapter}` : 'No Chapter';
@@ -151,13 +151,13 @@ export class SceneQueryService {
         const groups = this.getScenesGroupedBy(field, filter, sort);
 
         // Add empty groups for defined acts/chapters.
-        // Issue #239 — use getActDisplayLabel for the key so that act 0
+        // Issue #239 — use getActKeyLabel for the key so that act 0
         // ("Prologue") and act 99 ("Epilogue") merge with the column their
         // scenes are grouped under, instead of spawning a parallel
         // "Act 0" / "Act 99" column that never receives scenes.
         if (field === 'act' && definedActs) {
             for (const act of definedActs) {
-                const key = getActDisplayLabel(act);
+                const key = getActKeyLabel(act);
                 if (!groups.has(key)) {
                     groups.set(key, []);
                 }
@@ -306,7 +306,7 @@ export class SceneQueryService {
             }
 
             // Acts
-            const act = scene.act !== undefined ? getActDisplayLabel(scene.act) : 'No Act';
+            const act = scene.act !== undefined ? getActKeyLabel(scene.act) : 'No Act';
             actCounts[act] = (actCounts[act] || 0) + 1;
 
             // POV

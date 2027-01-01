@@ -1,6 +1,7 @@
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { scanCommentFragments } from '../components/CommentsPanel';
+import { tr } from '../i18n';
 
 type CommentClickHandler = (view: EditorView, commentId: string) => void;
 
@@ -21,7 +22,7 @@ class PointCommentWidget extends WidgetType {
     }
 
     toDOM(): HTMLElement {
-        const label = this.author ? `Comment by ${this.author}: ${this.comment}` : `Comment: ${this.comment}`;
+        const label = this.author ? tr('Comment by {author}: {comment}', { author: this.author, comment: this.comment }) : tr('Comment: {comment}', { comment: this.comment });
         const marker = activeDocument.body.createSpan({
             cls: 'sl-comment-marker',
             attr: {

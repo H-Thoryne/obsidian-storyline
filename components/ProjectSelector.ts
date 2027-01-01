@@ -5,6 +5,7 @@ import { pickImage } from './ImagePicker';
 import { attachTooltip } from './Tooltip';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 /**
  * Renders a project selector dropdown into a toolbar container.
@@ -33,7 +34,7 @@ export function renderProjectSelector(
     // Cover image thumbnail — clickable to pick/change
     if (active) {
         const coverEl = wrapper.createDiv({ cls: 'project-selector-cover' });
-        attachTooltip(coverEl, 'Click to set cover image');
+        attachTooltip(coverEl, tr('Click to set cover image'));
         applyStaticStyleClasses(coverEl, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
 
         if (active.coverImage) {
@@ -102,7 +103,7 @@ export function renderProjectSelector(
     // "New project" button
     const newBtn = wrapper.createEl('button', {
         cls: 'clickable-icon project-selector-new',
-        attr: { 'aria-label': 'New StoryLine project', title: 'New project' },
+        attr: { 'aria-label': tr('New StoryLine project'), title: tr('New project') },
     });
     obsidian.setIcon(newBtn, 'plus');
 

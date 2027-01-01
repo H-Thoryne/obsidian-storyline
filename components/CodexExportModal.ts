@@ -1,6 +1,7 @@
 import { Modal, Notice, Setting } from 'obsidian';
 import type SceneCardsPlugin from '../main';
 import { CodexExportService, type CodexExportSelection } from '../services/CodexExportService';
+import { tr } from '../i18n';
 
 export class CodexExportModal extends Modal {
     private plugin: SceneCardsPlugin;
@@ -17,15 +18,15 @@ export class CodexExportModal extends Modal {
         contentEl.empty();
         contentEl.addClass('storyline-export-modal');
         this.modalEl.addClass('mod-storyline-export');
-        contentEl.createEl('h2', { text: 'Export Codex' });
+        contentEl.createEl('h2', { text: tr('Export Codex') });
 
         const project = this.plugin.sceneManager.activeProject;
         if (!project) {
-            contentEl.createEl('p', { text: 'No active project. Open a project first.' });
+            contentEl.createEl('p', { text: tr('No active project. Open a project first.') });
             return;
         }
 
-        contentEl.createEl('p', { text: `Project: ${project.title}`, cls: 'storyline-export-project-name' });
+        contentEl.createEl('p', { text: tr('Project: {title}', { title: project.title }), cls: 'storyline-export-project-name' });
         const selection: CodexExportSelection = {
             characters: true,
             worlds: true,
@@ -34,20 +35,20 @@ export class CodexExportModal extends Modal {
         };
 
         new Setting(contentEl)
-            .setName('Characters')
+            .setName(tr('Characters'))
             .addToggle(toggle => toggle.setValue(selection.characters).onChange(value => { selection.characters = value; }));
         new Setting(contentEl)
-            .setName('Worlds')
+            .setName(tr('Worlds'))
             .addToggle(toggle => toggle.setValue(selection.worlds).onChange(value => { selection.worlds = value; }));
         new Setting(contentEl)
-            .setName('Locations')
+            .setName(tr('Locations'))
             .addToggle(toggle => toggle.setValue(selection.locations).onChange(value => { selection.locations = value; }));
 
         const categories = this.service.getCategoryOptions();
-        if (categories.length) contentEl.createEl('h3', { text: 'Codex categories' });
+        if (categories.length) contentEl.createEl('h3', { text: tr('Codex categories') });
         for (const category of categories) {
             new Setting(contentEl)
-                .setName(category.label)
+                .setName(tr(category.label))
                 .addToggle(toggle => toggle.setValue(true).onChange(value => {
                     selection.codex = value
                         ? Array.from(new Set([...selection.codex, category.id]))
@@ -56,29 +57,29 @@ export class CodexExportModal extends Modal {
         }
 
         const actions = contentEl.createDiv({ cls: 'storyline-export-actions' });
-        const exportButton = actions.createEl('button', { text: 'Export', cls: 'mod-cta' });
+        const exportButton = actions.createEl('button', { text: tr('Export'), cls: 'mod-cta' });
         exportButton.setAttr('type', 'button');
         const runExport = async (): Promise<void> => {
             if (!selection.characters && !selection.worlds && !selection.locations && selection.codex.length === 0) {
-                new Notice('Select at least one Codex group to export.');
+                new Notice(tr('Select at least one Codex group to export.'));
                 return;
             }
             exportButton.disabled = true;
-            exportButton.textContent = 'Exporting…';
+            exportButton.textContent = tr('Exporting…');
             try {
                 await this.service.export(selection);
                 this.close();
             } catch (error) {
-                new Notice(`Codex export failed: ${String(error)}`);
+                new Notice(tr('Codex export failed: {error}', { error: String(error) }));
                 exportButton.disabled = false;
-                exportButton.textContent = 'Export';
+                exportButton.textContent = tr('Export');
             }
         };
         exportButton.addEventListener('click', () => {
             void runExport();
         });
 
-        const cancelButton = actions.createEl('button', { text: 'Cancel' });
+        const cancelButton = actions.createEl('button', { text: tr('Cancel') });
         cancelButton.setAttr('type', 'button');
         cancelButton.addEventListener('click', () => this.close());
     }

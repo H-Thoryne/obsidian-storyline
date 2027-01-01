@@ -6,6 +6,7 @@ import type { StoryLineProject } from '../models/StoryLineProject';
 import type { SeriesBookSummary } from '../services/SeriesManager';
 import type SceneCardsPlugin from '../main';
 import { SceneManager } from '../services/SceneManager';
+import { tr } from '../i18n';
 
 /** Read-only overview of the books and writing progress in the active series. */
 export class SeriesDashboardView extends ItemView {
@@ -25,7 +26,7 @@ export class SeriesDashboardView extends ItemView {
     }
 
     getDisplayText(): string {
-        return this.plugin.seriesManager.getActiveSeriesFolder() ? 'StoryLine - Series' : 'StoryLine - Series Dashboard';
+        return this.plugin.seriesManager.getActiveSeriesFolder() ? tr('StoryLine - Series') : tr('StoryLine - Series Dashboard');
     }
 
     getIcon(): string {
@@ -63,7 +64,7 @@ export class SeriesDashboardView extends ItemView {
         if (!seriesFolder) {
             content.createEl('p', {
                 cls: 'sl-series-dashboard__empty',
-                text: 'The active project is not part of a series.',
+                text: tr('The active project is not part of a series.'),
             });
             return;
         }
@@ -78,17 +79,17 @@ export class SeriesDashboardView extends ItemView {
         const header = content.createDiv('sl-series-dashboard__header');
         header.createEl('h2', { text: metadata.name });
         header.createEl('p', {
-            text: `${books.length} books · ${totalScenes.toLocaleString()} scenes · ${totalWords.toLocaleString()} words`,
+            text: tr('{count} books · {totalScenes} scenes · {totalWords} words', { count: books.length, totalScenes: totalScenes.toLocaleString(), totalWords: totalWords.toLocaleString() }),
         });
 
         const summary = content.createDiv('sl-series-dashboard__summary');
-        this.renderSummaryValue(summary, 'Books', String(books.length));
-        this.renderSummaryValue(summary, 'Scenes', totalScenes.toLocaleString());
-        this.renderSummaryValue(summary, 'Words', totalWords.toLocaleString());
+        this.renderSummaryValue(summary, tr('Books'), String(books.length));
+        this.renderSummaryValue(summary, tr('Scenes'), totalScenes.toLocaleString());
+        this.renderSummaryValue(summary, tr('Words'), totalWords.toLocaleString());
 
         const list = content.createDiv('sl-series-dashboard__books');
         if (books.length === 0) {
-            list.createEl('p', { cls: 'sl-series-dashboard__empty', text: 'No books are listed in this series.' });
+            list.createEl('p', { cls: 'sl-series-dashboard__empty', text: tr('No books are listed in this series.') });
             return;
         }
         for (const [index, book] of books.entries()) this.renderBook(list, book, index);
@@ -104,7 +105,7 @@ export class SeriesDashboardView extends ItemView {
                 cls: 'sl-series-dashboard__cover',
                 attr: {
                     src: this.app.vault.getResourcePath(coverFile),
-                    alt: `${book.project.title} cover`,
+                    alt: tr('{title} cover', { title: book.project.title }),
                     loading: 'lazy',
                 },
             });
@@ -121,7 +122,7 @@ export class SeriesDashboardView extends ItemView {
         const chapterCount = book.chapters.size;
         details.createEl('p', {
             cls: 'sl-series-dashboard__book-structure',
-            text: `${book.scenes.toLocaleString()} scenes · ${actCount} acts · ${chapterCount} chapters`,
+            text: tr('{scenes} scenes · {actCount} acts · {chapterCount} chapters', { scenes: book.scenes.toLocaleString(), actCount, chapterCount }),
         });
         const statuses = Array.from(book.statuses.entries())
             .sort((a, b) => b[1] - a[1])
@@ -132,19 +133,19 @@ export class SeriesDashboardView extends ItemView {
         const goal = book.project.wordGoal ?? this.plugin.settings.projectWordGoal;
         const progress = goal > 0 ? Math.round((book.words / goal) * 100) : 0;
         const progressArea = row.createDiv('sl-series-dashboard__progress');
-        progressArea.createEl('strong', { text: `${book.words.toLocaleString()} words` });
+        progressArea.createEl('strong', { text: tr('{words} words', { words: book.words.toLocaleString() }) });
         progressArea.createSpan({
-            text: `${book.project.wordGoal ? 'Book goal' : 'Default goal'} · ${goal.toLocaleString()}`,
+            text: `${book.project.wordGoal ? tr('Book goal') : tr('Default goal')} · ${goal.toLocaleString()}`,
         });
         const track = progressArea.createDiv('sl-series-dashboard__track');
         const fill = track.createDiv('sl-series-dashboard__fill');
         fill.style.width = `${Math.max(0, Math.min(100, progress))}%`;
-        fill.setAttribute('aria-label', `${progress}% of goal`);
+        fill.setAttribute('aria-label', tr('{progress}% of goal', { progress }));
         progressArea.createSpan({ text: `${progress}%` });
 
         const openButton = row.createEl('button', {
             cls: 'sl-series-dashboard__open',
-            text: 'Open book',
+            text: tr('Open book'),
         });
         openButton.addEventListener('click', () => { void this.openBook(book.project); });
     }

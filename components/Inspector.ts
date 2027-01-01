@@ -17,6 +17,7 @@ import { parseSceneLocations } from '../services/MetadataParser';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
 import { makePlotlineColorResolver } from '../utils/plotlineColor';
+import { tr, trCapitalized } from '../i18n';
 
 /**
  * Scene inspector sidebar component
@@ -146,7 +147,7 @@ export class InspectorComponent {
 
         // Header
         const header = this.container.createDiv('inspector-header');
-        header.createEl('h3', { text: 'Scene details' });
+        header.createEl('h3', { text: tr('Scene details') });
         const closeBtn = header.createEl('button', {
             cls: 'clickable-icon inspector-close',
             text: '×'
@@ -165,7 +166,7 @@ export class InspectorComponent {
         const titleSection = this.container.createDiv('inspector-title-section');
         const titleInput = titleSection.createEl('input', {
             cls: 'inspector-title-input',
-            attr: { type: 'text', placeholder: 'Scene title…' },
+            attr: { type: 'text', placeholder: tr('Scene title…') },
         });
         titleInput.value = scene.title || '';
         applyStaticStyleClasses(titleInput, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "font-size", className: "sl-generated-style-font-size-16px" }, { property: "font-weight", className: "sl-generated-style-font-weight-600" }, { property: "padding", className: "sl-generated-style-padding-4px-8px" }, { property: "border", className: "sl-generated-style-border-1px-solid-var-background-modifier-border" }, { property: "border-radius", className: "sl-generated-style-border-radius-4px" }, { property: "background", className: "sl-generated-style-background-var-background-primary" }, { property: "color", className: "sl-generated-style-color-var-text-normal" }, { property: "box-sizing", className: "sl-generated-style-box-sizing-border-box" }]);
@@ -181,7 +182,7 @@ export class InspectorComponent {
                 // Cascade rename: update setup_scenes / payoff_scenes in other scenes
                 const updated = await this.plugin.cascadeRename.cascadeSceneTitleRename(oldTitle, val);
                 if (updated > 0) {
-                    new Notice(`Updated ${updated} setup/payoff link${updated !== 1 ? 's' : ''}`);
+                    new Notice(tr('Updated {updated} setup/payoff link{s}', { updated, s: updated !== 1 ? 's' : '' }));
                 }
             }
         }));
@@ -189,7 +190,7 @@ export class InspectorComponent {
         // ── Subtitle (optional) ──
         const subtitleInput = titleSection.createEl('input', {
             cls: 'inspector-subtitle-input',
-            attr: { type: 'text', placeholder: 'Subtitle (optional)…' },
+            attr: { type: 'text', placeholder: tr('Subtitle (optional)…') },
         });
         subtitleInput.value = scene.subtitle || '';
         styleInput(subtitleInput);
@@ -206,7 +207,7 @@ export class InspectorComponent {
 
         // Act
         const actGroup = acRow.createDiv();
-        actGroup.createSpan({ cls: 'inspector-label', text: 'Act' });
+        actGroup.createSpan({ cls: 'inspector-label', text: tr('Act') });
         // Use a free-text input (not a dropdown) so users can name acts
         // however they like — "1", "1.1", "Prologue", etc.  parseActChapterInput
         // keeps integers as numbers and anything else as a trimmed string.
@@ -220,7 +221,7 @@ export class InspectorComponent {
             // the folder name itself, but the user should know the on-disk
             // name will differ from what they typed.
             if (typeof val === 'string' && actChapterHasIllegalPathChars(val)) {
-                new Notice(`Act name contains characters that aren't allowed in folder names; they'll be replaced with "-".`);
+                new Notice(tr('Act name contains characters that aren\'t allowed in folder names; they\'ll be replaced with "-".'));
             }
             await this.sceneManager.updateScene(scene.filePath, { act: val });
             scene.act = val;
@@ -233,7 +234,7 @@ export class InspectorComponent {
         const actQuickRow = actGroup.createDiv('sl-inspector-act-quick');
         const prologueBtn = actQuickRow.createEl('button', {
             cls: `sl-inspector-act-quick-btn ${isPrologueAct(scene.act) ? 'is-active' : ''}`,
-            text: 'Prologue',
+            text: tr('Prologue'),
         });
         prologueBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const newVal = isPrologueAct(scene.act) ? undefined : PROLOGUE_ACT;
@@ -245,7 +246,7 @@ export class InspectorComponent {
         }));
         const epilogueBtn = actQuickRow.createEl('button', {
             cls: `sl-inspector-act-quick-btn ${isEpilogueAct(scene.act) ? 'is-active' : ''}`,
-            text: 'Epilogue',
+            text: tr('Epilogue'),
         });
         epilogueBtn.addEventListener('click',  () => runAsyncCallback(async () => {
             const newVal = isEpilogueAct(scene.act) ? undefined : EPILOGUE_ACT;
@@ -258,14 +259,14 @@ export class InspectorComponent {
 
         // Chapter
         const chGroup = acRow.createDiv();
-        chGroup.createSpan({ cls: 'inspector-label', text: 'Chapter' });
+        chGroup.createSpan({ cls: 'inspector-label', text: tr('Chapter') });
         const chInput = chGroup.createEl('input', { attr: { type: 'text', placeholder: '#' } });
         styleInput(chInput);
         chInput.value = scene.chapter !== undefined ? String(scene.chapter) : '';
         chInput.addEventListener('change',  () => runAsyncCallback(async () => {
             const val = parseActChapterInput(chInput.value);
             if (typeof val === 'string' && actChapterHasIllegalPathChars(val)) {
-                new Notice(`Chapter name contains characters that aren't allowed in folder names; they'll be replaced with "-".`);
+                new Notice(tr('Chapter name contains characters that aren\'t allowed in folder names; they\'ll be replaced with "-".'));
             }
             await this.sceneManager.updateScene(scene.filePath, { chapter: val });
             scene.chapter = val;
@@ -273,7 +274,7 @@ export class InspectorComponent {
 
         // Sequence
         const seqGroup = acRow.createDiv();
-        seqGroup.createSpan({ cls: 'inspector-label', text: 'Sequence' });
+        seqGroup.createSpan({ cls: 'inspector-label', text: tr('Sequence') });
         const seqInput = seqGroup.createEl('input', { attr: { type: 'number', placeholder: '#' } });
         styleInput(seqInput);
         seqInput.value = scene.sequence !== undefined ? String(scene.sequence) : '';
@@ -285,8 +286,8 @@ export class InspectorComponent {
 
         // ── Chronological Order ──
         const chronoSection = this.container.createDiv('inspector-section');
-        chronoSection.createSpan({ cls: 'inspector-label', text: 'Chronological order: ' });
-        const chronoInput = chronoSection.createEl('input', { attr: { type: 'number', placeholder: 'Same as sequence if blank' } });
+        chronoSection.createSpan({ cls: 'inspector-label', text: tr('Chronological order: ') });
+        const chronoInput = chronoSection.createEl('input', { attr: { type: 'number', placeholder: tr('Same as sequence if blank') } });
         styleInput(chronoInput);
         chronoInput.value = scene.chronologicalOrder !== undefined ? String(scene.chronologicalOrder) : '';
         chronoInput.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -297,7 +298,7 @@ export class InspectorComponent {
 
         // ── Status dropdown (custom with Lucide icons) ──
         const statusSection = this.container.createDiv('inspector-section');
-        statusSection.createSpan({ cls: 'inspector-label', text: 'Status: ' });
+        statusSection.createSpan({ cls: 'inspector-label', text: tr('Status: ') });
         
         const statusDropdown = statusSection.createDiv('inspector-status-dropdown');
         const currentStatus = scene.status || 'idea';
@@ -352,10 +353,10 @@ export class InspectorComponent {
         const inactiveLabel = inactiveSection.createEl('label', { cls: 'inspector-checkbox-row' });
         const inactiveCheckbox = inactiveLabel.createEl('input', { type: 'checkbox' });
         inactiveCheckbox.checked = !!scene.inactive;
-        inactiveLabel.createSpan({ text: 'Inactive scene' });
+        inactiveLabel.createSpan({ text: tr('Inactive scene') });
         inactiveSection.createDiv({
             cls: 'inspector-help-text',
-            text: 'Inactive scenes stay in the project but are hidden from manuscript and exports by default.',
+            text: tr('Inactive scenes stay in the project but are hidden from manuscript and exports by default.'),
         });
         inactiveCheckbox.addEventListener('change',  () => runAsyncCallback(async () => {
             const inactive = inactiveCheckbox.checked;
@@ -366,7 +367,7 @@ export class InspectorComponent {
 
         // ── POV (autocomplete input) ──
         const povSection = this.container.createDiv('inspector-section');
-        povSection.createSpan({ cls: 'inspector-label', text: 'PoV: ' });
+        povSection.createSpan({ cls: 'inspector-label', text: tr('PoV: ') });
         const povContainer = povSection.createDiv('inspector-pov-autocomplete');
         renderAutocompleteInput({
             container: povContainer,
@@ -388,12 +389,12 @@ export class InspectorComponent {
                 await this.sceneManager.updateScene(scene.filePath, { pov: val });
                 scene.pov = val;
             }),
-            placeholder: 'Search characters…',
+            placeholder: tr('Search characters…'),
         });
 
         // ── Characters (autocomplete tag-pill input) ──
         const charSection = this.container.createDiv('inspector-section');
-        charSection.createSpan({ cls: 'inspector-label', text: 'Characters:' });
+        charSection.createSpan({ cls: 'inspector-label', text: tr('Characters:') });
         const charPillContainer = charSection.createDiv('inspector-chip-list');
 
         renderTagPillInput({
@@ -415,14 +416,14 @@ export class InspectorComponent {
                 await this.sceneManager.updateScene(scene.filePath, { characters: values });
                 scene.characters = values;
             }),
-            placeholder: 'Add character…',
+            placeholder: tr('Add character…'),
             highlightValue: scene.pov,
             highlightLabel: '(POV)',
         });
 
         // ── Location (autocomplete input) ──
         const locSection = this.container.createDiv('inspector-section');
-        locSection.createSpan({ cls: 'inspector-label', text: 'Location: ' });
+        locSection.createSpan({ cls: 'inspector-label', text: tr('Location: ') });
         const locContainer = locSection.createDiv('inspector-location-autocomplete');
         renderTagPillInput({
             container: locContainer,
@@ -433,7 +434,7 @@ export class InspectorComponent {
                 await this.sceneManager.updateScene(scene.filePath, { location: value || undefined });
                 scene.location = value || undefined;
             }),
-            placeholder: 'Search locations…',
+            placeholder: tr('Search locations…'),
             getDisplayLabel: this.getLocationDisplayLabel(),
         });
 
@@ -445,11 +446,11 @@ export class InspectorComponent {
         applyStaticStyleClasses(tmRow, [{ property: "display", className: "sl-generated-style-display-grid" }, { property: "grid-template-columns", className: "sl-generated-style-grid-template-columns-1fr-1fr" }, { property: "gap", className: "sl-generated-style-gap-8px" }]);
 
         const tmGroup = tmRow.createDiv();
-        tmGroup.createSpan({ cls: 'inspector-label', text: 'Timeline mode' });
+        tmGroup.createSpan({ cls: 'inspector-label', text: tr('Timeline mode') });
         const tmSelect = tmGroup.createEl('select');
         styleSelect(tmSelect);
         for (const m of TIMELINE_MODES) {
-            const opt = tmSelect.createEl('option', { text: TIMELINE_MODE_LABELS[m], value: m });
+            const opt = tmSelect.createEl('option', { text: tr(TIMELINE_MODE_LABELS[m]), value: m });
             if ((scene.timeline_mode || 'linear') === m) opt.selected = true;
         }
         tmSelect.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -459,8 +460,8 @@ export class InspectorComponent {
         }));
 
         const strandGroup = tmRow.createDiv();
-        strandGroup.createSpan({ cls: 'inspector-label', text: 'Strand' });
-        const strandInput = strandGroup.createEl('input', { attr: { type: 'text', placeholder: 'E.g. "1943", "outer"' } });
+        strandGroup.createSpan({ cls: 'inspector-label', text: tr('Strand') });
+        const strandInput = strandGroup.createEl('input', { attr: { type: 'text', placeholder: tr('E.g. "1943", "outer"') } });
         styleInput(strandInput);
         strandInput.value = scene.timeline_strand || '';
         strandInput.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -480,7 +481,7 @@ export class InspectorComponent {
         arcCheckbox.addClass('inspector-arc-checkbox');
         const arcLabel = arcRow.createEl('label', {
             attr: { for: arcToggleId },
-            text: 'Arc point',
+            text: tr('Arc point'),
         });
         arcLabel.addClass('inspector-arc-label');
         arcCheckbox.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -495,8 +496,8 @@ export class InspectorComponent {
         applyStaticStyleClasses(dtRow, [{ property: "display", className: "sl-generated-style-display-grid" }, { property: "grid-template-columns", className: "sl-generated-style-grid-template-columns-1fr-1fr" }, { property: "gap", className: "sl-generated-style-gap-8px" }]);
 
         const dateGroup = dtRow.createDiv();
-        dateGroup.createSpan({ cls: 'inspector-label', text: 'Story date' });
-        const dateInput = dateGroup.createEl('input', { attr: { type: 'text', placeholder: 'E.g. 2026-02-17, day 3' } });
+        dateGroup.createSpan({ cls: 'inspector-label', text: tr('Story date') });
+        const dateInput = dateGroup.createEl('input', { attr: { type: 'text', placeholder: tr('E.g. 2026-02-17, day 3') } });
         styleInput(dateInput);
         dateInput.value = scene.storyDate || scene.timeline || '';
         dateInput.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -506,8 +507,8 @@ export class InspectorComponent {
         }));
 
         const timeGroup = dtRow.createDiv();
-        timeGroup.createSpan({ cls: 'inspector-label', text: 'Story time' });
-        const timeInput = timeGroup.createEl('input', { attr: { type: 'text', placeholder: 'E.g. Morning, 14:00' } });
+        timeGroup.createSpan({ cls: 'inspector-label', text: tr('Story time') });
+        const timeInput = timeGroup.createEl('input', { attr: { type: 'text', placeholder: tr('E.g. Morning, 14:00') } });
         styleInput(timeInput);
         timeInput.value = scene.storyTime || '';
         timeInput.addEventListener('change',  () => runAsyncCallback(async () => {
@@ -522,13 +523,13 @@ export class InspectorComponent {
 
         const wcGroup = wcRow.createDiv();
         const useChars = this.plugin.settings.countUnit === 'chars';
-        wcGroup.createSpan({ cls: 'inspector-label', text: useChars ? 'Characters' : 'Words' });
+        wcGroup.createSpan({ cls: 'inspector-label', text: useChars ? trCapitalized('characters') : tr('Words') });
         const wcDisplay = wcGroup.createDiv();
         applyStaticStyleClasses(wcDisplay, [{ property: "margin-top", className: "sl-generated-style-margin-top-4px" }, { property: "font-size", className: "sl-generated-style-font-size-13px" }]);
         wcDisplay.textContent = String(useChars ? (scene.charcount || 0) : (scene.wordcount || 0));
 
         const targetGroup = wcRow.createDiv();
-        targetGroup.createSpan({ cls: 'inspector-label', text: 'Target' });
+        targetGroup.createSpan({ cls: 'inspector-label', text: tr('Target') });
         const targetInput = targetGroup.createEl('input', { attr: { type: 'number', placeholder: useChars ? '' : String(this.plugin.settings.defaultTargetWordCount || '') } });
         styleInput(targetInput);
         const currentTarget = useChars ? scene.target_charcount : scene.target_wordcount;
@@ -546,7 +547,7 @@ export class InspectorComponent {
 
         // ── Tags / Plotlines (autocomplete tag-pill input) ──
         const tagSection = this.container.createDiv('inspector-section');
-        tagSection.createSpan({ cls: 'inspector-label', text: 'Plotlines / tags:' });
+        tagSection.createSpan({ cls: 'inspector-label', text: tr('Plotlines / tags:') });
         const tagPillContainer = tagSection.createDiv('inspector-chip-list');
         applyStaticStyleClasses(tagPillContainer, [{ property: "margin-top", className: "sl-generated-style-margin-top-4px" }]);
 
@@ -562,7 +563,7 @@ export class InspectorComponent {
                 await this.sceneManager.updateScene(scene.filePath, { tags: values });
                 scene.tags = values;
             }),
-            placeholder: 'Add plotline…',
+            placeholder: tr('Add plotline…'),
         });
 
         // ── Synopsis (editable) ──
@@ -572,10 +573,10 @@ export class InspectorComponent {
         // v1.10.17.)
         {
             const synSection = this.container.createDiv('inspector-section');
-            synSection.createSpan({ cls: 'inspector-label', text: 'Synopsis:' });
+            synSection.createSpan({ cls: 'inspector-label', text: tr('Synopsis:') });
             const synInput = synSection.createEl('textarea', {
                 cls: 'inspector-synopsis-input',
-                attr: { placeholder: 'One- or two-sentence summary of the scene…', rows: '6' },
+                attr: { placeholder: tr('One- or two-sentence summary of the scene…'), rows: '6' },
             });
             synInput.value = scene.synopsis || '';
             styleInput(synInput);
@@ -591,15 +592,15 @@ export class InspectorComponent {
         {
             const descSection = this.container.createDiv('inspector-section');
             const draftHeader = descSection.createDiv('inspector-draft-header');
-            draftHeader.createSpan({ cls: 'inspector-label', text: 'Scene draft:' });
+            draftHeader.createSpan({ cls: 'inspector-label', text: tr('Scene draft:') });
             const previewToggle = draftHeader.createEl('button', {
                 cls: 'clickable-icon inspector-draft-preview-toggle',
-                attr: { type: 'button', title: 'Preview scene draft', 'aria-label': 'Preview scene draft' },
+                attr: { type: 'button', title: tr('Preview scene draft'), 'aria-label': tr('Preview scene draft') },
             });
             obsidian.setIcon(previewToggle, 'eye');
             const descInput = descSection.createEl('textarea', {
                 cls: 'inspector-description-input',
-                attr: { placeholder: 'Write your scene draft here…', rows: '12' },
+                attr: { placeholder: tr('Write your scene draft here…'), rows: '12' },
             });
             descInput.value = scene.body || '';
             styleInput(descInput);
@@ -614,8 +615,8 @@ export class InspectorComponent {
                     draftPreview.empty();
                     applyStaticStyleClasses(draftPreview, [{ property: "display", className: "sl-generated-style-display-none" }]);
                     applyStaticStyleClasses(descInput, [], { display: '' });
-                    previewToggle.title = 'Preview scene draft';
-                    previewToggle.setAttribute('aria-label', 'Preview scene draft');
+                    previewToggle.title = tr('Preview scene draft');
+                    previewToggle.setAttribute('aria-label', tr('Preview scene draft'));
                     obsidian.setIcon(previewToggle, 'eye');
                     descInput.focus();
                     return;
@@ -623,8 +624,8 @@ export class InspectorComponent {
 
                 applyStaticStyleClasses(descInput, [{ property: "display", className: "sl-generated-style-display-none" }]);
                 applyStaticStyleClasses(draftPreview, [{ property: "display", className: "sl-generated-style-display-block" }]);
-                previewToggle.title = 'Edit scene draft';
-                previewToggle.setAttribute('aria-label', 'Edit scene draft');
+                previewToggle.title = tr('Edit scene draft');
+                previewToggle.setAttribute('aria-label', tr('Edit scene draft'));
                 obsidian.setIcon(previewToggle, 'pencil');
                 void this.renderSceneDraftPreview(draftPreview, descInput.value, scene);
             });
@@ -641,10 +642,10 @@ export class InspectorComponent {
 
         // ── Conflict (editable) ──
         const conflictSection = this.container.createDiv('inspector-section');
-        conflictSection.createSpan({ cls: 'inspector-label', text: 'Conflict:' });
+        conflictSection.createSpan({ cls: 'inspector-label', text: tr('Conflict:') });
         const conflictInput = conflictSection.createEl('textarea', {
             cls: 'inspector-conflict-input',
-            attr: { placeholder: 'What is the main conflict?', rows: '12' },
+            attr: { placeholder: tr('What is the main conflict?'), rows: '12' },
         });
         conflictInput.value = scene.conflict || '';
         styleInput(conflictInput);
@@ -657,10 +658,10 @@ export class InspectorComponent {
 
         // ── Emotion (editable) ──
         const emotionSection = this.container.createDiv('inspector-section');
-        emotionSection.createSpan({ cls: 'inspector-label', text: 'Emotion: ' });
+        emotionSection.createSpan({ cls: 'inspector-label', text: tr('Emotion: ') });
         const emotionInput = emotionSection.createEl('input', {
             cls: 'inspector-emotion-input',
-            attr: { type: 'text', placeholder: 'E.g. Tense, hopeful, melancholic' },
+            attr: { type: 'text', placeholder: tr('E.g. Tense, hopeful, melancholic') },
         });
         emotionInput.value = scene.emotion || '';
         styleInput(emotionInput);
@@ -672,7 +673,7 @@ export class InspectorComponent {
 
         // Intensity slider (always shown, editable)
         const intensitySection = this.container.createDiv('inspector-section inspector-intensity');
-        intensitySection.createSpan({ cls: 'inspector-label', text: 'Intensity: ' });
+        intensitySection.createSpan({ cls: 'inspector-label', text: tr('Intensity: ') });
         const intensityRow = intensitySection.createDiv('inspector-intensity-row');
         const slider = intensityRow.createEl('input', {
             attr: {
@@ -720,12 +721,12 @@ export class InspectorComponent {
 
         const editBtn = actions.createEl('button', {
             cls: 'mod-cta',
-            text: 'Edit scene'
+            text: tr('Edit scene')
         });
         editBtn.addEventListener('click', () => this.onEdit(scene));
 
         const splitBtn = actions.createEl('button', {
-            text: 'Split scene'
+            text: tr('Split scene')
         });
         splitBtn.addEventListener('click', () => {
             new SplitSceneModal(this.plugin, scene, () => {
@@ -737,13 +738,13 @@ export class InspectorComponent {
 
         const deleteBtn = actions.createEl('button', {
             cls: 'mod-warning',
-            text: 'Delete'
+            text: tr('Delete')
         });
         deleteBtn.addEventListener('click', () => {
             openConfirmModal(this.plugin.app, {
-                title: 'Delete Scene',
-                message: `Delete scene "${scene.title || 'Untitled'}"?`,
-                confirmLabel: 'Delete',
+                title: tr('Delete Scene'),
+                message: tr('Delete scene "{title}"?', { title: scene.title || tr('Untitled') }),
+                confirmLabel: tr('Delete'),
                 onConfirm: () => {
                     this.onDelete(scene);
                     this.hide();
@@ -763,11 +764,11 @@ export class InspectorComponent {
 
         const section = this.container.createDiv('inspector-section inspector-universal-fields');
         const header = section.createDiv('inspector-universal-header');
-        header.createSpan({ cls: 'inspector-label', text: 'Custom fields' });
+        header.createSpan({ cls: 'inspector-label', text: tr('Custom fields') });
 
         const addBtn = header.createEl('button', {
             cls: 'inspector-universal-add-btn clickable-icon',
-            attr: { title: 'Add custom field', 'aria-label': 'Add custom field' },
+            attr: { title: tr('Add custom field'), 'aria-label': tr('Add custom field') },
         });
         obsidian.setIcon(addBtn, 'plus');
         addBtn.addEventListener('click', () => {
@@ -818,7 +819,7 @@ export class InspectorComponent {
 
         const editBtn = labelWrap.createEl('button', {
             cls: 'inspector-universal-edit-btn clickable-icon',
-            attr: { title: 'Edit or remove this field', 'aria-label': 'Edit field' },
+            attr: { title: tr('Edit or remove this field'), 'aria-label': tr('Edit field') },
         });
         obsidian.setIcon(editBtn, 'pencil');
         editBtn.addEventListener('click', () => {
@@ -853,7 +854,7 @@ export class InspectorComponent {
             }));
         } else if (tpl.type === 'dropdown') {
             const sel = row.createEl('select', { cls: 'inspector-universal-select' });
-            sel.createEl('option', { text: tpl.placeholder || '— Select —', value: '' });
+            sel.createEl('option', { text: tpl.placeholder || tr('— Select —'), value: '' });
             for (const opt of tpl.options) {
                 const o = sel.createEl('option', { text: opt, value: opt });
                 if (value === opt) o.selected = true;
@@ -890,7 +891,7 @@ export class InspectorComponent {
             const msInput = inputRow.createEl('input', {
                 cls: 'inspector-universal-input',
                 type: 'text',
-                attr: { placeholder: tpl.placeholder || 'Type to add…' },
+                attr: { placeholder: tpl.placeholder || tr('Type to add…') },
             });
             msInput.addEventListener('keydown',  (e: KeyboardEvent) => runAsyncCallback(async () => {
                 if (e.key === 'Enter' && msInput.value.trim()) {
@@ -955,10 +956,10 @@ export class InspectorComponent {
         row.createSpan({ cls: 'inspector-sp-label-name', text: `${payoffScene.title}:` });
         const input = row.createEl('input', {
             cls: 'inspector-sp-label-input',
-            attr: { type: 'text', placeholder: 'Optional payoff label' },
+            attr: { type: 'text', placeholder: tr('Optional payoff label') },
         });
         input.value = this.sceneManager.getSetupPayoffLabel(setupScene, payoffScene, rawReference) ?? '';
-        input.setAttribute('aria-label', `Payoff label for ${payoffScene.title}`);
+        input.setAttribute('aria-label', tr('Payoff label for {title}', { title: payoffScene.title }));
         input.addEventListener('change', () => {
             void this.sceneManager.setSetupPayoffLabel(setupScene, payoffScene, input.value);
         });
@@ -969,7 +970,7 @@ export class InspectorComponent {
      */
     private renderSetupPayoff(scene: Scene): void {
         const section = this.container.createDiv('inspector-section inspector-setup-payoff');
-        section.createSpan({ cls: 'inspector-label', text: 'Setup / payoff:' });
+        section.createSpan({ cls: 'inspector-label', text: tr('Setup / payoff:') });
 
         const allScenes = this.sceneManager.getAllScenes();
         const allSceneTitles = allScenes
@@ -981,7 +982,7 @@ export class InspectorComponent {
         const payoffLabel = section.createDiv('inspector-sp-row');
         const payoffIcon = payoffLabel.createSpan();
         obsidian.setIcon(payoffIcon, 'arrow-right');
-        payoffLabel.createSpan({ text: ' Sets up:', cls: 'inspector-sp-label' });
+        payoffLabel.createSpan({ text: tr(' Sets up:'), cls: 'inspector-sp-label' });
 
         const payoffContainer = section.createDiv('inspector-sp-list');
         renderTagPillInput({
@@ -1018,7 +1019,7 @@ export class InspectorComponent {
                 }
                 this.onRefresh();
             }),
-            placeholder: 'Search scenes…',
+            placeholder: tr('Search scenes…'),
         });
 
         const payoffLabels = section.createDiv('inspector-sp-labels');
@@ -1031,7 +1032,7 @@ export class InspectorComponent {
         const setupLabel = section.createDiv('inspector-sp-row');
         const setupIcon = setupLabel.createSpan();
         obsidian.setIcon(setupIcon, 'arrow-left');
-        setupLabel.createSpan({ text: ' Set up by:', cls: 'inspector-sp-label' });
+        setupLabel.createSpan({ text: tr(' Set up by:'), cls: 'inspector-sp-label' });
 
         const setupContainer = section.createDiv('inspector-sp-list');
         renderTagPillInput({
@@ -1068,7 +1069,7 @@ export class InspectorComponent {
                 }
                 this.onRefresh();
             }),
-            placeholder: 'Search scenes…',
+            placeholder: tr('Search scenes…'),
         });
 
         const setupLabels = section.createDiv('inspector-sp-labels');
@@ -1087,7 +1088,7 @@ export class InspectorComponent {
                 const warn = section.createDiv('inspector-sp-warning');
                 const warnIcon = warn.createSpan();
                 obsidian.setIcon(warnIcon, 'alert-triangle');
-                warn.createSpan({ text: ` Missing payoff target: ${dangling.join(', ')}` });
+                warn.createSpan({ text: tr(' Missing payoff target: {dangling}', { dangling: dangling.join(', ') }) });
             }
         }
     }
@@ -1112,7 +1113,7 @@ export class InspectorComponent {
             applyStaticStyleClasses(labelRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "align-items", className: "sl-generated-style-align-items-center" }, { property: "gap", className: "sl-generated-style-gap-4px" }]);
             const iconEl = labelRow.createSpan();
             obsidian.setIcon(iconEl, catDef.icon);
-            labelRow.createSpan({ cls: 'inspector-label', text: `${catDef.label}:` });
+            labelRow.createSpan({ cls: 'inspector-label', text: `${tr(catDef.label)}:` });
 
             const pillContainer = section.createDiv('inspector-chip-list');
 
@@ -1126,7 +1127,7 @@ export class InspectorComponent {
                     scene.codexLinks[catId] = values;
                     await this.sceneManager.updateScene(scene.filePath, { codexLinks: scene.codexLinks });
                 }),
-                placeholder: `Add ${catDef.label.toLowerCase()}…`,
+                placeholder: tr('Add {label}…', { label: tr(catDef.label).toLowerCase() }),
             });
         }
     }
@@ -1168,7 +1169,7 @@ export class InspectorComponent {
         const headerRow = section.createDiv('inspector-detected-header');
         const hdrIcon = headerRow.createSpan();
         obsidian.setIcon(hdrIcon, 'scan-search');
-        headerRow.createSpan({ cls: 'inspector-label', text: ' Detected in text' });
+        headerRow.createSpan({ cls: 'inspector-label', text: tr(' Detected in text') });
 
         const pillContainer = section.createDiv('inspector-detected-pills');
         const typeIcons: Record<string, string> = {
@@ -1213,10 +1214,10 @@ export class InspectorComponent {
         const current = this.plugin.settings.tagTypeOverrides[low];
 
         const types: { label: string; value: string | null; icon: string }[] = [
-            { label: 'Prop', value: 'prop', icon: 'gem' },
-            { label: 'Location', value: 'location', icon: 'map-pin' },
-            { label: 'Character', value: 'character', icon: 'user' },
-            { label: 'Other', value: 'other', icon: 'file-text' },
+            { label: tr('Prop'), value: 'prop', icon: 'gem' },
+            { label: tr('Location'), value: 'location', icon: 'map-pin' },
+            { label: tr('Character'), value: 'character', icon: 'user' },
+            { label: tr('Other'), value: 'other', icon: 'file-text' },
         ];
 
         // Add codex categories that are shown in sidebar
@@ -1226,12 +1227,12 @@ export class InspectorComponent {
             for (const catId of sidebarCatIds) {
                 const catDef = codexMgr.getCategoryDef(catId);
                 if (catDef) {
-                    types.push({ label: catDef.label, value: `codex:${catId}`, icon: catDef.icon });
+                    types.push({ label: tr(catDef.label), value: `codex:${catId}`, icon: catDef.icon });
                 }
             }
         }
 
-        types.push({ label: 'Reset to Auto', value: null, icon: 'rotate-ccw' });
+        types.push({ label: tr('Reset to Auto'), value: null, icon: 'rotate-ccw' });
 
         const menu = new obsidian.Menu();
         menu.addItem(item => item.setTitle(tagName).setDisabled(true));
@@ -1240,7 +1241,7 @@ export class InspectorComponent {
         const sceneForIgnore = this.currentScene;
         if (sceneForIgnore) {
             menu.addItem(item => {
-                item.setTitle('Ignore in this scene')
+                item.setTitle(tr('Ignore in this scene'))
                     .setIcon('eye-off')
                     .onClick(async () => {
                         const cur = sceneForIgnore.ignored_detections || [];
@@ -1299,12 +1300,12 @@ export class InspectorComponent {
         const labelRow = section.createDiv('inspector-notes-header');
         const icon = labelRow.createSpan();
         obsidian.setIcon(icon, 'message-square');
-        labelRow.createSpan({ cls: 'inspector-label', text: ' Notes / comments' });
+        labelRow.createSpan({ cls: 'inspector-label', text: tr(' Notes / comments') });
 
         // "Open notes file" button — creates/opens an external .md file
         const openFileBtn = labelRow.createEl('button', {
             cls: 'clickable-icon',
-            attr: { title: 'Open as separate notes file', 'aria-label': 'Open notes file' },
+            attr: { title: tr('Open as separate notes file'), 'aria-label': tr('Open notes file') },
         });
         obsidian.setIcon(openFileBtn, 'file-text');
         openFileBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -1325,7 +1326,7 @@ export class InspectorComponent {
         const generation = this.sceneDraftRenderGeneration;
         container.empty();
         if (!source.trim()) {
-            container.createDiv({ cls: 'inspector-draft-preview-empty', text: 'Nothing to preview.' });
+            container.createDiv({ cls: 'inspector-draft-preview-empty', text: tr('Nothing to preview.') });
             return;
         }
 
@@ -1338,7 +1339,7 @@ export class InspectorComponent {
             if (generation === this.sceneDraftRenderGeneration) {
                 console.warn('StoryLine: scene draft preview failed to render', error);
                 container.empty();
-                container.createDiv({ cls: 'inspector-draft-preview-empty', text: 'Preview unavailable.' });
+                container.createDiv({ cls: 'inspector-draft-preview-empty', text: tr('Preview unavailable.') });
             }
         }
     }
@@ -1354,7 +1355,7 @@ export class InspectorComponent {
         if (!notesText) {
             // Empty state — show a clickable placeholder that opens the editor
             const placeholder = container.createDiv('inspector-notes-live is-empty');
-            placeholder.createDiv({ cls: 'inspector-notes-placeholder', text: 'Click to add notes…' });
+            placeholder.createDiv({ cls: 'inspector-notes-placeholder', text: tr('Click to add notes…') });
             placeholder.addEventListener('click', () => {
                 this.renderInspectorNotesEditor(container, scene, '');
             });
@@ -1421,7 +1422,7 @@ export class InspectorComponent {
 
         const textarea = editorEl.createEl('textarea', {
             cls: 'inspector-notes-textarea',
-            attr: { placeholder: 'Write notes in Markdown — use - [ ] for checkboxes, **bold**, [[wikilinks]]', rows: '4' },
+            attr: { placeholder: tr('Write notes in Markdown — use - [ ] for checkboxes, **bold**, [[wikilinks]]'), rows: '4' },
         });
         textarea.value = currentNotes;
 
@@ -1492,11 +1493,11 @@ export class InspectorComponent {
         const headerRow = section.createDiv('inspector-snapshots-header');
         const hdrIcon = headerRow.createSpan();
         obsidian.setIcon(hdrIcon, 'history');
-        headerRow.createSpan({ cls: 'inspector-label', text: ' Snapshots' });
+        headerRow.createSpan({ cls: 'inspector-label', text: tr(' Snapshots') });
 
         const saveBtn = headerRow.createEl('button', {
             cls: 'inspector-snapshot-save-btn clickable-icon',
-            attr: { title: 'Save snapshot' },
+            attr: { title: tr('Save snapshot') },
         });
         obsidian.setIcon(saveBtn, 'save');
 
@@ -1508,7 +1509,7 @@ export class InspectorComponent {
             listEl.empty();
             const snapshots = await mgr.listSnapshots(scene.filePath);
             if (snapshots.length === 0) {
-                listEl.createSpan({ cls: 'inspector-sp-empty', text: 'No snapshots yet' });
+                listEl.createSpan({ cls: 'inspector-sp-empty', text: tr('No snapshots yet') });
                 return;
             }
             for (const snap of snapshots) {
@@ -1526,7 +1527,7 @@ export class InspectorComponent {
                 // deciding whether to restore.
                 const viewBtn = btns.createEl('button', {
                     cls: 'clickable-icon',
-                    attr: { title: 'Open snapshot in a new tab (compare)' },
+                    attr: { title: tr('Open snapshot in a new tab (compare)') },
                 });
                 obsidian.setIcon(viewBtn, 'file-text');
                 viewBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -1535,20 +1536,20 @@ export class InspectorComponent {
                         const leaf = this.plugin.app.workspace.getLeaf('tab');
                         await leaf.openFile(file);
                     } else {
-                        new obsidian.Notice('Snapshot file not found.');
+                        new obsidian.Notice(tr('Snapshot file not found.'));
                     }
                 }));
 
                 const restoreBtn = btns.createEl('button', {
                     cls: 'clickable-icon',
-                    attr: { title: 'Restore this snapshot' },
+                    attr: { title: tr('Restore this snapshot') },
                 });
                 obsidian.setIcon(restoreBtn, 'undo-2');
                 restoreBtn.addEventListener('click', () => {
                     openConfirmModal(this.plugin.app, {
-                        title: 'Restore Snapshot',
-                        message: `Replace scene with snapshot "${snap.label}"? Save a snapshot first to avoid losing current content.`,
-                        confirmLabel: 'Restore',
+                        title: tr('Restore Snapshot'),
+                        message: tr('Replace scene with snapshot "{label}"? Save a snapshot first to avoid losing current content.', { label: snap.label }),
+                        confirmLabel: tr('Restore'),
                         onConfirm: async () => {
                             await mgr.restoreSnapshot(snap.filePath, scene.filePath);
                             // Refresh scene from disk
@@ -1560,7 +1561,7 @@ export class InspectorComponent {
 
                 const delBtn = btns.createEl('button', {
                     cls: 'clickable-icon',
-                    attr: { title: 'Delete snapshot' },
+                    attr: { title: tr('Delete snapshot') },
                 });
                 obsidian.setIcon(delBtn, 'trash-2');
                 delBtn.addEventListener('click',  () => runAsyncCallback(async () => {
@@ -1650,11 +1651,11 @@ class SnapshotLabelModal extends Modal {
 
     onOpen(): void {
         const { contentEl } = this;
-        contentEl.createEl('h3', { text: 'Save snapshot' });
-        contentEl.createEl('p', { text: 'Enter a name for this snapshot (e.g. "before major rewrite")' });
+        contentEl.createEl('h3', { text: tr('Save snapshot') });
+        contentEl.createEl('p', { text: tr('Enter a name for this snapshot (e.g. "before major rewrite")') });
 
         const input = contentEl.createEl('input', {
-            attr: { type: 'text', placeholder: 'Snapshot label…' },
+            attr: { type: 'text', placeholder: tr('Snapshot label…') },
             cls: 'snapshot-label-input',
         });
         applyStaticStyleClasses(input, [{ property: "width", className: "sl-generated-style-width-100" }, { property: "margin-bottom", className: "sl-generated-style-margin-bottom-12px" }]);
@@ -1663,12 +1664,12 @@ class SnapshotLabelModal extends Modal {
         const btnRow = contentEl.createDiv({ cls: 'snapshot-label-btns' });
         applyStaticStyleClasses(btnRow, [{ property: "display", className: "sl-generated-style-display-flex" }, { property: "gap", className: "sl-generated-style-gap-8px" }, { property: "justify-content", className: "sl-generated-style-justify-content-flex-end" }]);
 
-        const cancelBtn = btnRow.createEl('button', { text: 'Cancel' });
+        const cancelBtn = btnRow.createEl('button', { text: tr('Cancel') });
         cancelBtn.addEventListener('click', () => this.close());
 
-        const saveBtn = btnRow.createEl('button', { text: 'Save', cls: 'mod-cta' });
+        const saveBtn = btnRow.createEl('button', { text: tr('Save'), cls: 'mod-cta' });
         const doSave = () => {
-            const label = input.value.trim() || `Snapshot ${new Date().toLocaleDateString()}`;
+            const label = input.value.trim() || tr('Snapshot {toLocaleDateString}', { toLocaleDateString: new Date().toLocaleDateString() });
             this.onSubmit(label);
             this.close();
         };

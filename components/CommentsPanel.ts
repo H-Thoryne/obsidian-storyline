@@ -2,6 +2,7 @@ import { App, Modal, Notice, TFile, setIcon } from 'obsidian';
 import type SceneCardsPlugin from '../main';
 import type { Scene } from '../models/Scene';
 import { attachTooltip } from './Tooltip';
+import { tr } from '../i18n';
 
 export type CommentDocument = Pick<Scene, 'filePath' | 'title' | 'body'>;
 
@@ -127,29 +128,29 @@ export class CommentsPanelComponent {
         const resolvedCount = comments.length - openCount;
 
         const header = this.container.createDiv('sl-comments-header');
-        header.createDiv({ cls: 'sl-comments-title', text: scene.title || 'Untitled' });
+        header.createDiv({ cls: 'sl-comments-title', text: scene.title || tr('Untitled') });
         const headerActions = header.createDiv('sl-comments-header-actions');
-        headerActions.createDiv({ cls: 'sl-comments-count', text: `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` });
+        headerActions.createDiv({ cls: 'sl-comments-count', text: `${comments.length} ${comments.length === 1 ? tr('comment') : tr('comments')}` });
         const addButton = headerActions.createEl('button', {
             cls: 'sl-comments-add-button',
             attr: { type: 'button' },
         });
         setIcon(addButton, 'plus');
-        addButton.createSpan({ text: 'Add comment' });
+        addButton.createSpan({ text: tr('Add comment') });
         addButton.addEventListener('click', () => this.openAddComment(scene));
 
         const filters = this.container.createDiv('sl-comments-filters');
-        this.createFilterButton(filters, 'all', `All ${comments.length}`);
-        this.createFilterButton(filters, 'open', `Open ${openCount}`);
-        this.createFilterButton(filters, 'resolved', `Resolved ${resolvedCount}`);
+        this.createFilterButton(filters, 'all', tr('All {count}', { count: comments.length }));
+        this.createFilterButton(filters, 'open', tr('Open {openCount}', { openCount }));
+        this.createFilterButton(filters, 'resolved', tr('Resolved {resolvedCount}', { resolvedCount }));
 
         const visibleComments = comments.filter((comment) => this.filter === 'all' || comment.status === this.filter);
         if (visibleComments.length === 0) {
             this.container.createDiv({
                 cls: 'sl-comments-empty',
                 text: comments.length === 0
-                    ? 'No comments in this scene.'
-                    : `No ${this.filter} comments.`,
+                    ? tr('No comments in this scene.')
+                    : (this.filter === 'open' ? tr('No open comments.') : tr('No resolved comments.')),
             });
             return;
         }
@@ -181,7 +182,7 @@ export class CommentsPanelComponent {
     private async insertPointComment(scene: CommentDocument, value: NewComment): Promise<void> {
         const file = this.plugin.app.vault.getAbstractFileByPath(scene.filePath);
         if (!(file instanceof TFile)) {
-            new Notice('Markdown file not found.');
+            new Notice(tr('Markdown file not found.'));
             return;
         }
 
@@ -210,7 +211,7 @@ export class CommentsPanelComponent {
             this.render();
         } catch (error) {
             console.error('[StoryLine] Failed to add comment:', error);
-            new Notice('Unable to add comment.');
+            new Notice(tr('Unable to add comment.'));
         }
     }
 
@@ -224,26 +225,26 @@ export class CommentsPanelComponent {
             this.onNavigate(scene.filePath, comment.id);
         });
         const metadata = card.createDiv('sl-comment-item-meta');
-        metadata.createSpan({ cls: 'sl-comment-author', text: comment.author || 'Unknown author' });
+        metadata.createSpan({ cls: 'sl-comment-author', text: comment.author || tr('Unknown author') });
         metadata.createSpan({ cls: 'sl-comment-kind', text: comment.kind });
         if (comment.fragments > 1) {
-            metadata.createSpan({ cls: 'sl-comment-fragments', text: `${comment.fragments} fragments` });
+            metadata.createSpan({ cls: 'sl-comment-fragments', text: tr('{fragments} fragments', { fragments: comment.fragments }) });
         }
 
         if (this.confirmingDeleteId === comment.id) {
             card.createDiv({
                 cls: 'sl-comment-delete-prompt',
                 text: comment.kind === 'range'
-                    ? 'Remove this comment? The selected text will stay in the scene.'
-                    : 'Remove this comment marker?',
+                    ? tr('Remove this comment? The selected text will stay in the scene.')
+                    : tr('Remove this comment marker?'),
             });
             const confirmActions = card.createDiv('sl-comment-actions');
-            const cancel = confirmActions.createEl('button', { text: 'Cancel' });
+            const cancel = confirmActions.createEl('button', { text: tr('Cancel') });
             cancel.addEventListener('click', () => {
                 this.confirmingDeleteId = null;
                 this.render();
             });
-            const remove = confirmActions.createEl('button', { cls: 'mod-warning', text: 'Remove' });
+            const remove = confirmActions.createEl('button', { cls: 'mod-warning', text: tr('Remove') });
             remove.addEventListener('click', () => void this.applyMutation(scene, comment.id, { type: 'delete' }));
             return;
         }
@@ -253,28 +254,28 @@ export class CommentsPanelComponent {
             return;
         }
 
-        card.createDiv({ cls: 'sl-comment-text', text: comment.comment || '(Empty comment)' });
+        card.createDiv({ cls: 'sl-comment-text', text: comment.comment || tr('(Empty comment)') });
         if (comment.quote) {
             card.createDiv({ cls: 'sl-comment-quote', text: comment.quote });
         } else if (comment.kind === 'point') {
-            card.createDiv({ cls: 'sl-comment-quote is-point', text: 'Point comment' });
+            card.createDiv({ cls: 'sl-comment-quote is-point', text: tr('Point comment') });
         }
 
         const actions = card.createDiv('sl-comment-actions');
         this.createIconButton(
             actions,
             comment.status === 'open' ? 'check' : 'rotate-ccw',
-            comment.status === 'open' ? 'Resolve comment' : 'Reopen comment',
+            comment.status === 'open' ? tr('Resolve comment') : tr('Reopen comment'),
             () => void this.applyMutation(scene, comment.id, {
                 type: 'status',
                 status: comment.status === 'open' ? 'resolved' : 'open',
             }),
         );
-        this.createIconButton(actions, 'pencil', 'Edit comment', () => {
+        this.createIconButton(actions, 'pencil', tr('Edit comment'), () => {
             this.editingId = comment.id;
             this.render();
         });
-        this.createIconButton(actions, 'trash-2', 'Delete comment', () => {
+        this.createIconButton(actions, 'trash-2', tr('Delete comment'), () => {
             this.confirmingDeleteId = comment.id;
             this.render();
         });
@@ -282,24 +283,24 @@ export class CommentsPanelComponent {
 
     private renderEditor(container: HTMLElement, scene: CommentDocument, comment: ScribeComment): void {
         const authorField = container.createDiv('sl-comment-edit-field');
-        authorField.createEl('label', { text: 'Author' });
+        authorField.createEl('label', { text: tr('Author') });
         const authorInput = authorField.createEl('input', { attr: { type: 'text' } });
         authorInput.value = comment.author;
 
         const textField = container.createDiv('sl-comment-edit-field');
-        textField.createEl('label', { text: 'Comment' });
+        textField.createEl('label', { text: tr('Comment') });
         const commentInput = textField.createEl('textarea');
         commentInput.value = comment.comment;
 
         const actions = container.createDiv('sl-comment-actions');
-        this.createIconButton(actions, 'check', 'Save comment', () => {
+        this.createIconButton(actions, 'check', tr('Save comment'), () => {
             void this.applyMutation(scene, comment.id, {
                 type: 'edit',
                 comment: commentInput.value,
                 author: authorInput.value,
             });
         });
-        this.createIconButton(actions, 'x', 'Cancel editing', () => {
+        this.createIconButton(actions, 'x', tr('Cancel editing'), () => {
             this.editingId = null;
             this.render();
         });
@@ -315,7 +316,7 @@ export class CommentsPanelComponent {
     private async applyMutation(scene: CommentDocument, id: string, mutation: CommentMutation): Promise<void> {
         const file = this.plugin.app.vault.getAbstractFileByPath(scene.filePath);
         if (!(file instanceof TFile)) {
-            new Notice('Markdown file not found.');
+            new Notice(tr('Markdown file not found.'));
             return;
         }
 
@@ -331,7 +332,7 @@ export class CommentsPanelComponent {
             });
 
             if (!changed) {
-                new Notice('This comment is no longer in the file.');
+                new Notice(tr('This comment is no longer in the file.'));
             } else {
                 scene.body = nextBody;
                 this.onEdit();
@@ -341,7 +342,7 @@ export class CommentsPanelComponent {
             this.render();
         } catch (error) {
             console.error('[StoryLine] Failed to update Scribe comment:', error);
-            new Notice('Unable to save comment.');
+            new Notice(tr('Unable to save comment.'));
         }
     }
 }
@@ -364,28 +365,28 @@ export class CommentComposerModal extends Modal {
         const { contentEl } = this;
         contentEl.empty();
         contentEl.addClass('sl-comment-composer');
-        contentEl.createEl('h2', { text: 'Add comment' });
+        contentEl.createEl('h2', { text: tr('Add comment') });
 
         const formatField = contentEl.createDiv('sl-comment-edit-field');
-        formatField.createEl('label', { text: 'Format' });
+        formatField.createEl('label', { text: tr('Format') });
         const formatSelect = formatField.createEl('select', { cls: 'dropdown' });
-        formatSelect.createEl('option', { text: 'Comments', attr: { value: 'html' } });
-        formatSelect.createEl('option', { text: 'Markdown comments', attr: { value: 'markdown' } });
+        formatSelect.createEl('option', { text: tr('Comments'), attr: { value: 'html' } });
+        formatSelect.createEl('option', { text: tr('Markdown comments'), attr: { value: 'markdown' } });
         formatSelect.value = this.initialFormat;
 
         const commentField = contentEl.createDiv('sl-comment-edit-field');
-        commentField.createEl('label', { text: 'Comment' });
+        commentField.createEl('label', { text: tr('Comment') });
         const commentInput = commentField.createEl('textarea', { attr: { rows: '4' } });
-        commentInput.setAttr('placeholder', 'Write a comment');
+        commentInput.setAttr('placeholder', tr('Write a comment'));
 
         const authorField = contentEl.createDiv('sl-comment-edit-field');
-        authorField.createEl('label', { text: 'Author (optional)' });
+        authorField.createEl('label', { text: tr('Author (optional)') });
         const authorInput = authorField.createEl('input', { attr: { type: 'text' } });
 
         const actions = contentEl.createDiv('sl-comment-composer-actions');
-        const cancel = actions.createEl('button', { text: 'Cancel' });
+        const cancel = actions.createEl('button', { text: tr('Cancel') });
         cancel.addEventListener('click', () => this.close());
-        const add = actions.createEl('button', { cls: 'mod-cta', text: 'Add comment' });
+        const add = actions.createEl('button', { cls: 'mod-cta', text: tr('Add comment') });
         add.addEventListener('click', () => {
             const comment = commentInput.value.trim();
             if (!comment) {
@@ -418,7 +419,7 @@ export function createMarkdownCommentMarkup(
     const reference = selectedText && !/[\r\n]/.test(selectedText)
         ? `==${selectedText}==[^${label}]`
         : `${selectedText}[^${label}]`;
-    const singleLineAuthor = author.replace(/\r\n|\r|\n/g, ' ') || 'You';
+    const singleLineAuthor = author.replace(/\r\n|\r|\n/g, ' ') || tr('You');
     const singleLineComment = comment.replace(/\r\n|\r|\n/g, ' ');
     return {
         reference,
@@ -547,7 +548,7 @@ export function scanCommentFragments(markdown: string): CommentFragment[] {
         definitions.set(label, {
             id: match[3],
             status: match[2] === 'resolved' ? 'resolved' : 'open',
-            author: separator >= 0 ? body.slice(0, separator) : 'You',
+            author: separator >= 0 ? body.slice(0, separator) : tr('You'),
             comment: separator >= 0 ? body.slice(separator + 2) : body,
             start: definitionStart,
             end: bodyEnd,
@@ -796,7 +797,7 @@ function mutateScribeComments(markdown: string, id: string, mutation: CommentMut
 
             if (fragment.definitionBodyStart !== undefined && fragment.definitionBodyEnd !== undefined
                 && fragment.definitionStart !== undefined && !changedDefinitions.has(fragment.definitionStart)) {
-                const author = mutation.author.replace(/\r\n|\r|\n/g, ' ') || 'You';
+                const author = mutation.author.replace(/\r\n|\r|\n/g, ' ') || tr('You');
                 const comment = mutation.comment.replace(/\r\n|\r|\n/g, ' ');
                 edits.push({
                     start: fragment.definitionBodyStart,

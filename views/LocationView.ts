@@ -38,6 +38,7 @@ import type { CodexVisualGroup } from '../settings';
 import { isSectionCollapsed, rememberSectionState } from '../settings';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 function scenesAtLocations(scenes: Scene[], names: string[]): Scene[] {
     const lowerNames = new Set(names.map(name => name.toLowerCase()));
@@ -123,7 +124,7 @@ export class LocationView extends ItemView {
 
     getDisplayText(): string {
         const title = this.plugin?.sceneManager?.activeProject?.title;
-        return title ? `StoryLine - ${title}` : 'StoryLine';
+        return title ? tr('StoryLine - {title}', { title }) : 'StoryLine';
     }
 
     getIcon(): string { return 'map-pin'; }
@@ -178,18 +179,18 @@ export class LocationView extends ItemView {
         // Add buttons
         const addWorldBtn = controls.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(addWorldBtn, 'map-plus');
-        attachTooltip(addWorldBtn, 'New World');
+        attachTooltip(addWorldBtn, tr('New World'));
         addWorldBtn.addEventListener('click', () => this.promptNewWorld());
 
         const addLocBtn = controls.createEl('button', { cls: 'clickable-icon' });
         obsidian.setIcon(addLocBtn, 'map-pin-plus-inside');
-        attachTooltip(addLocBtn, 'New Location');
+        attachTooltip(addLocBtn, tr('New Location'));
         addLocBtn.addEventListener('click', () => this.promptNewLocation());
 
         if (!this.selectedItem) {
             const groupBtn = controls.createEl('button', { cls: 'clickable-icon' });
             obsidian.setIcon(groupBtn, 'folder-tree');
-            attachTooltip(groupBtn, 'Manage visual groups');
+            attachTooltip(groupBtn, tr('Manage visual groups'));
             groupBtn.addEventListener('click', () => this.openLocationVisualGroupManager());
         }
 
@@ -206,13 +207,13 @@ export class LocationView extends ItemView {
 
     private renderOverview(container: HTMLElement): void {
         container.empty();
-        container.createEl('h3', { text: 'Worlds & locations' });
+        container.createEl('h3', { text: tr('Worlds & locations') });
 
         // Search + Sort
         const searchRow = container.createDiv('codex-search-row');
         const searchInput = searchRow.createEl('input', {
             cls: 'codex-search-input',
-            attr: { type: 'text', placeholder: 'Search locations…' },
+            attr: { type: 'text', placeholder: tr('Search locations…') },
         });
         searchInput.value = this.searchText;
         // Only re-focus the search input if this view already had focus —
@@ -230,14 +231,14 @@ export class LocationView extends ItemView {
             }, 0);
         }
 
-        searchRow.createSpan({ cls: 'codex-sort-label', text: 'Sort by' });
+        searchRow.createSpan({ cls: 'codex-sort-label', text: tr('Sort by') });
         const sortSelect = searchRow.createEl('select', { cls: 'codex-sort-select' });
         for (const opt of [
-            { value: 'name', label: 'Name' },
-            { value: 'modified', label: 'Last edited' },
-            { value: 'created', label: 'Date created' },
-            { value: 'type', label: 'Type' },
-            { value: 'manual', label: 'Manual' },
+            { value: 'name', label: tr('Name') },
+            { value: 'modified', label: tr('Last edited') },
+            { value: 'created', label: tr('Date created') },
+            { value: 'type', label: tr('Type') },
+            { value: 'manual', label: tr('Manual') },
         ]) {
             const el = sortSelect.createEl('option', { text: opt.label, value: opt.value });
             if (this.sortBy === opt.value) el.selected = true;
@@ -249,9 +250,9 @@ export class LocationView extends ItemView {
 
         const visualGroups = this.getLocationVisualGroups();
         if (visualGroups.length > 0) {
-            searchRow.createSpan({ cls: 'codex-sort-label', text: 'Group by' });
+            searchRow.createSpan({ cls: 'codex-sort-label', text: tr('Group by') });
             const groupSelect = searchRow.createEl('select', { cls: 'codex-sort-select' });
-            groupSelect.createEl('option', { text: 'None', value: 'none' });
+            groupSelect.createEl('option', { text: tr('None'), value: 'none' });
             for (const group of visualGroups) {
                 const option = groupSelect.createEl('option', { text: group.name, value: group.id });
                 if (this.groupingMode === 'named' && this.activeVisualGroupId === group.id) option.selected = true;
@@ -271,11 +272,11 @@ export class LocationView extends ItemView {
         if (inSeries && currentBook) {
             const filterToggle = searchRow.createEl('button', {
                 cls: `codex-book-filter${this.bookFilterActive ? ' active' : ''}`,
-                text: this.bookFilterActive ? `Showing: ${currentBook}` : 'All books',
+                text: this.bookFilterActive ? tr('Showing: {currentBook}', { currentBook }) : tr('All books'),
             });
             attachTooltip(filterToggle, this.bookFilterActive
-                ? `Click to show all series locations`
-                : `Click to hide entries not in “${currentBook}”`);
+                ? tr('Click to show all series locations')
+                : tr('Click to hide entries not in “{currentBook}”', { currentBook }));
             filterToggle.addEventListener('click', () => {
                 this.bookFilterActive = !this.bookFilterActive;
                 this.renderOverview(container);
@@ -347,8 +348,8 @@ export class LocationView extends ItemView {
             const empty = container.createDiv('location-empty-state');
             const emptyIcon = empty.createDiv('location-empty-icon');
             obsidian.setIcon(emptyIcon, 'map');
-            empty.createEl('h4', { text: 'No worlds or locations yet' });
-            empty.createEl('p', { text: 'Click "+ world" to create a worldbuilding profile, or "+ location" to add a specific place.' });
+            empty.createEl('h4', { text: tr('No worlds or locations yet') });
+            empty.createEl('p', { text: tr('Click "+ world" to create a worldbuilding profile, or "+ location" to add a specific place.') });
             return;
         }
 
@@ -375,7 +376,7 @@ export class LocationView extends ItemView {
             if (groupOrphans.length > 0) {
                 if (groupWorlds.length > 0) {
                     const divider = parent.createDiv('location-orphan-divider');
-                    divider.createSpan({ text: 'Standalone locations' });
+                    divider.createSpan({ text: tr('Standalone locations') });
                 }
                 for (const loc of groupOrphans) this.renderLocationNode(parent, loc, scenes, 0, [], visualGroups);
             }
@@ -399,7 +400,7 @@ export class LocationView extends ItemView {
                 || orphanRoots.some(location => !visualGroups.some(group => group.entryPaths.includes(location.filePath)));
             if (hasUngroupedRoots) {
                 const ungroupedSection = tree.createDiv('codex-visual-group');
-                ungroupedSection.createDiv({ cls: 'codex-entry-group-heading', text: 'Ungrouped' });
+                ungroupedSection.createDiv({ cls: 'codex-entry-group-heading', text: tr('Ungrouped') });
                 this.attachLocationGroupDropTarget(ungroupedSection, undefined, visualGroups);
                 renderRoots(ungroupedSection.createDiv('codex-visual-group-items'));
             }
@@ -418,7 +419,7 @@ export class LocationView extends ItemView {
 
         if (unlinked.length > 0) {
             const divider = tree.createDiv('location-orphan-divider');
-            divider.createSpan({ text: 'Locations from scenes (no profile yet)' });
+            divider.createSpan({ text: tr('Locations from scenes (no profile yet)') });
             for (const name of unlinked) {
                 this.renderUnlinkedLocation(tree, name, scenes);
             }
@@ -631,7 +632,7 @@ export class LocationView extends ItemView {
         // Scene count for this location
         const sceneCount = scenesAtLocations(scenes, [loc.name]).length;
         if (sceneCount > 0) {
-            header.createSpan({ cls: 'location-tree-count', text: `${sceneCount} sc` });
+            header.createSpan({ cls: 'location-tree-count', text: tr('{sceneCount} sc', { sceneCount }) });
         }
 
         if (loc.locationType) {
@@ -708,9 +709,9 @@ export class LocationView extends ItemView {
         if (groups.length === 0) return;
         const select = header.createEl('select', {
             cls: 'codex-entry-group-select location-tree-group-select',
-            attr: { 'aria-label': `Visual group for ${item.name}` },
+            attr: { 'aria-label': tr('Visual group for {name}', { name: item.name }) },
         });
-        select.createEl('option', { text: 'No group', value: '' });
+        select.createEl('option', { text: tr('No group'), value: '' });
         const current = groups.find(group => group.entryPaths.includes(item.filePath));
         for (const group of groups) {
             const option = select.createEl('option', { text: group.name, value: group.id });
@@ -765,10 +766,10 @@ export class LocationView extends ItemView {
 
         const sceneCount = scenesAtLocations(scenes, [name]).length;
         if (sceneCount > 0) {
-            header.createSpan({ cls: 'location-tree-count', text: `${sceneCount} sc` });
+            header.createSpan({ cls: 'location-tree-count', text: tr('{sceneCount} sc', { sceneCount }) });
         }
 
-        const createBtn = header.createEl('button', { cls: 'location-create-profile-btn', text: 'Create' });
+        const createBtn = header.createEl('button', { cls: 'location-create-profile-btn', text: tr('Create') });
         createBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
             e.stopPropagation();
             await this.createLocationFromName(name);
@@ -892,12 +893,12 @@ export class LocationView extends ItemView {
             const inSeries = item.filePath.startsWith(seriesLocFolder + '/');
             if (inSeries) {
                 menu.addItem(it =>
-                    it.setTitle('Demote to project (book-only)')
+                    it.setTitle(tr('Demote to project (book-only)'))
                         .setIcon('arrow-down-from-line')
                         .onClick(() => this.moveItemTo(item, projectLocFolder, 'demoted')));
             } else {
                 menu.addItem(it =>
-                    it.setTitle('Promote to series (shared)')
+                    it.setTitle(tr('Promote to series (shared)'))
                         .setIcon('arrow-up-from-line')
                         .onClick(() => this.moveItemTo(item, seriesLocFolder, 'promoted')));
             }
@@ -913,24 +914,24 @@ export class LocationView extends ItemView {
 
             if (allBooks) {
                 menu.addItem(it =>
-                    it.setTitle(`Restrict to "${currentBook}" only`)
+                    it.setTitle(tr('Restrict to "{currentBook}" only', { currentBook }))
                         .setIcon('book-marked')
                         .onClick(() => this.setItemBooks(item, [currentBook])));
             } else if (inBook) {
                 menu.addItem(it =>
-                    it.setTitle(`Remove from "${currentBook}"`)
+                    it.setTitle(tr('Remove from "{currentBook}"', { currentBook }))
                         .setIcon('book-x')
                         .onClick(() => this.setItemBooks(item,
                             (item.books || []).filter(b => b.toLowerCase() !== lower))));
             } else {
                 menu.addItem(it =>
-                    it.setTitle(`Add to "${currentBook}"`)
+                    it.setTitle(tr('Add to "{currentBook}"', { currentBook }))
                         .setIcon('book-plus')
                         .onClick(() => this.setItemBooks(item,
                             [...(item.books || []), currentBook])));
             }
             menu.addItem(it =>
-                it.setTitle('Share across all books')
+                it.setTitle(tr('Share across all books'))
                     .setIcon('books')
                     .setDisabled(allBooks)
                     .onClick(() => this.setItemBooks(item, [])));
@@ -945,7 +946,7 @@ export class LocationView extends ItemView {
             new Notice(`"${item.name}" ${verb}`);
             await this.plugin.refreshOpenViews();
         } catch (err) {
-            new Notice(`Could not move: ${(err as Error).message}`);
+            new Notice(tr('Could not move: {message}', { message: (err as Error).message }));
         }
     }
 
@@ -970,7 +971,7 @@ export class LocationView extends ItemView {
             }
             await this.plugin.refreshOpenViews();
         } catch (err) {
-            new Notice(`Could not update book membership: ${(err as Error).message}`);
+            new Notice(tr('Could not update book membership: {message}', { message: (err as Error).message }));
         }
     }
 
@@ -998,7 +999,7 @@ export class LocationView extends ItemView {
         const backBtn = header.createSpan({ cls: 'codex-nav-back-link' });
         const backIcon = backBtn.createSpan();
         obsidian.setIcon(backIcon, 'circle-arrow-left');
-        backBtn.createSpan({ text: ' All locations' });
+        backBtn.createSpan({ text: tr(' All locations') });
         backBtn.addEventListener('click', () => {
             this.selectedItem = null;
             this.renderView(this.rootContainer!);
@@ -1009,27 +1010,27 @@ export class LocationView extends ItemView {
         // Open file button
         const openBtn = headerRight.createEl('button', {
             cls: 'codex-detail-action-btn',
-            attr: { 'aria-label': 'Open file' },
+            attr: { 'aria-label': tr('Open file') },
         });
         const openIcon = openBtn.createSpan();
         obsidian.setIcon(openIcon, 'file');
-        attachTooltip(openBtn, 'Open file');
+        attachTooltip(openBtn, tr('Open file'));
         openBtn.addEventListener('click', () => runAsyncCallback(() => this.openFile(item)));
 
         // Delete button
         const deleteBtn = headerRight.createEl('button', {
             cls: 'codex-detail-action-btn codex-detail-delete-btn',
-            attr: { 'aria-label': 'Delete' },
+            attr: { 'aria-label': tr('Delete') },
         });
         const deleteIcon = deleteBtn.createSpan();
         obsidian.setIcon(deleteIcon, 'trash');
-        attachTooltip(deleteBtn, 'Delete');
+        attachTooltip(deleteBtn, tr('Delete'));
         deleteBtn.addEventListener('click', () => this.confirmDelete(item));
 
         // Type label
         const typeLabel = container.createDiv('location-detail-type');
         obsidian.setIcon(typeLabel, isWorld ? 'globe' : 'map-pin');
-        typeLabel.createSpan({ text: ` ${isWorld ? 'World' : 'Location'}` });
+        typeLabel.createSpan({ text: ` ${isWorld ? tr('World') : tr('Location')}` });
 
         // Portrait area (clickable to change)
         const portraitArea = container.createDiv('location-detail-portrait');
@@ -1056,10 +1057,10 @@ export class LocationView extends ItemView {
             } else {
                 const ph = portraitArea.createDiv('location-detail-portrait-placeholder');
                 obsidian.setIcon(ph, 'image');
-                ph.createSpan({ text: 'Click to add image' });
+                ph.createSpan({ text: tr('Click to add image') });
             }
             const changeLabel = portraitArea.createDiv('location-portrait-change-label');
-            changeLabel.textContent = draft.image ? 'Change image' : '';
+            changeLabel.textContent = draft.image ? tr('Change image') : '';
         };
         renderPortrait();
         portraitArea.addEventListener('click', () => {
@@ -1147,14 +1148,14 @@ export class LocationView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('location-section-icon');
         obsidian.setIcon(icon, category.icon);
-        sectionHeader.createSpan({ text: category.title });
+        sectionHeader.createSpan({ text: tr(category.title) });
 
         // ── Hide/unhide entire category button ──
         const hideCatBtn = sectionHeader.createSpan({
             cls: 'character-section-hide-cat-btn',
             attr: {
-                title: 'Hide this category',
-                'aria-label': 'Hide this category',
+                title: tr('Hide this category'),
+                'aria-label': tr('Hide this category'),
                 role: 'button',
             },
         });
@@ -1174,7 +1175,7 @@ export class LocationView extends ItemView {
         // '+' button to add a universal field to this section
         const addFieldBtn = sectionHeader.createEl('button', {
             cls: 'character-section-add-field-btn',
-            attr: { title: 'Add universal field to this section', 'aria-label': 'Add universal field' },
+            attr: { title: tr('Add universal field to this section'), 'aria-label': tr('Add universal field') },
         });
         obsidian.setIcon(addFieldBtn, 'plus');
         addFieldBtn.addEventListener('click', (e) => {
@@ -1259,7 +1260,7 @@ export class LocationView extends ItemView {
         if (hiddenFieldsInCat.length > 0) {
             const toggleEl = sectionBody.createDiv('hidden-fields-toggle');
             toggleEl.createEl('a', {
-                text: `Show ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`,
+                text: tr('Show {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' }),
                 cls: 'hidden-fields-toggle-link',
             });
             const hiddenContainer = sectionBody.createDiv('hidden-fields-container');
@@ -1272,8 +1273,8 @@ export class LocationView extends ItemView {
                 showing = !showing;
                 applyStaticStyleClasses(hiddenContainer, [], { display: showing ? '' : 'none' });
                 toggleEl.querySelector('a')!.textContent = showing
-                    ? `Hide ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`
-                    : `Show ${hiddenFieldsInCat.length} hidden field${hiddenFieldsInCat.length > 1 ? 's' : ''}`;
+                    ? tr('Hide {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' })
+                    : tr('Show {count} hidden field{s}', { count: hiddenFieldsInCat.length, s: hiddenFieldsInCat.length > 1 ? 's' : '' });
             });
         }
     }
@@ -1290,7 +1291,7 @@ export class LocationView extends ItemView {
         const toggleEl = parent.createDiv('hidden-fields-toggle');
         const count = hiddenCategoryList.length;
         toggleEl.createEl('a', {
-            text: `Show ${count} hidden categor${count > 1 ? 'ies' : 'y'}`,
+            text: tr('Show {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' }),
             cls: 'hidden-fields-toggle-link',
         });
         const hiddenContainer = parent.createDiv('hidden-categories-container');
@@ -1303,8 +1304,8 @@ export class LocationView extends ItemView {
             showing = !showing;
             applyStaticStyleClasses(hiddenContainer, [], { display: showing ? '' : 'none' });
             toggleEl.querySelector('a')!.textContent = showing
-                ? `Hide ${count} hidden categor${count > 1 ? 'ies' : 'y'}`
-                : `Show ${count} hidden categor${count > 1 ? 'ies' : 'y'}`;
+                ? tr('Hide {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' })
+                : tr('Show {count} hidden categor{s}', { count, s: count > 1 ? 'ies' : 'y' });
         });
     }
 
@@ -1325,13 +1326,13 @@ export class LocationView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('location-section-icon');
         obsidian.setIcon(icon, category.icon);
-        sectionHeader.createSpan({ text: category.title });
+        sectionHeader.createSpan({ text: tr(category.title) });
 
         const showCatBtn = sectionHeader.createSpan({
             cls: 'character-section-hide-cat-btn',
             attr: {
-                title: 'Show this category',
-                'aria-label': 'Show this category',
+                title: tr('Show this category'),
+                'aria-label': tr('Show this category'),
                 role: 'button',
             },
         });
@@ -1381,7 +1382,7 @@ export class LocationView extends ItemView {
 
     private renderField(parent: HTMLElement, field: LocationFieldDef, draft: WorldOrLocation, sectionTitle?: string, builtInKeys?: string[]): void {
         const row = parent.createDiv('location-field-row');
-        const labelEl = row.createEl('label', { cls: 'location-field-label', text: field.label });
+        const labelEl = row.createEl('label', { cls: 'location-field-label', text: tr(field.label) });
 
         // Up/down chevrons — reorder this built-in field within the section.
         if (sectionTitle && builtInKeys) {
@@ -1394,7 +1395,7 @@ export class LocationView extends ItemView {
             const isHidden = hiddenKeys.includes(field.key);
             const hideBtn = labelEl.createSpan({
                 cls: 'field-hide-btn',
-                attr: { 'aria-label': isHidden ? 'Show this field' : 'Hide this field' },
+                attr: { 'aria-label': isHidden ? tr('Show this field') : tr('Hide this field') },
             });
             obsidian.setIcon(hideBtn, isHidden ? 'eye' : 'eye-off');
             hideBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1435,10 +1436,10 @@ export class LocationView extends ItemView {
 
         if (field.key === 'locationType') {
             const select = row.createEl('select', { cls: 'location-field-input dropdown' });
-            select.createEl('option', { text: field.placeholder, value: '' });
+            select.createEl('option', { text: tr(field.placeholder ?? ''), value: '' });
             // Built-in types
             for (const t of LOCATION_TYPES) {
-                const opt = select.createEl('option', { text: t, value: t.toLowerCase() });
+                const opt = select.createEl('option', { text: tr(t), value: t.toLowerCase() });
                 if (String(value).toLowerCase() === t.toLowerCase()) opt.selected = true;
             }
             // User-defined custom types
@@ -1462,7 +1463,7 @@ export class LocationView extends ItemView {
             }
             // "+ Add custom type…" sentinel
             const ADD_SENTINEL = '__add_custom_type__';
-            select.createEl('option', { text: '+ add custom type???', value: ADD_SENTINEL });
+            select.createEl('option', { text: tr('+ add custom type???'), value: ADD_SENTINEL });
 
             select.addEventListener('change',  () => runAsyncCallback(async () => {
                 if (select.value === ADD_SENTINEL) {
@@ -1489,7 +1490,7 @@ export class LocationView extends ItemView {
         } else if (field.multiline) {
             const textarea = row.createEl('textarea', {
                 cls: 'location-field-textarea',
-                attr: { placeholder: field.placeholder, rows: '3' },
+                attr: { placeholder: tr(field.placeholder ?? ''), rows: '3' },
             });
             textarea.value = value;
             textarea.addEventListener('input', () => {
@@ -1500,7 +1501,7 @@ export class LocationView extends ItemView {
             const input = row.createEl('input', {
                 cls: 'location-field-input',
                 type: 'text',
-                attr: { placeholder: field.placeholder },
+                attr: { placeholder: tr(field.placeholder ?? '') },
             });
             input.value = value;
             input.addEventListener('input', () => {
@@ -1533,7 +1534,7 @@ export class LocationView extends ItemView {
         const names = Array.from(new Set([...entityNames, ...selected])).sort((a, b) => a.localeCompare(b));
         const select = row.createEl('select', {
             cls: 'location-field-input dropdown storyline-entity-select',
-            attr: { 'aria-label': field.label, size: field.multiSelect ? '4' : '1' },
+            attr: { 'aria-label': tr(field.label), size: field.multiSelect ? '4' : '1' },
         });
         select.multiple = !!field.multiSelect;
         for (const name of names) {
@@ -1573,7 +1574,7 @@ export class LocationView extends ItemView {
     ): void {
         const upBtn = labelEl.createSpan({
             cls: 'field-move-btn',
-            attr: { title: 'Move field up', 'aria-label': 'Move field up' },
+            attr: { title: tr('Move field up'), 'aria-label': tr('Move field up') },
         });
         obsidian.setIcon(upBtn, 'chevron-up');
         upBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1584,7 +1585,7 @@ export class LocationView extends ItemView {
 
         const downBtn = labelEl.createSpan({
             cls: 'field-move-btn',
-            attr: { title: 'Move field down', 'aria-label': 'Move field down' },
+            attr: { title: tr('Move field down'), 'aria-label': tr('Move field down') },
         });
         obsidian.setIcon(downBtn, 'chevron-down');
         downBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1614,7 +1615,7 @@ export class LocationView extends ItemView {
 
         const editBtn = labelWrap.createSpan({
             cls: 'codex-universal-edit-btn',
-            attr: { title: 'Edit or remove this universal field', 'aria-label': 'Edit field' },
+            attr: { title: tr('Edit or remove this universal field'), 'aria-label': tr('Edit field') },
         });
         obsidian.setIcon(editBtn, 'pencil');
         editBtn.addEventListener('click', () => {
@@ -1652,7 +1653,7 @@ export class LocationView extends ItemView {
         // Up/down move buttons — share field-move-btn styling for hover behavior.
         const moveUpBtn = labelWrap.createSpan({
             cls: 'codex-universal-move-btn',
-            attr: { title: 'Move field up', 'aria-label': 'Move field up' },
+            attr: { title: tr('Move field up'), 'aria-label': tr('Move field up') },
         });
         obsidian.setIcon(moveUpBtn, 'chevron-up');
         moveUpBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1665,7 +1666,7 @@ export class LocationView extends ItemView {
 
         const moveDownBtn = labelWrap.createSpan({
             cls: 'codex-universal-move-btn',
-            attr: { title: 'Move field down', 'aria-label': 'Move field down' },
+            attr: { title: tr('Move field down'), 'aria-label': tr('Move field down') },
         });
         obsidian.setIcon(moveDownBtn, 'chevron-down');
         moveDownBtn.addEventListener('click',  (e) => runAsyncCallback(async () => {
@@ -1699,7 +1700,7 @@ export class LocationView extends ItemView {
             const msInput = inputRow.createEl('input', {
                 cls: 'universal-multi-input',
                 type: 'text',
-                attr: { placeholder: tpl.placeholder || 'Type to add\u2026' },
+                attr: { placeholder: tpl.placeholder || tr('Type to add…') },
             });
             // Issue #102 — portal dropdown to <body> so position:fixed coords are
             // viewport-relative even when an ancestor uses transform/contain.
@@ -1763,7 +1764,7 @@ export class LocationView extends ItemView {
             });
         } else if (tpl.type === 'dropdown') {
             const select = row.createEl('select', { cls: 'location-field-input dropdown' });
-            select.createEl('option', { text: tpl.placeholder || 'Select…', value: '' });
+            select.createEl('option', { text: tpl.placeholder || tr('Select…'), value: '' });
 
             const dropdownOptions = [...tpl.options];
             if (tpl.folderSource) {
@@ -1846,15 +1847,15 @@ export class LocationView extends ItemView {
         obsidian.setIcon(chevron, 'chevron-down');
         const icon = sectionHeader.createSpan('location-section-icon');
         obsidian.setIcon(icon, 'git-branch');
-        sectionHeader.createSpan({ text: 'Hierarchy' });
+        sectionHeader.createSpan({ text: tr('Hierarchy') });
 
         const body = section.createDiv('location-section-body');
 
         // World dropdown
         const worldRow = body.createDiv('location-field-row');
-        worldRow.createEl('label', { cls: 'location-field-label', text: 'World' });
+        worldRow.createEl('label', { cls: 'location-field-label', text: tr('World') });
         const worldSelect = worldRow.createEl('select', { cls: 'location-field-input dropdown' });
-        worldSelect.createEl('option', { text: 'None (standalone)', value: '' });
+        worldSelect.createEl('option', { text: tr('None (standalone)'), value: '' });
         for (const w of this.locationManager.getAllWorlds()) {
             const opt = worldSelect.createEl('option', { text: w.name, value: w.name });
             if (draft.world === w.name) opt.selected = true;
@@ -1866,9 +1867,9 @@ export class LocationView extends ItemView {
 
         // Parent location dropdown
         const parentRow = body.createDiv('location-field-row');
-        parentRow.createEl('label', { cls: 'location-field-label', text: 'Parent location' });
+        parentRow.createEl('label', { cls: 'location-field-label', text: tr('Parent location') });
         const parentSelect = parentRow.createEl('select', { cls: 'location-field-input dropdown' });
-        parentSelect.createEl('option', { text: 'None (top-level)', value: '' });
+        parentSelect.createEl('option', { text: tr('None (top-level)'), value: '' });
         const allLocations = this.locationManager.getAllLocations()
             .filter(l => l.filePath !== draft.filePath);
         for (const loc of allLocations) {
@@ -1891,7 +1892,7 @@ export class LocationView extends ItemView {
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
         const icon = sectionHeader.createSpan('location-section-icon');
         obsidian.setIcon(icon, 'plus-circle');
-        sectionHeader.createSpan({ text: title });
+        sectionHeader.createSpan({ text: tr(title) });
 
         const sectionBody = section.createDiv('location-section-body');
         if (isCollapsed) applyStaticStyleClasses(sectionBody, [{ property: "display", className: "sl-generated-style-display-none" }]);
@@ -1917,18 +1918,18 @@ export class LocationView extends ItemView {
                 const keyIn = row.createEl('input', {
                     cls: 'location-field-input location-custom-key',
                     type: 'text',
-                    attr: { placeholder: 'Field name' },
+                    attr: { placeholder: tr('Field name') },
                 });
                 keyIn.value = key;
 
                 const valIn = row.createEl('input', {
                     cls: 'location-field-input location-custom-value',
                     type: 'text',
-                    attr: { placeholder: 'Value' },
+                    attr: { placeholder: tr('Value') },
                 });
                 valIn.value = String(val);
 
-                const removeBtn = row.createEl('button', { cls: 'location-custom-remove', attr: { title: 'Remove' } });
+                const removeBtn = row.createEl('button', { cls: 'location-custom-remove', attr: { title: tr('Remove') } });
                 obsidian.setIcon(removeBtn, 'x');
 
                 keyIn.addEventListener('change', () => {
@@ -1949,7 +1950,7 @@ export class LocationView extends ItemView {
             }
 
             const addRow = sectionBody.createDiv('location-custom-add-row');
-            const addBtn = addRow.createEl('button', { cls: 'location-custom-add-btn', text: '+ add field' });
+            const addBtn = addRow.createEl('button', { cls: 'location-custom-add-btn', text: tr('+ add field') });
             addBtn.addEventListener('click', () => {
                 if (!draft.custom) draft.custom = {};
                 let n = Object.keys(draft.custom).length + 1;
@@ -2009,11 +2010,11 @@ export class LocationView extends ItemView {
     /** Free-form notes, stored as the Markdown body of the entity's file. */
     private renderNotesSection(container: HTMLElement, draft: WorldOrLocation): void {
         const section = container.createDiv('codex-side-section');
-        section.createEl('h4', { text: 'Notes' });
+        section.createEl('h4', { text: tr('Notes') });
 
         const textarea = section.createEl('textarea', {
             cls: 'codex-notes-textarea',
-            attr: { placeholder: 'Free-form notes (Markdown)…', rows: '8', 'aria-label': 'Notes' },
+            attr: { placeholder: tr('Free-form notes (Markdown)…'), rows: '8', 'aria-label': tr('Notes') },
         });
         textarea.value = draft.notes || '';
         textarea.addEventListener('input', () => {
@@ -2028,18 +2029,18 @@ export class LocationView extends ItemView {
 
         // Location count
         const statsBox = container.createDiv('location-side-stats');
-        statsBox.createEl('h4', { text: 'World summary' });
+        statsBox.createEl('h4', { text: tr('World summary') });
         const statGrid = statsBox.createDiv('location-stat-grid');
-        this.renderStat(statGrid, String(locations.length), 'Locations');
+        this.renderStat(statGrid, String(locations.length), tr('Locations'));
 
         // Collect scenes across all locations in this world
         const worldScenes = scenesAtLocations(scenes, locations.map(l => l.name));
-        this.renderStat(statGrid, String(worldScenes.length), 'Scenes');
+        this.renderStat(statGrid, String(worldScenes.length), tr('Scenes'));
 
         // Location list
         if (locations.length > 0) {
             const listSection = container.createDiv('location-side-list');
-            listSection.createEl('h4', { text: 'Locations in this world' });
+            listSection.createEl('h4', { text: tr('Locations in this world') });
             for (const loc of locations) {
                 const item = listSection.createDiv('location-side-item');
                 const icon = item.createSpan('location-side-item-icon');
@@ -2056,7 +2057,7 @@ export class LocationView extends ItemView {
         }
 
         // Add location to this world button
-        const addBtn = container.createEl('button', { cls: 'location-add-to-world-btn', text: `+ Add location to ${world.name}` });
+        const addBtn = container.createEl('button', { cls: 'location-add-to-world-btn', text: tr('+ Add location to {name}', { name: world.name }) });
         addBtn.addEventListener('click', () => this.promptNewLocation(world.name));
     }
 
@@ -2069,7 +2070,7 @@ export class LocationView extends ItemView {
 
         // Stats
         const statsBox = container.createDiv('location-side-stats');
-        statsBox.createEl('h4', { text: 'Location info' });
+        statsBox.createEl('h4', { text: tr('Location info') });
 
         if (loc.world) {
             const worldInfo = statsBox.createDiv('location-side-world-info');
@@ -2082,22 +2083,22 @@ export class LocationView extends ItemView {
             const parentInfo = statsBox.createDiv('location-side-parent-info');
             const parentIcon = parentInfo.createSpan();
             obsidian.setIcon(parentIcon, 'corner-down-right');
-            parentInfo.createSpan({ text: ` Inside: ${loc.parent}` });
+            parentInfo.createSpan({ text: tr(' Inside: {parent}', { parent: loc.parent }) });
         }
 
         const statGrid = statsBox.createDiv('location-stat-grid');
-        this.renderStat(statGrid, String(locScenes.length), 'Scenes');
+        this.renderStat(statGrid, String(locScenes.length), tr('Scenes'));
 
         // Child locations
         const children = this.locationManager.getChildLocations(loc.name);
         if (children.length > 0) {
-            this.renderStat(statGrid, String(children.length), 'Sub-locations');
+            this.renderStat(statGrid, String(children.length), tr('Sub-locations'));
         }
 
         // Scene list
         if (locScenes.length > 0) {
             const listSection = container.createDiv('location-side-scenes');
-            listSection.createEl('h4', { text: 'Scenes here' });
+            listSection.createEl('h4', { text: tr('Scenes here') });
             for (const scene of locScenes) {
                 const item = listSection.createDiv('location-side-scene-item');
                 // Shared formatter handles string acts ("1.1", "Prologue")
@@ -2153,7 +2154,7 @@ export class LocationView extends ItemView {
         }
         if (charsHere.size > 0) {
             const charSection = container.createDiv('location-side-chars');
-            charSection.createEl('h4', { text: 'Characters here' });
+            charSection.createEl('h4', { text: tr('Characters here') });
             const sorted = Array.from(charsHere.entries()).sort((a, b) => b[1] - a[1]);
             for (const [name, count] of sorted) {
                 const item = charSection.createDiv('location-side-char-item');
@@ -2198,13 +2199,13 @@ export class LocationView extends ItemView {
         return new Promise(resolve => {
             let resolved = false;
             const modal = new Modal(this.app);
-            modal.titleEl.setText('Add custom location type');
+            modal.titleEl.setText(tr('Add custom location type'));
             let name = '';
             new Setting(modal.contentEl)
-                .setName('Type name')
-                .setDesc('E.g. Planet, star system, galaxy, dimension???')
+                .setName(tr('Type name'))
+                .setDesc(tr('E.g. Planet, star system, galaxy, dimension???'))
                 .addText((text: TextComponent) => {
-                    text.setPlaceholder('Planet');
+                    text.setPlaceholder(tr('Planet'));
                     text.onChange((v: string) => (name = v));
                     window.setTimeout(() => text.inputEl?.focus(), 0);
                     text.inputEl?.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -2221,10 +2222,10 @@ export class LocationView extends ItemView {
                 });
             new Setting(modal.contentEl)
                 .addButton((btn: ButtonComponent) => {
-                    btn.setButtonText('Add').setCta().onClick(() => {
+                    btn.setButtonText(tr('Add')).setCta().onClick(() => {
                         const trimmed = name.trim();
                         if (!trimmed) {
-                            new Notice('Please enter a type name.');
+                            new Notice(tr('Please enter a type name.'));
                             return;
                         }
                         resolved = true;
@@ -2233,7 +2234,7 @@ export class LocationView extends ItemView {
                     });
                 })
                 .addButton((btn: ButtonComponent) => {
-                    btn.setButtonText('Cancel').onClick(() => {
+                    btn.setButtonText(tr('Cancel')).onClick(() => {
                         resolved = true;
                         modal.close();
                         resolve(null);
@@ -2258,7 +2259,7 @@ export class LocationView extends ItemView {
                         draft.filePath,
                         this.undoSnapshot as unknown as unknown as Record<string, unknown>,
                         draft as unknown as unknown as Record<string, unknown>,
-                        `Update ${draft.type} "${draft.name}"`,
+                        tr('Update {type} "{name}"', { type: draft.type === 'world' ? tr('world') : tr('location'), name: draft.name }),
                         'location'
                     );
                     this.undoSnapshot = { ...draft, custom: { ...(draft.custom || {}) } };
@@ -2293,7 +2294,7 @@ export class LocationView extends ItemView {
                         draft.filePath,
                         this.undoSnapshot as unknown as unknown as Record<string, unknown>,
                         draft as unknown as unknown as Record<string, unknown>,
-                        `Update ${draft.type} "${draft.name}"`,
+                        tr('Update {type} "{name}"', { type: draft.type === 'world' ? tr('world') : tr('location'), name: draft.name }),
                         'location'
                     );
                     this.undoSnapshot = { ...draft, custom: { ...(draft.custom || {}) } };
@@ -2337,7 +2338,7 @@ export class LocationView extends ItemView {
                     draft.name = oldName;
                     inputEl.value = oldName;
                     this.scheduleSave(draft);
-                    new Notice(`Could not rename location: ${error instanceof Error ? error.message : String(error)}`);
+                    new Notice(tr('Could not rename location: {part}', { part: error instanceof Error ? error.message : String(error) }));
                     return;
                 }
             }
@@ -2368,11 +2369,11 @@ export class LocationView extends ItemView {
                     draft.name = oldName;
                     inputEl.value = oldName;
                     this.scheduleSave(draft);
-                    new Notice(`Could not rename ${isWorld ? 'world' : 'location'}: ${error instanceof Error ? error.message : String(error)}`);
+                    new Notice(tr('Could not rename {part}: {part2}', { part: isWorld ? tr('world') : tr('location'), part2: error instanceof Error ? error.message : String(error) }));
                     return;
                 }
                 this.originalItemName = newName;
-                new Notice(`Updated ${total} reference${total !== 1 ? 's' : ''} from "${oldName}" to "${newName}"`);
+                new Notice(tr('Updated {total} reference{s} from "{oldName}" to "{newName}"', { total, s: total !== 1 ? 's' : '', oldName, newName }));
             },
             () => {
                 // User cancelled — revert the name back
@@ -2410,21 +2411,21 @@ export class LocationView extends ItemView {
 
     private promptNewWorld(): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('New world');
+        modal.titleEl.setText(tr('New world'));
 
         let name = '';
         new Setting(modal.contentEl)
-            .setName('World name')
+            .setName(tr('World name'))
             .addText(text => {
-                text.setPlaceholder('Enter world name\u2026')
+                text.setPlaceholder(tr('Enter world name…'))
                     .onChange(v => (name = v));
                 window.setTimeout(() => text.inputEl.focus(), 50);
             });
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Create').setCta().onClick(async () => {
-                    if (!name.trim()) { new Notice('Please enter a name.'); return; }
+                btn.setButtonText(tr('Create')).setCta().onClick(async () => {
+                    if (!name.trim()) { new Notice(tr('Please enter a name.')); return; }
                     try {
                         const w = await this.locationManager.createWorld(
                             this.sceneManager.getLocationFolder(), name.trim()
@@ -2432,7 +2433,7 @@ export class LocationView extends ItemView {
                         this.selectedItem = w.filePath;
                         modal.close();
                         this.renderView(this.rootContainer!);
-                        new Notice(`World "${name.trim()}" created`);
+                        new Notice(tr('World "{name}" created', { name: name.trim() }));
                     } catch (e) { new Notice(String(e)); }
                 });
             });
@@ -2442,15 +2443,15 @@ export class LocationView extends ItemView {
 
     private promptNewLocation(worldName?: string): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText('New location');
+        modal.titleEl.setText(tr('New location'));
 
         let name = '';
         let selectedWorld = worldName || '';
 
         new Setting(modal.contentEl)
-            .setName('Location name')
+            .setName(tr('Location name'))
             .addText(text => {
-                text.setPlaceholder('Enter location name\u2026')
+                text.setPlaceholder(tr('Enter location name…'))
                     .onChange(v => (name = v));
                 window.setTimeout(() => text.inputEl.focus(), 50);
             });
@@ -2459,10 +2460,10 @@ export class LocationView extends ItemView {
         const worlds = this.locationManager.getAllWorlds();
         if (worlds.length > 0) {
             new Setting(modal.contentEl)
-                .setName('World')
-                .setDesc('Which world does this location belong to?')
+                .setName(tr('World'))
+                .setDesc(tr('Which world does this location belong to?'))
                 .addDropdown(dd => {
-                    dd.addOption('', 'None (standalone)');
+                    dd.addOption('', tr('None (standalone)'));
                     for (const w of worlds) {
                         dd.addOption(w.name, w.name);
                     }
@@ -2473,8 +2474,8 @@ export class LocationView extends ItemView {
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Create').setCta().onClick(async () => {
-                    if (!name.trim()) { new Notice('Please enter a name.'); return; }
+                btn.setButtonText(tr('Create')).setCta().onClick(async () => {
+                    if (!name.trim()) { new Notice(tr('Please enter a name.')); return; }
                     try {
                         const loc = await this.locationManager.createLocation(
                             this.sceneManager.getLocationFolder(),
@@ -2484,7 +2485,7 @@ export class LocationView extends ItemView {
                         this.selectedItem = loc.filePath;
                         modal.close();
                         this.renderView(this.rootContainer!);
-                        new Notice(`Location "${name.trim()}" created`);
+                        new Notice(tr('Location "{name}" created', { name: name.trim() }));
                     } catch (e) { new Notice(String(e)); }
                 });
             });
@@ -2499,37 +2500,37 @@ export class LocationView extends ItemView {
             );
             this.selectedItem = loc.filePath;
             this.renderView(this.rootContainer!);
-            new Notice(`Location profile created for "${name}"`);
+            new Notice(tr('Location profile created for "{name}"', { name }));
         } catch (e) { new Notice(String(e)); }
     }
 
     private confirmDelete(item: WorldOrLocation): void {
         const modal = new Modal(this.app);
-        modal.titleEl.setText(`Delete ${item.type === 'world' ? 'World' : 'Location'}`);
+        modal.titleEl.setText(tr('Delete {part}', { part: item.type === 'world' ? tr('World') : tr('Location') }));
         modal.contentEl.createEl('p', {
-            text: `Are you sure you want to delete "${item.name}"? The file will be moved to trash.`
+            text: tr('Are you sure you want to delete "{name}"? The file will be moved to trash.', { name: item.name })
         });
 
         new Setting(modal.contentEl)
             .addButton(btn => {
-                btn.setButtonText('Delete').setClass('mod-warning').onClick(async () => {
+                btn.setButtonText(tr('Delete')).setClass('mod-warning').onClick(async () => {
                     // Record undo before deleting
                     const undoMgr = this.plugin.sceneManager?.undoManager;
                     if (undoMgr) {
                         const file = this.app.vault.getAbstractFileByPath(item.filePath);
                         if (file instanceof TFile) {
                             const content = await this.app.vault.read(file);
-                            undoMgr.recordDelete(item.filePath, content, `Delete ${item.type} "${item.name}"`, 'location');
+                            undoMgr.recordDelete(item.filePath, content, tr('Delete {type} "{name}"', { type: item.type === 'world' ? tr('world') : tr('location'), name: item.name }), 'location');
                         }
                     }
                     await this.locationManager.deleteItem(item.filePath);
                     this.selectedItem = null;
                     modal.close();
                     this.renderView(this.rootContainer!);
-                    new Notice(`"${item.name}" deleted`);
+                    new Notice(tr('"{name}" deleted', { name: item.name }));
                 });
             })
-            .addButton(btn => btn.setButtonText('Cancel').onClick(() => modal.close()));
+            .addButton(btn => btn.setButtonText(tr('Cancel')).onClick(() => modal.close()));
 
         modal.open();
     }
@@ -2555,7 +2556,7 @@ export class LocationView extends ItemView {
             const leaf = this.app.workspace.getLeaf('tab');
             await leaf.openFile(file, { state: { mode: 'source', source: false } });
         } else {
-            new Notice(`Could not find file: ${scene.filePath}`);
+            new Notice(tr('Could not find file: {filePath}', { filePath: scene.filePath }));
         }
     }
 
@@ -2568,7 +2569,7 @@ export class LocationView extends ItemView {
         await this.plugin.reloadEntities();
         const item = this.locationManager.getItem(filePath);
         if (!item) {
-            new Notice('Location not found in the active project.');
+            new Notice(tr('Location not found in the active project.'));
             return;
         }
         this.selectedItem = filePath;
@@ -2606,13 +2607,13 @@ export class LocationView extends ItemView {
         const header = wrapper.createDiv('character-gallery-header');
         const chevron = header.createSpan('location-section-chevron');
         obsidian.setIcon(chevron, isCollapsed ? 'chevron-right' : 'chevron-down');
-        header.createEl('h4', { text: 'Gallery' });
+        header.createEl('h4', { text: tr('Gallery') });
 
         // Add button in header
         if (gallery.length < MAX_GALLERY) {
             const addBtn = header.createEl('button', {
                 cls: 'character-section-add-field-btn',
-                attr: { title: `Add image (${gallery.length}/${MAX_GALLERY})`, 'aria-label': 'Add gallery image' }
+                attr: { title: tr('Add image ({count}/{MAX_GALLERY})', { count: gallery.length, MAX_GALLERY }), 'aria-label': tr('Add gallery image') }
             });
             obsidian.setIcon(addBtn, 'plus');
             addBtn.addEventListener('click', (e) => {
@@ -2669,7 +2670,7 @@ export class LocationView extends ItemView {
                 if (src) {
                     const img = viewer.createEl('img', {
                         cls: 'character-gallery-img',
-                        attr: { src, alt: entry.caption || 'Gallery image' }
+                        attr: { src, alt: entry.caption || tr('Gallery image') }
                     });
                     applyStaticStyleClasses(img, [{ property: "cursor", className: "sl-generated-style-cursor-pointer" }]);
                     img.addEventListener('click', () => {
@@ -2689,7 +2690,7 @@ export class LocationView extends ItemView {
                 // Editable caption
                 const captionInput = captionEl.createEl('input', {
                     cls: 'character-gallery-caption-input',
-                    attr: { type: 'text', placeholder: 'Add caption\u2026', value: entry.caption || '' }
+                    attr: { type: 'text', placeholder: tr('Add caption…'), value: entry.caption || '' }
                 });
                 const idx = activeIndex;
                 captionInput.addEventListener('input', () => {
@@ -2701,7 +2702,7 @@ export class LocationView extends ItemView {
                 // Remove button for active image
                 const removeBtn = captionEl.createEl('button', {
                     cls: 'character-gallery-remove-btn',
-                    attr: { title: 'Remove this image' }
+                    attr: { title: tr('Remove this image') }
                 });
                 obsidian.setIcon(removeBtn, 'x');
                 removeBtn.addEventListener('click', () => {
@@ -2714,13 +2715,13 @@ export class LocationView extends ItemView {
                 });
             } else {
                 const ph = viewer.createDiv('character-gallery-empty');
-                ph.textContent = 'No images yet';
+                ph.textContent = tr('No images yet');
             }
         };
 
         // Navigation row: prev | thumbs | next
         const nav = body.createDiv('character-gallery-nav');
-        const prevBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: 'Previous' } });
+        const prevBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: tr('Previous') } });
         obsidian.setIcon(prevBtn, 'chevron-left');
         prevBtn.addEventListener('click', () => {
             if (gallery.length === 0) return;
@@ -2731,7 +2732,7 @@ export class LocationView extends ItemView {
 
         const thumbStrip = nav.createDiv('character-gallery-thumbs');
 
-        const nextBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: 'Next' } });
+        const nextBtn = nav.createEl('button', { cls: 'character-gallery-arrow', attr: { title: tr('Next') } });
         obsidian.setIcon(nextBtn, 'chevron-right');
         nextBtn.addEventListener('click', () => {
             if (gallery.length === 0) return;
@@ -2795,14 +2796,14 @@ export class LocationView extends ItemView {
         // Titlebar (draggable)
         const titlebar = win.createDiv('gallery-lightbox-titlebar');
         const titleText = titlebar.createSpan({ cls: 'gallery-lightbox-title' });
-        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: 'Close' } });
+        const closeBtn = titlebar.createEl('button', { cls: 'gallery-lightbox-close', attr: { title: tr('Close') } });
         obsidian.setIcon(closeBtn, 'x');
         closeBtn.addEventListener('click', () => { cleanup(); win.remove(); });
 
         // Content area with nav + image
         const contentRow = win.createDiv('gallery-lightbox-content-row');
 
-        const prevBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: 'Previous' } });
+        const prevBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: tr('Previous') } });
         obsidian.setIcon(prevBtn, 'chevron-left');
         prevBtn.addEventListener('click', () => {
             currentIndex = (currentIndex - 1 + gallery.length) % gallery.length;
@@ -2811,7 +2812,7 @@ export class LocationView extends ItemView {
 
         const imgContainer = contentRow.createDiv('gallery-lightbox-content');
 
-        const nextBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: 'Next' } });
+        const nextBtn = contentRow.createEl('button', { cls: 'gallery-lightbox-nav-btn', attr: { title: tr('Next') } });
         obsidian.setIcon(nextBtn, 'chevron-right');
         nextBtn.addEventListener('click', () => {
             currentIndex = (currentIndex + 1) % gallery.length;
@@ -2830,10 +2831,10 @@ export class LocationView extends ItemView {
         const renderContent = () => {
             const entry = gallery[currentIndex];
             const src = resolveImagePath(this.app, entry.path, this.sceneManager.getSceneFolder());
-            titleText.textContent = entry.caption || `Image ${currentIndex + 1} of ${gallery.length}`;
+            titleText.textContent = entry.caption || tr('Image {n} of {count}', { n: currentIndex + 1, count: gallery.length });
             imgContainer.empty();
             if (src) {
-                const img = imgContainer.createEl('img', { attr: { src, alt: entry.caption || 'Gallery image' } });
+                const img = imgContainer.createEl('img', { attr: { src, alt: entry.caption || tr('Gallery image') } });
                 applyStaticStyleClasses(img, [{ property: "transform-origin", className: "sl-generated-style-transform-origin-center-center" }]);
                 const z = getZoom();
                 if (z !== 1) applyStaticStyleClasses(img, [], { transform: `scale(${z})` });

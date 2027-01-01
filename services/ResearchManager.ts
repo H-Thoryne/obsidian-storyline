@@ -3,6 +3,7 @@ import { App, TFile, TFolder, normalizePath, parseYaml, stringifyYaml } from 'ob
 import { ResearchPost, ResearchType } from '../models/Research';
 import type SceneCardsPlugin from '../main';
 import { tokenizeWords, DEFAULT_STORYLINE_LOCALE } from '../utils/locale';
+import { tr } from '../i18n';
 
 /**
  * ResearchManager — CRUD, indexing, and search for research posts.
@@ -220,7 +221,7 @@ export class ResearchManager {
     /** Create a new research post. Returns the created post. */
     async createPost(title: string, researchType: ResearchType, body = '', tags: string[] = [], sourceUrl?: string): Promise<ResearchPost> {
         const folder = this.getResearchFolder();
-        if (!folder) throw new Error('No active project');
+        if (!folder) throw new Error(tr('No active project'));
 
         await this.ensureFolder(folder);
         const safeName = title.replace(/[\\/:*?"<>|]/g, '-').substring(0, 100);

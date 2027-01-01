@@ -10,6 +10,7 @@ import { App, Notice, TFile, TFolder, normalizePath, parseYaml, stringifyYaml } 
 import { BeatSheetTemplate, FilterPreset, Scene, SceneFilter, SceneStatus, SortConfig, getStatusOrder } from '../models/Scene';
 import { getVaultMarkdownFiles } from '../utils/vault';
 import { normalizeVolumes } from '../utils/volumes';
+import { tr } from '../i18n';
 
 /**
  * Normalize a frontmatter `acts` / `chapters` value into a clean sorted
@@ -566,10 +567,10 @@ export class SceneManager implements ISceneStore {
             };
 
             this.projects.set(filePath, project);
-            new Notice(`Project "${title}" created`);
+            new Notice(tr('Project "{title}" created', { title }));
             return project;
         } catch (err) {
-            new Notice('Failed to create project file or folders: ' + String(err));
+            new Notice(tr('Failed to create project file or folders: {err}', { err: String(err) }));
             throw err;
         }
     }
@@ -708,7 +709,7 @@ export class SceneManager implements ISceneStore {
     async deleteProject(project: StoryLineProject): Promise<boolean> {
         const filePath = normalizePath(project.filePath);
         if (!this.projects.has(filePath)) {
-            new Notice(`Project "${project.title}" was not found. It may have already been deleted.`);
+            new Notice(tr('Project "{title}" was not found. It may have already been deleted.', { title: project.title }));
             return false;
         }
 
@@ -763,7 +764,7 @@ export class SceneManager implements ISceneStore {
         // any stray files that may have been left behind).
         await this.scanProjects();
 
-        new Notice(`Project "${project.title}" deleted.`);
+        new Notice(tr('Project "{title}" deleted.', { title: project.title }));
         return true;
     }
 
@@ -810,7 +811,7 @@ export class SceneManager implements ISceneStore {
         }
 
         const sceneCount = sourceFolder instanceof TFolder ? sourceFolder.children.filter(c => c instanceof TFile).length : 0;
-        new Notice(`Forked "${source.title}" → "${newTitle}" (${sceneCount} scenes copied)`);
+        new Notice(tr('Forked "{title}" → "{newTitle}" ({sceneCount} scenes copied)', { title: source.title, newTitle, sceneCount }));
         return newProject;
     }
     /**
@@ -1150,7 +1151,7 @@ export class SceneManager implements ISceneStore {
         const file = await this.app.vault.create(filePath, content);
 
         // Record undo snapshot for create
-        this.undoManager.recordCreate(file.path, content, `Create "${sceneData.title || 'scene'}"`);
+        this.undoManager.recordCreate(file.path, content, tr('Create "{title}"', { title: sceneData.title || tr('scene') }));
 
         // Add to index
         const scene = await MetadataParser.parseFile(this.app, file);
@@ -1172,14 +1173,14 @@ export class SceneManager implements ISceneStore {
     ): Promise<string | void> {
         const file = this.app.vault.getAbstractFileByPath(filePath);
         if (!file || !(file instanceof TFile)) {
-            new Notice('Scene file not found');
+            new Notice(tr('Scene file not found'));
             return;
         }
 
         // Record undo snapshot before applying changes
         const oldSnap = this.scenes.get(filePath);
         if (oldSnap) {
-            const label = `Update "${oldSnap.title}"`;
+            const label = tr('Update "{title}"', { title: oldSnap.title });
             this.undoManager.recordUpdate(filePath, oldSnap as unknown as Record<string, unknown>, updates, label);
         }
 
@@ -1422,7 +1423,7 @@ export class SceneManager implements ISceneStore {
     async moveNoteToSceneFolder(filePath: string): Promise<string> {
         const file = this.app.vault.getAbstractFileByPath(filePath);
         if (!file || !(file instanceof TFile)) {
-            new Notice('Note file not found');
+            new Notice(tr('Note file not found'));
             return filePath;
         }
 
@@ -1477,19 +1478,19 @@ export class SceneManager implements ISceneStore {
      */
     async convertFileToScene(filePath: string): Promise<string | null> {
         if (!this._activeProject) {
-            new Notice('No active StoryLine project. Open one first.');
+            new Notice(tr('No active StoryLine project. Open one first.'));
             return null;
         }
         const file = this.app.vault.getAbstractFileByPath(filePath);
         if (!file || !(file instanceof TFile) || file.extension !== 'md') {
-            new Notice('Selected file is not a Markdown note.');
+            new Notice(tr('Selected file is not a Markdown note.'));
             return null;
         }
 
         // Refuse if it's already indexed as a real (non-corkboard) scene.
         const existing = this.scenes.get(filePath);
         if (existing && existing.type === 'scene' && !existing.corkboardNote) {
-            new Notice('This file is already a scene.');
+            new Notice(tr('This file is already a scene.'));
             return filePath;
         }
 
@@ -1521,14 +1522,14 @@ export class SceneManager implements ISceneStore {
 
         // Now move it into Scenes/<Act N> if needed (reuses existing logic).
         const newPath = await this.moveNoteToSceneFolder(filePath);
-        new Notice(`Converted "${file.basename}" to a scene.`);
+        new Notice(tr('Converted "{basename}" to a scene.', { basename: file.basename }));
         return newPath;
     }
 
     async archiveScene(filePath: string): Promise<string> {
         const file = this.app.vault.getAbstractFileByPath(filePath);
         if (!file || !(file instanceof TFile)) {
-            new Notice('Scene file not found');
+            new Notice(tr('Scene file not found'));
             return filePath;
         }
 
@@ -1545,7 +1546,7 @@ export class SceneManager implements ISceneStore {
         // Move the file
         await this.app.fileManager.renameFile(file, newPath);
 
-        new Notice(`"${scene?.title || file.basename}" archived`);
+        new Notice(tr('"{title}" archived', { title: scene?.title || file.basename }));
         return newPath;
     }
 
@@ -1557,7 +1558,7 @@ export class SceneManager implements ISceneStore {
     async restoreScene(filePath: string): Promise<string> {
         const file = this.app.vault.getAbstractFileByPath(filePath);
         if (!file || !(file instanceof TFile)) {
-            new Notice('Archived file not found');
+            new Notice(tr('Archived file not found'));
             return filePath;
         }
 
@@ -1593,7 +1594,7 @@ export class SceneManager implements ISceneStore {
             }
         }
 
-        new Notice(`"${file.basename}" restored from archive (sequence renumbered)`);
+        new Notice(tr('"{basename}" restored from archive (sequence renumbered)', { basename: file.basename }));
         return newPath;
     }
 
@@ -1630,7 +1631,7 @@ export class SceneManager implements ISceneStore {
         // Record undo snapshot before deleting
         const fileContent = await this.app.vault.read(file);
         const scene = this.scenes.get(filePath);
-        const label = scene ? `Delete "${scene.title}"` : 'Delete scene';
+        const label = scene ? tr('Delete "{title}"', { title: scene.title }) : tr('Delete scene');
         this.undoManager.recordDelete(filePath, fileContent, label);
 
         await this.app.fileManager.trashFile(file);
@@ -2100,7 +2101,7 @@ export class SceneManager implements ISceneStore {
      * @returns The chapter number that was assigned to the new chapter.
      */
     async insertChapter(beforeChapter?: number): Promise<number> {
-        if (!this._activeProject) throw new Error('No active project');
+        if (!this._activeProject) throw new Error(tr('No active project'));
 
         const existing = this.getDefinedChapters();
         if (existing.length === 0 || beforeChapter === undefined ||
@@ -3008,7 +3009,7 @@ export class SceneManager implements ISceneStore {
         titleB?: string,
     ): Promise<[TFile, TFile]> {
         const scene = this.scenes.get(filePath);
-        if (!scene) throw new Error('Scene not found');
+        if (!scene) throw new Error(tr('Scene not found'));
 
         const body = scene.body || '';
         const bodyA = body.substring(0, splitOffset).trim();
@@ -3016,7 +3017,7 @@ export class SceneManager implements ISceneStore {
 
         // Scene A: update existing file with first half
         const file = this.app.vault.getAbstractFileByPath(filePath);
-        if (!file || !(file instanceof TFile)) throw new Error('Scene file not found');
+        if (!file || !(file instanceof TFile)) throw new Error(tr('Scene file not found'));
 
         const updatesA: Partial<Scene> = { body: bodyA };
         if (titleA) updatesA.title = titleA;
@@ -3050,7 +3051,7 @@ export class SceneManager implements ISceneStore {
         };
 
         const fileB = await this.createScene(sceneB);
-        new Notice(`Split "${scene.title}" into two scenes`);
+        new Notice(tr('Split "{title}" into two scenes', { title: scene.title }));
         return [file, fileB];
     }
 
@@ -3064,10 +3065,10 @@ export class SceneManager implements ISceneStore {
      * @returns The merged scene's TFile
      */
     async mergeScenes(filePaths: string[], mergedTitle?: string): Promise<TFile> {
-        if (filePaths.length < 2) throw new Error('Need at least 2 scenes to merge');
+        if (filePaths.length < 2) throw new Error(tr('Need at least 2 scenes to merge'));
 
         const scenes = filePaths.map(fp => this.scenes.get(fp)).filter(Boolean) as Scene[];
-        if (scenes.length < 2) throw new Error('Could not find all scenes');
+        if (scenes.length < 2) throw new Error(tr('Could not find all scenes'));
 
         const primary = scenes[0];
         const rest = scenes.slice(1);
@@ -3128,7 +3129,7 @@ export class SceneManager implements ISceneStore {
 
         // Update the primary scene
         const primaryFile = this.app.vault.getAbstractFileByPath(primary.filePath);
-        if (!primaryFile || !(primaryFile instanceof TFile)) throw new Error('Primary scene file not found');
+        if (!primaryFile || !(primaryFile instanceof TFile)) throw new Error(tr('Primary scene file not found'));
         await MetadataParser.updateFrontmatter(this.app, primaryFile, updates);
         const parsed = await MetadataParser.parseFile(this.app, primaryFile);
         if (parsed) this.scenes.set(primaryFile.path, parsed);
@@ -3145,7 +3146,7 @@ export class SceneManager implements ISceneStore {
             .map(s => s.filePath);
         await this.resequenceScenes(ordered);
 
-        new Notice(`Merged ${scenes.length} scenes into "${updates.title}"`);
+        new Notice(tr('Merged {count} scenes into "{title}"', { count: scenes.length, title: updates.title }));
         return primaryFile;
     }
 }

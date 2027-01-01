@@ -9,11 +9,12 @@ import { Modal, Notice, Setting } from 'obsidian';
 import type SceneCardsPlugin from '../main';
 import { runAsyncCallback } from '../utils/asyncCallback';
 import { nextVolumeId, normalizeVolumes, parseVolumeActInput, type VolumeDefinition } from '../utils/volumes';
+import { tr } from '../i18n';
 
 export function openVolumesEditor(plugin: SceneCardsPlugin): void {
     const project = plugin.sceneManager.activeProject;
     if (!project) {
-        new Notice('Open a StoryLine project before managing volumes.');
+        new Notice(tr('Open a StoryLine project before managing volumes.'));
         return;
     }
     new VolumesEditor(plugin, project).open();
@@ -34,7 +35,7 @@ class VolumesEditor extends Modal {
     onOpen(): void {
         this.contentEl.empty();
         this.contentEl.addClass('storyline-volumes-editor');
-        this.contentEl.createEl('h2', { text: 'Manage volumes' });
+        this.contentEl.createEl('h2', { text: tr('Manage volumes') });
         const list = this.contentEl.createDiv('storyline-volumes-editor-list');
         const errors = this.contentEl.createDiv({ cls: 'storyline-volumes-editor-errors' });
 
@@ -42,23 +43,23 @@ class VolumesEditor extends Modal {
             list.empty();
             for (const [index, volume] of this.volumes.entries()) {
                 const row = list.createDiv('storyline-volume-editor-row');
-                row.createEl('h3', { text: volume.title || `Volume ${index + 1}` });
+                row.createEl('h3', { text: volume.title || tr('Volume {n}', { n: index + 1 }) });
                 new Setting(row)
-                    .setName('Title')
+                    .setName(tr('Title'))
                     .addText(text => text.setValue(volume.title).onChange(value => {
                         volume.title = value;
-                        row.querySelector('h3')?.setText(value || `Volume ${index + 1}`);
+                        row.querySelector('h3')?.setText(value || tr('Volume {n}', { n: index + 1 }));
                     }));
                 new Setting(row)
-                    .setName('Acts')
-                    .setDesc('Numbers and ranges, for example 1-3, 5')
+                    .setName(tr('Acts'))
+                    .setDesc(tr('Numbers and ranges, for example 1-3, 5'))
                     .addText(text => text
                         .setValue(this.actInputs.get(volume.id) ?? '')
                         .onChange(value => this.actInputs.set(volume.id, value)));
                 new Setting(row)
-                    .setName('Word goal')
+                    .setName(tr('Word goal'))
                     .addText(text => {
-                        text.setPlaceholder('Optional')
+                        text.setPlaceholder(tr('Optional'))
                             .setValue(typeof volume.wordGoal === 'string' || typeof volume.wordGoal === 'number'
                                 ? String(volume.wordGoal)
                                 : '');
@@ -68,9 +69,9 @@ class VolumesEditor extends Modal {
                         text.onChange(value => { volume.wordGoal = value.trim() ? value : undefined; });
                     });
                 new Setting(row)
-                    .setName('Character goal')
+                    .setName(tr('Character goal'))
                     .addText(text => {
-                        text.setPlaceholder('Optional')
+                        text.setPlaceholder(tr('Optional'))
                             .setValue(typeof volume.charGoal === 'string' || typeof volume.charGoal === 'number'
                                 ? String(volume.charGoal)
                                 : '');
@@ -80,13 +81,13 @@ class VolumesEditor extends Modal {
                         text.onChange(value => { volume.charGoal = value.trim() ? value : undefined; });
                     });
                 new Setting(row)
-                    .setName('Deadline')
+                    .setName(tr('Deadline'))
                     .addText(text => text
                         .setPlaceholder('YYYY-MM-DD')
                         .setValue(deadlineInputValue(volume.deadline))
                         .onChange(value => { volume.deadline = value.trim() || undefined; }));
                 new Setting(row).addButton(button => button
-                    .setButtonText('Remove')
+                    .setButtonText(tr('Remove'))
                     .onClick(() => {
                         this.volumes.splice(index, 1);
                         this.actInputs.delete(volume.id);
@@ -98,53 +99,53 @@ class VolumesEditor extends Modal {
         render();
 
         new Setting(this.contentEl)
-            .addButton(button => button.setButtonText('Add volume').onClick(() => {
+            .addButton(button => button.setButtonText(tr('Add volume')).onClick(() => {
                 const id = nextVolumeId(this.volumes, this.volumeIdSeq);
                 const number = Number(/^v(\d+)$/i.exec(id)?.[1] ?? 0);
                 this.volumeIdSeq = Math.max(this.volumeIdSeq, number);
-                this.volumes.push({ id, title: `Volume ${this.volumes.length + 1}`, acts: [] });
+                this.volumes.push({ id, title: tr('Volume {n}', { n: this.volumes.length + 1 }), acts: [] });
                 this.actInputs.set(id, '');
                 errors.empty();
                 render();
             }));
 
         const actions = this.contentEl.createDiv('structure-close-row');
-        actions.createEl('button', { text: 'Save', cls: 'mod-cta' }).addEventListener('click', () => runAsyncCallback(async () => {
+        actions.createEl('button', { text: tr('Save'), cls: 'mod-cta' }).addEventListener('click', () => runAsyncCallback(async () => {
             const parsedActs = new Map<string, number[]>();
             const owners = new Map<number, string>();
             const issues: string[] = [];
             for (const [index, volume] of this.volumes.entries()) {
-                if (!volume.title.trim()) issues.push(`Volume ${index + 1} needs a title.`);
+                if (!volume.title.trim()) issues.push(tr('Volume {n} needs a title.', { n: index + 1 }));
                 const parsed = parseVolumeActInput(this.actInputs.get(volume.id) ?? '');
                 parsedActs.set(volume.id, parsed.acts);
                 if (parsed.invalidTokens.length) {
-                    issues.push(`Volume ${volume.title || index + 1} has invalid act values: ${parsed.invalidTokens.join(', ')}.`);
+                    issues.push(tr('Volume {title} has invalid act values: {invalidTokens}.', { title: volume.title || index + 1, invalidTokens: parsed.invalidTokens.join(', ') }));
                 }
-                if (parsed.acts.length === 0) issues.push(`Volume ${volume.title || index + 1} needs at least one assignable act.`);
+                if (parsed.acts.length === 0) issues.push(tr('Volume {title} needs at least one assignable act.', { title: volume.title || index + 1 }));
                 for (const act of parsed.acts) {
                     const owner = owners.get(act);
-                    if (owner) issues.push(`Act ${act} is assigned to both ${owner} and ${volume.title || `Volume ${index + 1}`}.`);
-                    else owners.set(act, volume.title || `Volume ${index + 1}`);
+                    if (owner) issues.push(tr('Act {act} is assigned to both {owner} and {title}.', { act, owner, title: volume.title || tr('Volume {n}', { n: index + 1 }) }));
+                    else owners.set(act, volume.title || tr('Volume {n}', { n: index + 1 }));
                 }
                 const goal = volume.wordGoal === undefined ? undefined : Number(volume.wordGoal);
                 if (goal !== undefined && (!Number.isSafeInteger(goal) || goal <= 0)) {
-                    issues.push(`Volume ${volume.title || index + 1} needs a positive whole-number word goal.`);
+                    issues.push(tr('Volume {title} needs a positive whole-number word goal.', { title: volume.title || index + 1 }));
                 }
                 const charGoal = volume.charGoal === undefined ? undefined : Number(volume.charGoal);
                 if (charGoal !== undefined && (!Number.isSafeInteger(charGoal) || charGoal <= 0)) {
-                    issues.push(`Volume ${volume.title || index + 1} needs a positive whole-number character goal.`);
+                    issues.push(tr('Volume {title} needs a positive whole-number character goal.', { title: volume.title || index + 1 }));
                 }
                 const deadline = deadlineInputValue(volume.deadline);
                 const deadlineDate = new Date(`${deadline}T00:00:00.000Z`);
                 if (deadline && (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)
                     || Number.isNaN(deadlineDate.getTime())
                     || deadlineDate.toISOString().slice(0, 10) !== deadline)) {
-                    issues.push(`Volume ${volume.title || index + 1} needs a valid YYYY-MM-DD deadline.`);
+                    issues.push(tr('Volume {title} needs a valid YYYY-MM-DD deadline.', { title: volume.title || index + 1 }));
                 }
             }
             if (issues.length) {
                 errors.setText(issues.join(' '));
-                new Notice('Fix the volume details before saving.');
+                new Notice(tr('Fix the volume details before saving.'));
                 return;
             }
 
@@ -161,6 +162,6 @@ class VolumesEditor extends Modal {
             await this.plugin.refreshOpenViews();
             this.close();
         }));
-        actions.createEl('button', { text: 'Cancel' }).addEventListener('click', () => this.close());
+        actions.createEl('button', { text: tr('Cancel') }).addEventListener('click', () => this.close());
     }
 }

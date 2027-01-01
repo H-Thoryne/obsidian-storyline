@@ -1890,6 +1890,7 @@ Open **Settings → StoryLine** to configure:
 
 | Setting | Description | Default |
 |---------|-------------|---------|
+| Interface Language | Language of the StoryLine interface: English or Magyar (Hungarian). Notes, exports, and this help stay as they are. Command names update after restarting Obsidian | Same as Obsidian |
 | StoryLine Root | Root folder for all projects | `StoryLine` |
 | Default Status | Status for new scenes | `idea` |
 | Built-in status colors | Set colors for Idea, Outlined, Draft, Written, Revised, and Final; reset to the Scribe-compatible defaults | Scribe-compatible palette |

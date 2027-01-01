@@ -7,8 +7,9 @@
  */
 
 import type { Character } from '../models/Character';
-import { RELATION_BASE_TYPE_BY_CATEGORY, getRoleDisplay } from '../models/Character';
+import { RELATION_BASE_TYPE_BY_CATEGORY, getRoleList } from '../models/Character';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
+import { tr } from '../i18n';
 
 export type RelationshipType = 'ally' | 'enemy' | 'romantic' | 'family' | 'mentor' | 'other';
 
@@ -124,7 +125,7 @@ export class RelationshipMap {
 
         if (this.nodes.length === 0) {
             const empty = this.container.createDiv('relationship-map-empty');
-            empty.createEl('p', { text: 'No relationships to display. Add allies, enemies, or romantic history to your characters.' });
+            empty.createEl('p', { text: tr('No relationships to display. Add allies, enemies, or romantic history to your characters.') });
             return;
         }
 
@@ -168,10 +169,10 @@ export class RelationshipMap {
         const directionLegend = this.container.createDiv('relationship-map-direction-legend');
         const reciprocalKey = directionLegend.createSpan('relationship-map-direction-key');
         reciprocalKey.createEl('strong', { text: '\u2194' });
-        reciprocalKey.createSpan({ text: ' Reverse relationship present' });
+        reciprocalKey.createSpan({ text: tr(' Reverse relationship present') });
         const oneSidedKey = directionLegend.createSpan('relationship-map-direction-key');
         oneSidedKey.createEl('strong', { text: '\u2192' });
-        oneSidedKey.createSpan({ text: ' One-way or reverse relationship missing' });
+        oneSidedKey.createSpan({ text: tr(' One-way or reverse relationship missing') });
 
         // SVG container
         const wrapper = this.container.createDiv('relationship-map-wrapper');
@@ -262,7 +263,7 @@ export class RelationshipMap {
                 nodeMap.set(key, {
                     id: key,
                     label: canonicalName,
-                    role: getRoleDisplay(char.role) || undefined,
+                    role: getRoleList(char.role).map(role => tr(role)).join(', ') || undefined,
                     x: this.width / 2 + (Math.random() - 0.5) * this.width * 0.6,
                     y: this.height / 2 + (Math.random() - 0.5) * this.height * 0.6,
                     vx: 0,

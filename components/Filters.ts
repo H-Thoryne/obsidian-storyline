@@ -8,6 +8,7 @@ import { getStatusOrder } from '../models/Scene';
 import { getActDisplayLabel } from '../utils/actChapter';
 import { applyStaticStyleClasses } from '../utils/staticStyles';
 import { applyPlotlineStripe, makePlotlineColorResolver } from '../utils/plotlineColor';
+import { tr } from '../i18n';
 
 type FocusModeCallback = (active: boolean) => void;
 
@@ -30,11 +31,11 @@ export function renderArcPointFilter(
     currentMode: ArcPointFilterMode,
     onChange: (mode: ArcPointFilterMode) => void,
 ): HTMLElement {
-    const filterContainer = container.createDiv('story-line-arc-filter');
+    const filterContainer = container.createDiv({ cls: 'story-line-arc-filter', attr: { 'data-label': tr('Type') } });
     const modes: { value: ArcPointFilterMode; label: string }[] = [
-        { value: 'all', label: 'All' },
-        { value: 'scenes', label: 'Scenes' },
-        { value: 'arcPoints', label: 'Arc Points' },
+        { value: 'all', label: tr('All') },
+        { value: 'scenes', label: tr('Scenes') },
+        { value: 'arcPoints', label: tr('Arc Points') },
     ];
     for (const mode of modes) {
         const button = filterContainer.createEl('button', {
@@ -99,7 +100,7 @@ export class FiltersComponent {
             cls: 'story-line-search',
             attr: {
                 type: 'text',
-                placeholder: 'Search scenes...',
+                placeholder: tr('Search scenes...'),
             }
         });
         searchInput.value = this.currentFilter.searchText ?? '';
@@ -135,13 +136,13 @@ export class FiltersComponent {
         obsidian.setIcon(sortIcon, 'arrow-down-up');
         const sortSelect = sortContainer.createEl('select', { cls: 'dropdown' });
         const sortOptions: { value: SortField; label: string }[] = [
-            { value: 'sequence', label: 'Sequence' },
-            { value: 'title', label: 'Title' },
-            { value: 'status', label: 'Status' },
-            { value: 'act', label: 'Act' },
-            { value: 'chapter', label: 'Chapter' },
-            { value: 'wordcount', label: 'Word Count' },
-            { value: 'modified', label: 'Modified' },
+            { value: 'sequence', label: tr('Sequence') },
+            { value: 'title', label: tr('Title') },
+            { value: 'status', label: tr('Status') },
+            { value: 'act', label: tr('Act') },
+            { value: 'chapter', label: tr('Chapter') },
+            { value: 'wordcount', label: tr('Word Count') },
+            { value: 'modified', label: tr('Modified') },
         ];
         sortOptions.forEach(opt => {
             const option = sortSelect.createEl('option', { text: opt.label, value: opt.value });
@@ -155,7 +156,7 @@ export class FiltersComponent {
         // Sort direction toggle (Lucide icon)
         const dirBtn = sortContainer.createEl('button', {
             cls: 'story-line-sort-dir clickable-icon',
-            attr: { title: 'Toggle sort direction' }
+            attr: { title: tr('Toggle sort direction') }
         });
         const dirIcon = dirBtn.createSpan();
         obsidian.setIcon(dirIcon, 'arrow-down-up');
@@ -174,11 +175,11 @@ export class FiltersComponent {
         });
 
         // Active-state filter toggle (Active / All / Inactive)
-        const activeFilterContainer = topBar.createDiv('story-line-active-filter');
+        const activeFilterContainer = topBar.createDiv({ cls: 'story-line-active-filter', attr: { 'data-label': tr('State') } });
         const activeModes: { value: 'active' | 'all' | 'inactive'; label: string }[] = [
-            { value: 'active', label: 'Active' },
-            { value: 'all', label: 'All' },
-            { value: 'inactive', label: 'Inactive' },
+            { value: 'active', label: tr('Active') },
+            { value: 'all', label: tr('All') },
+            { value: 'inactive', label: tr('Inactive') },
         ];
         for (const mode of activeModes) {
             const btn = activeFilterContainer.createEl('button', {
@@ -196,7 +197,7 @@ export class FiltersComponent {
         // Filter toggle button (Lucide icon)
         const toggleBtn = topBar.createEl('button', {
             cls: 'story-line-filter-toggle clickable-icon',
-            attr: { title: 'Show/hide filters' }
+            attr: { title: tr('Show/hide filters') }
         });
         const filterIcon = toggleBtn.createSpan();
         obsidian.setIcon(filterIcon, 'list-filter');
@@ -226,7 +227,7 @@ export class FiltersComponent {
             allStatuses.forEach(status => {
                 const chip = statusContainer.createEl('button', {
                     cls: 'story-line-chip',
-                    text: status.charAt(0).toUpperCase() + status.slice(1),
+                    text: tr(status.charAt(0).toUpperCase() + status.slice(1)),
                 });
                 if (this.currentFilter.status?.includes(status)) chip.addClass('active');
                 chip.addEventListener('click', () => {
@@ -247,7 +248,7 @@ export class FiltersComponent {
         // Act filter
         const actValues = this.sceneManager.queryService.getUniqueValues('act');
         if (actValues.length > 0) {
-            new Setting(panel).setName('Act');
+            new Setting(panel).setName(tr('Act'));
             const actContainer = panel.createDiv('story-line-filter-chips');
             actValues.forEach(act => {
                 const chip = actContainer.createEl('button', {
@@ -273,12 +274,12 @@ export class FiltersComponent {
         // Chapter filter
         const chapterValues = this.sceneManager.queryService.getUniqueValues('chapter');
         if (chapterValues.length > 0) {
-            new Setting(panel).setName('Chapter');
+            new Setting(panel).setName(tr('Chapter'));
             const chapterContainer = panel.createDiv('story-line-filter-chips');
             chapterValues.forEach(chapter => {
                 const chip = chapterContainer.createEl('button', {
                     cls: 'story-line-chip',
-                    text: `Chapter ${chapter}`,
+                    text: tr('Chapter {chapter}', { chapter }),
                 });
                 if (this.currentFilter.chapter?.map(String).includes(chapter)) chip.addClass('active');
                 chip.addEventListener('click', () => {
@@ -299,7 +300,7 @@ export class FiltersComponent {
         // POV filter
         const povValues = this.sceneManager.queryService.getUniqueValues('pov');
         if (povValues.length > 0) {
-            new Setting(panel).setName('POV');
+            new Setting(panel).setName(tr('POV'));
             const povContainer = panel.createDiv('story-line-filter-chips');
             povValues.forEach(pov => {
                 const chip = povContainer.createEl('button', {
@@ -325,7 +326,7 @@ export class FiltersComponent {
         // Character filter
         const charValues = this.sceneManager.queryService.getAllCharacters();
         if (charValues.length > 0) {
-            new Setting(panel).setName('Characters');
+            new Setting(panel).setName(tr('Characters'));
             const charContainer = panel.createDiv('story-line-filter-chips');
             charValues.forEach(char => {
                 const chip = charContainer.createEl('button', {
@@ -351,7 +352,7 @@ export class FiltersComponent {
         // Location filter
         const locValues = this.sceneManager.queryService.getUniqueValues('location');
         if (locValues.length > 0) {
-            new Setting(panel).setName('Location');
+            new Setting(panel).setName(tr('Location'));
             const locContainer = panel.createDiv('story-line-filter-chips');
             locValues.forEach(loc => {
                 const chip = locContainer.createEl('button', {
@@ -377,7 +378,7 @@ export class FiltersComponent {
         // Tag filter
         const tagValues = this.sceneManager.queryService.getAllTags();
         if (tagValues.length > 0) {
-            new Setting(panel).setName('Tags');
+            new Setting(panel).setName(tr('Tags'));
             const tagContainer = panel.createDiv('story-line-filter-chips');
             tagValues.forEach(tag => {
                 const chip = tagContainer.createEl('button', {
@@ -458,12 +459,12 @@ export class FiltersComponent {
         if (this.plugin) {
             const presetSection = panel.createDiv('story-line-preset-section');
             const presetHeader = presetSection.createDiv('story-line-preset-header');
-            presetHeader.createSpan({ text: 'Saved presets', cls: 'setting-item-name' });
+            presetHeader.createSpan({ text: tr('Saved presets'), cls: 'setting-item-name' });
 
             // Save current filter as preset
             const saveBtn = presetHeader.createEl('button', {
                 cls: 'story-line-chip story-line-preset-save',
-                text: '+ save current',
+                text: tr('+ save current'),
             });
             saveBtn.addEventListener('click', () => {
                 // Check if there's anything to save
@@ -471,14 +472,14 @@ export class FiltersComponent {
                     v !== undefined && (typeof v !== 'object' || (Array.isArray(v) && v.length > 0))
                 );
                 if (!hasFilter) {
-                    new Notice('No active filters to save');
+                    new Notice(tr('No active filters to save'));
                     return;
                 }
                 // Prompt for name (attached to presetHeader via createEl method — safe on 1.12.x)
                 const nameInput = presetHeader.createEl('input', {
                     type: 'text',
                     cls: 'story-line-preset-name-input',
-                    attr: { placeholder: 'Preset name…' },
+                    attr: { placeholder: tr('Preset name…') },
                 });
                 nameInput.focus();
                 const doSave = () => {
@@ -488,7 +489,7 @@ export class FiltersComponent {
                     this.sceneManager.addFilterPreset(preset);
                     nameInput.remove();
                     this.render(); // re‑render to show new preset chip
-                    new Notice(`Filter preset "${name}" saved`);
+                    new Notice(tr('Filter preset "{name}" saved', { name }));
                 };
                 nameInput.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') doSave();
@@ -504,13 +505,13 @@ export class FiltersComponent {
                 const chip = presetChips.createEl('button', {
                     cls: 'story-line-chip story-line-preset-chip',
                     text: preset.name,
-                    attr: { title: 'Click to apply, right‑click to delete' },
+                    attr: { title: tr('Click to apply, right‑click to delete') },
                 });
                 chip.addEventListener('click', () => {
                     this.currentFilter = cloneSceneFilter(preset.filter);
                     this.render();
                     this.emitChange();
-                    new Notice(`Applied preset "${preset.name}"`);
+                    new Notice(tr('Applied preset "{name}"', { name: preset.name }));
                 });
                 chip.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
@@ -519,7 +520,7 @@ export class FiltersComponent {
                     if (deletingActivePreset) this.currentFilter = {};
                     this.render();
                     this.emitChange();
-                    new Notice(`Deleted preset "${preset.name}"`);
+                    new Notice(tr('Deleted preset "{name}"', { name: preset.name }));
                 });
             });
         }
@@ -527,7 +528,7 @@ export class FiltersComponent {
         // Clear filters button
         const clearBtn = panel.createEl('button', {
             cls: 'story-line-clear-filters',
-            text: 'Clear all filters',
+            text: tr('Clear all filters'),
         });
         clearBtn.addEventListener('click', () => {
             this.currentFilter = {};
@@ -548,8 +549,8 @@ export class FiltersComponent {
         ).length;
         toggleBtn.toggleClass('has-filter', activeCount > 0);
         toggleBtn.setAttribute('title', activeCount > 0
-            ? `Show/hide filters (${activeCount} active)`
-            : 'Show/hide filters');
+            ? tr('Show/hide filters ({activeCount} active)', { activeCount })
+            : tr('Show/hide filters'));
     }
 
     getFilter(): SceneFilter {

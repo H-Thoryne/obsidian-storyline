@@ -1134,8 +1134,9 @@ export class CharacterView extends ItemView {
             this.renderHiddenCategoriesToggle(formPanel, hiddenCategoryList, draft, 'character');
         }
 
-        // ── Side panel: gallery + scene info + references ──
+        // ── Side panel: gallery + notes + scene info + references ──
         this.renderGallery(sidePanel, draft);
+        this.renderNotesSection(sidePanel, draft);
         this.renderScenePanel(sidePanel, character.name);
         this.renderLinkedAliasesPanel(sidePanel, character.name);
         this.renderReferencesPanel(sidePanel, character.name, character.filePath);
@@ -3022,6 +3023,24 @@ export class CharacterView extends ItemView {
     }
 
     // ── Scene side panel ───────────────────────────────
+
+    // ── Notes section ──────────────────────────────────
+
+    /** Free-form notes, stored as the Markdown body of the entity's file. */
+    private renderNotesSection(container: HTMLElement, draft: Character): void {
+        const section = container.createDiv('codex-side-section');
+        section.createEl('h4', { text: 'Notes' });
+
+        const textarea = section.createEl('textarea', {
+            cls: 'codex-notes-textarea',
+            attr: { placeholder: 'Free-form notes (Markdown)…', rows: '8', 'aria-label': 'Notes' },
+        });
+        textarea.value = draft.notes || '';
+        textarea.addEventListener('input', () => {
+            draft.notes = textarea.value;
+            this.scheduleSave(draft);
+        });
+    }
 
     private renderScenePanel(container: HTMLElement, characterName: string): void {
         const scenes = this.sceneManager.queryService.getFilteredScenes(

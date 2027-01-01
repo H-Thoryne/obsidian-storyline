@@ -200,7 +200,7 @@ export class UndoManager {
             case 'update': {
                 const file = this.app.vault.getAbstractFileByPath(action.filePath);
                 if (!file || !(file instanceof TFile)) throw new Error('File not found');
-                await MetadataParser.updateFrontmatter(this.app, file, action.oldValues! as Partial<Scene>);
+                await this.applyUpdate(action, file, action.oldValues!, action.newValues!);
                 break;
             }
             case 'delete': {
@@ -229,7 +229,7 @@ export class UndoManager {
             case 'update': {
                 const file = this.app.vault.getAbstractFileByPath(action.filePath);
                 if (!file || !(file instanceof TFile)) throw new Error('File not found');
-                await MetadataParser.updateFrontmatter(this.app, file, action.newValues! as Partial<Scene>);
+                await this.applyUpdate(action, file, action.newValues!, action.oldValues!);
                 break;
             }
             case 'delete': {
@@ -248,6 +248,54 @@ export class UndoManager {
                 break;
             }
         }
+    }
+
+    /**
+     * Write `target` values to a file, moving it away from `current` values.
+     *
+     * Scenes keep `notes` in frontmatter, but characters and locations keep
+     * them in the Markdown body, so those must be restored there instead.
+     */
+    private async applyUpdate(
+        action: UndoAction,
+        file: TFile,
+        target: Record<string, unknown>,
+        current: Record<string, unknown>
+    ): Promise<void> {
+        if (action.domain === 'scene') {
+            await MetadataParser.updateFrontmatter(this.app, file, target as Partial<Scene>);
+            return;
+        }
+
+        const { notes: targetNotes, ...fields } = target;
+        const nextNotes = typeof targetNotes === 'string' ? targetNotes : '';
+        const currentNotes = typeof current.notes === 'string' ? current.notes : '';
+        const notesChanged = nextNotes !== currentNotes;
+
+        if (notesChanged) {
+            // Never overwrite text that was edited elsewhere after this action.
+            const body = MetadataParser.extractBody(await this.app.vault.read(file));
+            if (this.normalizeNotes(body) !== this.normalizeNotes(currentNotes)) {
+                throw new Error('Notes were changed outside this edit');
+            }
+        }
+
+        await MetadataParser.updateFrontmatter(this.app, file, fields as Partial<Scene>);
+
+        if (notesChanged) {
+            const content = await this.app.vault.read(file);
+            const body = MetadataParser.extractBody(content);
+            const header = content.slice(0, content.length - body.length).trimEnd();
+            await this.app.vault.modify(file, `${header}\n${nextNotes ? '\n' + nextNotes : ''}`);
+        }
+    }
+
+    /** Match the managers' body parsing so equal notes compare as equal. */
+    private normalizeNotes(text: string): string {
+        return text
+            .replace(/[\u200B-\u200F\u2028-\u202F\uFEFF]/g, '')
+            .replace(/\r\n/g, '\n')
+            .trim();
     }
 
     private async ensureParentFolder(filePath: string): Promise<void> {

@@ -1119,8 +1119,9 @@ export class LocationView extends ItemView {
             this.renderHiddenCategoriesToggle(formPanel, hiddenCategoryList, draft);
         }
 
-        // Gallery (before side panel stats)
+        // Gallery and notes (before side panel stats)
         this.renderGallery(sidePanel, draft);
+        this.renderNotesSection(sidePanel, draft);
 
         // Side panel
         if (isWorld) {
@@ -2002,6 +2003,24 @@ export class LocationView extends ItemView {
     }
 
     // ── Side panels ────────────────────────────────────
+
+    // ── Notes section ──────────────────────────────────
+
+    /** Free-form notes, stored as the Markdown body of the entity's file. */
+    private renderNotesSection(container: HTMLElement, draft: WorldOrLocation): void {
+        const section = container.createDiv('codex-side-section');
+        section.createEl('h4', { text: 'Notes' });
+
+        const textarea = section.createEl('textarea', {
+            cls: 'codex-notes-textarea',
+            attr: { placeholder: 'Free-form notes (Markdown)…', rows: '8', 'aria-label': 'Notes' },
+        });
+        textarea.value = draft.notes || '';
+        textarea.addEventListener('input', () => {
+            draft.notes = textarea.value;
+            this.scheduleSave(draft);
+        });
+    }
 
     private renderWorldSidePanel(container: HTMLElement, world: StoryWorld): void {
         const locations = this.locationManager.getLocationsForWorld(world.name);
